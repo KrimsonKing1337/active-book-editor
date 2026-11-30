@@ -11,9 +11,10 @@
               {
                 "id": "vibration-alpha",
                 "type": "vibration",
+                "slug": "Импульс на альфе",
                 "options": {
-                  "duration": 30,
-                  "playOnLoad": false
+                  "duration": 2000,
+                  "autoPlay": "never"
                 }
               }
             ],
@@ -21,10 +22,11 @@
               {
                 "id": "flashlight-alpha",
                 "type": "flashlight",
+                "slug": "Вспышка на альфе",
                 "options": {
-                  "duration": 30,
+                  "duration": 2000,
                   "withFrameShadow": true,
-                  "playOnLoad": false
+                  "autoPlay": "never"
                 }
               }
             ]

@@ -1,5 +1,7 @@
 import { type ChangeEvent, useState } from 'react';
 
+import type { EffectAutoPlay } from '@active-book/types';
+
 import { useSelector } from '@active-book/core/store';
 
 import { configSelectors } from '@active-book/core/store/config';
@@ -14,9 +16,10 @@ import type {
 } from '../../@types';
 
 import { IntegerInput } from '../IntegerInput';
+
 import {
+  AutoPlaySelect,
   TextInput,
-  Checkbox,
   Button,
 } from '../EffectControls';
 
@@ -27,7 +30,6 @@ type NumericVibrationOptionName = keyof Pick<VibrationOptions, 'duration' | 'del
 export type VibrationSettingsProps = {
   effect: VibrationEffectDraft;
   existingIds: string[];
-
   onUpdate: (previousId: string, effect: VibrationEffectDraft) => void;
   onDuplicate: () => void;
   onDelete: () => void;
@@ -44,7 +46,7 @@ export const VibrationSettings = ({
 
   const [idDraft, setIdDraft] = useState(effect.id);
 
-  const { vibrationOn } = useVibration();
+  const { vibrationOn, vibrationOff } = useVibration();
 
   const isVibrationAvailable = useSelector(mainSelectors.isVibrationAvailable);
   const vibrationIsEnabled = useSelector(configSelectors.vibration);
@@ -131,17 +133,17 @@ export const VibrationSettings = ({
     updateNumber('delay', String(value));
   };
 
-  const handlePlayOnLoadChange = (event: ChangeEvent<HTMLInputElement>) => {
-    updateOption('playOnLoad', event.target.checked);
-  };
-
   const handlePreview = () => {
     if (!canPreview) {
       return;
     }
 
-    // The preview is immediate; delay only applies when opening the page in the reader.
+    // The preview is immediate; delay applies to automatic playback in the reader.
     vibrationOn(options.duration);
+  };
+
+  const handleAutoPlaySelectChange = (mode: EffectAutoPlay) => {
+    updateOption('autoPlay', mode);
   };
 
   let previewDescription = 'Проверка запускается сразу, без задержки';
@@ -150,12 +152,17 @@ export const VibrationSettings = ({
     previewDescription = 'Установите длительность больше нуля для проверки';
   } else if (!vibrationIsEnabled) {
     previewDescription = 'Аппаратная вибрация отключена. Будет показана экранная имитация';
-  } else if (!isVibrationAvailable) {
+  } else if (isVibrationAvailable === false) {
     previewDescription = 'Устройство не поддерживает вибрацию. Будет показана экранная имитация';
   }
 
-  const vibrationEffectIdAriaDescribedBy = idError ? 'vibration-effect-id-error' : undefined;
-  const vibrationEffectIdButtonIsDisabled = Boolean(idError) || idDraft === effect.id;
+  let idErrorDescription: string | undefined;
+
+  if (idError) {
+    idErrorDescription = 'vibration-effect-id-error';
+  }
+
+  const isIdUpdateDisabled = Boolean(idError) || idDraft === effect.id;
 
   return (
     <div className={styles.VibrationSettings}>
@@ -190,12 +197,12 @@ export const VibrationSettings = ({
               maxLength={80}
               value={idDraft}
               aria-invalid={Boolean(idError)}
-              aria-describedby={vibrationEffectIdAriaDescribedBy}
+              aria-describedby={idErrorDescription}
               spellCheck={false}
               onChange={handleIdChange}
             />
 
-            <Button variant="success" disabled={vibrationEffectIdButtonIsDisabled} onClick={updateId}>
+            <Button variant="success" disabled={isIdUpdateDisabled} onClick={updateId}>
               Применить
             </Button>
           </div>
@@ -233,17 +240,19 @@ export const VibrationSettings = ({
           />
 
           <small>
-            Пауза перед вибрацией после открытия страницы. При проверке не учитывается
+            Время от раскрытия страницы до автозапуска
           </small>
         </label>
 
-        <Checkbox checked={options.playOnLoad} onChange={handlePlayOnLoadChange}>
-          Вибрировать при открытии страницы
-        </Checkbox>
+        <AutoPlaySelect value={options.autoPlay} onChange={handleAutoPlaySelectChange} />
 
         <div className={styles.Preview}>
           <Button type="button" disabled={!canPreview} onClick={handlePreview}>
             Проверить вибрацию
+          </Button>
+
+          <Button type="button" onClick={vibrationOff}>
+            Стоп
           </Button>
 
           <small>

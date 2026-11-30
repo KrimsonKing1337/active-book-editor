@@ -1,5 +1,7 @@
 import { type ChangeEvent, useState } from 'react';
 
+import type { EffectAutoPlay } from '@active-book/types';
+
 import { useSelector } from '@active-book/core/store';
 
 import { configSelectors } from '@active-book/core/store/config';
@@ -14,7 +16,9 @@ import type {
 } from '../../@types';
 
 import { IntegerInput } from '../IntegerInput';
+
 import {
+  AutoPlaySelect,
   TextInput,
   Checkbox,
   Button,
@@ -27,7 +31,6 @@ type NumericFlashlightOptionName = keyof Pick<FlashlightOptions, 'duration' | 'd
 export type FlashlightSettingsProps = {
   effect: FlashlightEffectDraft;
   existingIds: string[];
-
   onUpdate: (previousId: string, effect: FlashlightEffectDraft) => void;
   onDuplicate: () => void;
   onDelete: () => void;
@@ -44,7 +47,7 @@ export const FlashlightSettings = ({
 
   const [idDraft, setIdDraft] = useState(effect.id);
 
-  const { flashlightOn } = useFlashlight({
+  const { flashlightOn, flashlightOff } = useFlashlight({
     withFrameShadow: options.withFrameShadow,
     speed: options.speed,
   });
@@ -68,7 +71,8 @@ export const FlashlightSettings = ({
   }
 
   const canUseTorch = flashlightEnabled && isFlashlightAvailable !== false;
-  const canPreview = options.duration > 0 && (canUseTorch || options.withFrameShadow);
+  const hasPreviewOutput = canUseTorch || options.withFrameShadow;
+  const canPreview = options.duration > 0 && hasPreviewOutput;
 
   const updateId = () => {
     if (idError || idDraft === effect.id) {
@@ -143,10 +147,6 @@ export const FlashlightSettings = ({
     updateNumber('speed', String(value));
   };
 
-  const handlePlayOnLoadChange = (event: ChangeEvent<HTMLInputElement>) => {
-    updateOption('playOnLoad', event.target.checked);
-  };
-
   const handleFrameShadowChange = (event: ChangeEvent<HTMLInputElement>) => {
     updateOption('withFrameShadow', event.target.checked);
   };
@@ -156,15 +156,21 @@ export const FlashlightSettings = ({
       return;
     }
 
-    // Preview plays immediately, bypassing the saved page-load delay.
+    // Preview plays immediately, bypassing the saved automatic playback delay.
     void flashlightOn(options.duration);
   };
+
+  const handleAutoPlaySelectChange = (mode: EffectAutoPlay) => {
+    updateOption('autoPlay', mode);
+  };
+
+  const mayRequestCamera = canUseTorch && isFlashlightAvailable === null;
 
   let previewDescription = 'Фонарик недоступен. Включите frameShadow для экранной имитации';
 
   if (!options.duration) {
     previewDescription = 'Установите длительность больше нуля для проверки';
-  } else if (canPreview && canUseTorch && isFlashlightAvailable === null) {
+  } else if (canPreview && mayRequestCamera) {
     previewDescription = 'Проверка запускается сразу. Браузер может запросить доступ к камере';
   } else if (canPreview) {
     previewDescription = 'Проверка запускается сразу, без задержки';
@@ -172,8 +178,13 @@ export const FlashlightSettings = ({
     previewDescription = 'Фонарик отключён в настройках. Можно использовать frameShadow';
   }
 
-  const flashLightEffectIdAriaDescribedBy = idError ? 'flashlight-effect-id-error' : undefined;
-  const flashLightEffectIdButtonIsDisabled = Boolean(idError) || idDraft === effect.id;
+  let idErrorDescription: string | undefined;
+
+  if (idError) {
+    idErrorDescription = 'flashlight-effect-id-error';
+  }
+
+  const isIdUpdateDisabled = Boolean(idError) || idDraft === effect.id;
 
   return (
     <div className={styles.FlashlightSettings}>
@@ -209,11 +220,11 @@ export const FlashlightSettings = ({
               value={idDraft}
               onChange={handleIdChange}
               aria-invalid={Boolean(idError)}
-              aria-describedby={flashLightEffectIdAriaDescribedBy}
+              aria-describedby={idErrorDescription}
               spellCheck={false}
             />
 
-            <Button variant="success" disabled={flashLightEffectIdButtonIsDisabled} onClick={updateId}>
+            <Button variant="success" disabled={isIdUpdateDisabled} onClick={updateId}>
               Применить
             </Button>
           </div>
@@ -251,13 +262,11 @@ export const FlashlightSettings = ({
           />
 
           <small>
-            Пауза перед вспышкой после открытия страницы. При проверке не учитывается
+            Время от раскрытия страницы до автозапуска
           </small>
         </label>
 
-        <Checkbox checked={options.playOnLoad} onChange={handlePlayOnLoadChange}>
-          Включать вспышку при открытии страницы
-        </Checkbox>
+        <AutoPlaySelect value={options.autoPlay} onChange={handleAutoPlaySelectChange} />
 
         <Checkbox checked={options.withFrameShadow} onChange={handleFrameShadowChange}>
           Дублировать вспышку экранной подсветкой (frameShadow)
@@ -281,6 +290,10 @@ export const FlashlightSettings = ({
         <div className={styles.Preview}>
           <Button type="button" disabled={!canPreview} onClick={handlePreview}>
             Проверить вспышку
+          </Button>
+
+          <Button type="button" onClick={flashlightOff}>
+            Стоп
           </Button>
 
           <small>

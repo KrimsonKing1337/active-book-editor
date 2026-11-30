@@ -7,7 +7,7 @@ import { normalizeVibrationEffects } from './vibration';
 const options = {
   duration: 250,
   delay: 300,
-  playOnLoad: true,
+  autoPlay: 'onRangeEnter',
 };
 
 test('normalizes grouped vibration effects', () => {
@@ -28,7 +28,7 @@ test('rejects invalid vibration effects', () => {
     options: {
       duration: -1,
       delay: 0,
-      playOnLoad: true,
+      autoPlay: 'onRangeEnter',
     },
   };
 

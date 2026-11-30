@@ -15,6 +15,10 @@ const repoRoot = fileURLToPath(new URL('../../', import.meta.url));
 const projectRoot = path.join(repoRoot, 'tests/fixtures/multipage-book');
 const outDir = path.join(repoRoot, 'dist-book');
 
+const cameraPermissionPending = `Object.defineProperty(navigator.mediaDevices, 'getUserMedia', {
+  value: () => new Promise(() => {}),
+});`;
+
 const mimeTypes: Record<string, string> = {
   '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml',
   '.webm': 'video/webm', '.tgz': 'application/gzip', '.wav': 'audio/wav', '.woff2': 'font/woff2', '.ttf': 'font/ttf',
@@ -62,6 +66,7 @@ test('production book selects stable page IDs in a persistent viewport with page
     })();
     Object.defineProperty(window, 'showDirectoryPicker', { value: () => prepared, configurable: true });
   })();`);
+  await editor.addInitScript(cameraPermissionPending);
   const editorErrors: string[] = [];
   editor.on('pageerror', (error) => editorErrors.push(error.message));
   editor.on('console', (message) => {
@@ -130,6 +135,27 @@ test('production book selects stable page IDs in a persistent viewport with page
   assert.equal(await native.evaluate((element) => element.isConnected), false);
   await editor.getByRole('button', { name: 'Страница 1', exact: true }).click();
   await editor.getByTestId('native-visual').filter({ hasText: '0' }).waitFor();
+  for (const [name, mode, preview, effect] of [
+    ['Импульс на альфе', 'onPageEnter', 'Проверить вибрацию', 'vibration-preview'],
+    ['Вспышка на альфе', 'onRangeEnter', 'Проверить вспышку', 'flashlight-frame'],
+  ]) {
+    await editor.getByRole('button', { name: 'Эффекты страницы', exact: true }).click();
+    await editor.getByRole('searchbox', { name: 'Поиск эффектов' }).fill(name);
+    await editor.getByRole('button', { name: new RegExp(name) }).click();
+    const modeField = editor.getByRole('combobox', { name: 'Автозапуск в книге' });
+    assert.equal(await modeField.inputValue(), 'never');
+    assert.equal(await modeField.locator('option').count(), 3);
+    await modeField.selectOption(mode);
+    const feedback = editor.locator(`[data-effect-id^="${effect}-"] [style*="box-shadow"]`).first();
+    assert.equal(await feedback.count(), 0);
+    assert.equal(await editor.getByRole('button', { name: 'Пауза', exact: true }).count(), 0);
+    await editor.getByRole('button', { name: preview, exact: true }).click();
+    await feedback.waitFor({ state: 'attached' });
+    await editor.getByRole('button', { name: 'Стоп', exact: true }).click();
+    await feedback.waitFor({ state: 'detached' });
+    const dialog = editor.getByRole('dialog', { name: 'Эффекты страницы' });
+    await dialog.getByRole('button', { name: 'Закрыть', exact: true }).click();
+  }
   for (const category of ['Background', 'Frame']) {
     await editor.getByRole('button', { name: 'Эффекты страницы', exact: true }).click();
     await editor.getByRole('button', { name: new RegExp(`Категория ${category} `) }).click();
@@ -255,7 +281,25 @@ test('production book selects stable page IDs in a persistent viewport with page
     ...finalSaved.visualEffects.map((cur) => cur.effect.id),
     ...finalSaved.pages.flatMap((cur) => cur.document.attrs?.visualEffects.map((visual: { effect: { id: string } }) => visual.effect.id) ?? []),
   ].sort());
-  assert(compiled.pages.every((cur) => !cur.document.attrs?.visualEffects && !cur.document.attrs?.pageEffects.background && !cur.document.attrs?.pageEffects.frame));
+  assert(compiled.pages.every((cur) => !cur.document.attrs?.visualEffects && !cur.document.attrs?.pageEffects));
+
+  const hardware = compiled.hardwareEffects.map(({ type, autoPlay, lifetime }) => ({
+    type,
+    autoPlay,
+    lifetime,
+  }));
+  assert.deepEqual(hardware, [
+    {
+      type: 'vibration',
+      autoPlay: 'onPageEnter',
+      lifetime: { type: 'page', page: 1 },
+    },
+    {
+      type: 'flashlight',
+      autoPlay: 'onRangeEnter',
+      lifetime: { type: 'page', page: 1 },
+    },
+  ]);
 
   const server = createServer(async (request, response) => {
     const pathname = new URL(request.url ?? '/', 'http://localhost').pathname;
@@ -279,6 +323,7 @@ test('production book selects stable page IDs in a persistent viewport with page
   const address = server.address();
   assert(address && typeof address !== 'string');
   const page = await browser.newPage({ viewport: { width: 1100, height: 800 } });
+  await page.addInitScript(cameraPermissionPending);
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   page.on('console', (message) => {
@@ -324,6 +369,8 @@ test('production book selects stable page IDs in a persistent viewport with page
   const readerUrl = page.url();
   await page.getByRole('button', { name: 'Начать читать', exact: true }).click();
   await page.getByText('Из редактора. Альфа: первая страница', { exact: true }).waitFor();
+  const torchFeedback = page.locator('[data-effect-id^="flashlight-frame-"] [style*="box-shadow"]').first();
+  await torchFeedback.waitFor({ state: 'attached' });
   const carousel = page.getByRole('region', { name: 'Карусель', exact: true });
   await carousel.getByText('1 из 2', { exact: true }).waitFor();
   await carousel.getByRole('button', { name: 'Следующий слайд', exact: true }).click();
@@ -428,6 +475,7 @@ test('production book selects stable page IDs in a persistent viewport with page
     hasTouch: true,
   });
   context.after(() => mobileContext.close());
+  await mobileContext.addInitScript(cameraPermissionPending);
   const mobile = await mobileContext.newPage();
   mobile.on('pageerror', (error) => errors.push(error.message));
   mobile.on('console', (message) => {

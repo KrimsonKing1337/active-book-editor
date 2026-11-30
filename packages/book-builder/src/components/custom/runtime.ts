@@ -1,6 +1,6 @@
 import type { BookRuntime } from '@active-book/types';
 
-import { useAudioController } from '@active-book/core/hooks/effects';
+import { useAudioController, useHardwareController } from '@active-book/core/hooks/effects';
 import { useBackground } from '@active-book/core/hooks/effects/background';
 
 import {
@@ -20,6 +20,7 @@ export const createBookRuntime = (mode: BookRuntime['mode']): BookRuntime => ({
   },
   hooks: {
     useAudioController,
+    useHardwareController,
     useBackground,
   },
 });

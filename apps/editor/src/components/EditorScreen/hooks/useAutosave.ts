@@ -48,7 +48,7 @@ export const useAutosave = ({
   setShowSavedStatus,
   setProjectMessage,
 }: UseAutosaveParams) => {
-  const autosaveTimerRef = useRef<number | null>(null);
+  const autosaveTimerRef = useRef<number | undefined>(undefined);
   const saveQueueRef = useRef<Promise<void>>(Promise.resolve());
   const savedRevisionRef = useRef(0);
   const sessionRef = useRef(0);
@@ -56,10 +56,10 @@ export const useAutosave = ({
   const busyRef = useRef(isProjectBusy);
 
   const clearAutosaveTimer = useCallback(() => {
-    if (autosaveTimerRef.current !== null) {
+    if (autosaveTimerRef.current !== undefined) {
       window.clearTimeout(autosaveTimerRef.current);
 
-      autosaveTimerRef.current = null;
+      autosaveTimerRef.current = undefined;
     }
   }, []);
 
@@ -86,7 +86,7 @@ export const useAutosave = ({
     clearAutosaveTimer();
 
     autosaveTimerRef.current = window.setTimeout(() => {
-      autosaveTimerRef.current = null;
+      autosaveTimerRef.current = undefined;
 
       const target = projectRef.current;
 

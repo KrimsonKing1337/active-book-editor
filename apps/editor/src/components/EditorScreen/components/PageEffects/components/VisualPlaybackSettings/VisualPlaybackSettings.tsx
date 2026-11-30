@@ -1,10 +1,8 @@
-import type { ChangeEvent } from 'react';
-
 import type { EffectAutoPlay } from '@active-book/types';
 
 import { useVisualEffects } from '@active-book/core/controllers/visualEffects';
 
-import { Button, Select } from '../EffectControls';
+import { AutoPlaySelect, Button } from '../EffectControls';
 
 type VisualPlaybackSettingsProps = {
   effectId: string;
@@ -18,10 +16,6 @@ export const VisualPlaybackSettings = ({
   onChange,
 }: VisualPlaybackSettingsProps) => {
   const visualEffects = useVisualEffects();
-
-  const changeMode = (e: ChangeEvent<HTMLSelectElement>) => {
-    onChange(e.target.value as EffectAutoPlay);
-  };
 
   const play = () => {
     void visualEffects?.getController(effectId)?.playback?.play();
@@ -41,23 +35,7 @@ export const VisualPlaybackSettings = ({
         Воспроизведение
       </legend>
 
-      <label>
-        Автозапуск в книге
-
-        <Select value={autoPlay} onChange={changeMode}>
-          <option value="never">
-            Никогда
-          </option>
-
-          <option value="onRangeEnter">
-            При входе в область действия
-          </option>
-
-          <option value="onPageEnter">
-            При каждом раскрытии страницы
-          </option>
-        </Select>
-      </label>
+      <AutoPlaySelect value={autoPlay} onChange={onChange} />
 
       <div>
         <Button type="button" onClick={play}>

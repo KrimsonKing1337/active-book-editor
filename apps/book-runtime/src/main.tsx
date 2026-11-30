@@ -96,6 +96,7 @@ const start = async (): Promise<void> => {
         tableOfContents={[]}
         initialPageId={initialPage?.id}
         audioDescriptions={document.audioEffects}
+        hardwareEffects={document.hardwareEffects}
         registrations={document.visualEffects}
         definitions={definitions}
       >
