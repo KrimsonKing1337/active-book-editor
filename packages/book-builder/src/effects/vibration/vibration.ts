@@ -5,6 +5,7 @@ import {
   readHardwareTiming,
   type AuthoredHardwareTiming,
 } from '../hardware';
+
 import { isRecord } from '../utils';
 
 export type VibrationOptions = AuthoredHardwareTiming;
@@ -24,27 +25,30 @@ export const normalizeVibrationEffects = (value: unknown): VibrationEffect[] => 
 
   const vibration: VibrationEffect[] = [];
 
-  for (const effect of value.vibration) {
-    if (!isRecord(effect) || effect.type !== 'vibration' || !isRecord(effect.options)) {
+  for (const effectCur of value.vibration) {
+    if (!isRecord(effectCur) || effectCur.type !== 'vibration' || !isRecord(effectCur.options)) {
       continue;
     }
 
-    if (typeof effect.id !== 'string' || !effect.id.trim()) {
+    if (typeof effectCur.id !== 'string' || !effectCur.id.trim()) {
       continue;
     }
 
-    const { lifetime } = effect;
-    const timing = readHardwareTiming(effect.options);
+    const { lifetime } = effectCur;
+    const timing = readHardwareTiming(effectCur.options);
 
     if (!timing || (lifetime !== undefined && !isHardwareLifetime(lifetime))) {
       continue;
     }
 
+    const slug = typeof effectCur.slug === 'string' ? effectCur.slug : 'Новая вибрация';
+    const effectLifetime = isRecord(lifetime) ? { lifetime } : {};
+
     vibration.push({
-      id: effect.id,
+      id: effectCur.id,
       type: 'vibration',
-      slug: typeof effect.slug === 'string' ? effect.slug : 'Новая вибрация',
-      ...(lifetime && { lifetime }),
+      slug,
+      ...effectLifetime,
       options: timing,
     });
   }

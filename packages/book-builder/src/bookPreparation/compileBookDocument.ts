@@ -6,11 +6,8 @@ import type {
 
 import { compileVisualEffects } from '../visualEffects';
 
-import type { BookDocument } from '../book';
-
-import { isBookStructure } from '../book';
-import { compileAudioEffects } from '../audioEffects';
-import { hasPageAudio } from '../audioEffects/validation';
+import { type BookDocument, isBookStructure } from '../book';
+import { compileAudioEffects, hasPageAudio } from '../audioEffects';
 import { assertContentDocument } from '../content';
 
 import { isRecord } from '../effects/utils';
@@ -34,8 +31,8 @@ export const compilePageDocument = (
   }
 
   const builtAttributes = { ...attributes };
-  delete builtAttributes.visualEffects;
 
+  delete builtAttributes.visualEffects;
   delete builtAttributes.pageEffects;
 
   return { ...document, attrs: builtAttributes };

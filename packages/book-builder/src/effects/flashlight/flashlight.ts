@@ -1,10 +1,11 @@
 import type { EffectLifetime, FlashlightFeedback } from '@active-book/types';
 
 import {
+  type AuthoredHardwareTiming,
   isHardwareLifetime,
   readHardwareTiming,
-  type AuthoredHardwareTiming,
 } from '../hardware';
+
 import { isRecord } from '../utils';
 
 export type FlashlightOptions = AuthoredHardwareTiming & Required<FlashlightFeedback>;
@@ -24,23 +25,24 @@ export const normalizeFlashlightEffects = (value: unknown): FlashlightEffect[] =
 
   const flashlight: FlashlightEffect[] = [];
 
-  for (const effect of value.flashlight) {
-    if (!isRecord(effect) || effect.type !== 'flashlight' || !isRecord(effect.options)) {
+  for (const effectCur of value.flashlight) {
+    if (!isRecord(effectCur) || effectCur.type !== 'flashlight' || !isRecord(effectCur.options)) {
       continue;
     }
 
-    if (typeof effect.id !== 'string' || !effect.id.trim()) {
+    if (typeof effectCur.id !== 'string' || !effectCur.id.trim()) {
       continue;
     }
 
-    const { lifetime } = effect;
-    const timing = readHardwareTiming(effect.options);
+    const { lifetime } = effectCur;
+
+    const timing = readHardwareTiming(effectCur.options);
 
     if (!timing || (lifetime !== undefined && !isHardwareLifetime(lifetime))) {
       continue;
     }
 
-    const { withFrameShadow = false, speed = 150 } = effect.options;
+    const { withFrameShadow = false, speed = 150 } = effectCur.options;
 
     if (typeof withFrameShadow !== 'boolean') {
       continue;
@@ -50,16 +52,21 @@ export const normalizeFlashlightEffects = (value: unknown): FlashlightEffect[] =
       continue;
     }
 
+    const slug = typeof effectCur.slug === 'string' ? effectCur.slug : 'Новая вспышка';
+    const effectLifetime = isRecord(lifetime) ? { lifetime } : {};
+
+    const options = {
+      ...timing,
+      withFrameShadow,
+      speed,
+    };
+
     flashlight.push({
-      id: effect.id,
+      id: effectCur.id,
       type: 'flashlight',
-      slug: typeof effect.slug === 'string' ? effect.slug : 'Новая вспышка',
-      ...(lifetime && { lifetime }),
-      options: {
-        ...timing,
-        withFrameShadow,
-        speed,
-      },
+      slug,
+      ...effectLifetime,
+      options,
     });
   }
 

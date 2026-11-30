@@ -10,8 +10,8 @@ type AutoPlaySelectProps = {
 };
 
 export const AutoPlaySelect = ({ value = 'never', onChange }: AutoPlaySelectProps) => {
-  const changeMode = (event: ChangeEvent<HTMLSelectElement>) => {
-    onChange(event.target.value as EffectAutoPlay);
+  const changeMode = (e: ChangeEvent<HTMLSelectElement>) => {
+    onChange(e.target.value as EffectAutoPlay);
   };
 
   return (

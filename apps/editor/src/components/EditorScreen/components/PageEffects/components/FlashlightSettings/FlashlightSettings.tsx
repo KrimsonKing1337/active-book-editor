@@ -1,5 +1,7 @@
 import { type ChangeEvent, useState } from 'react';
 
+import { type EffectAutoPlay } from '@active-book/types';
+
 import { useSelector } from '@active-book/core/store';
 
 import { configSelectors } from '@active-book/core/store/config';
@@ -14,6 +16,7 @@ import type {
 } from '../../@types';
 
 import { IntegerInput } from '../IntegerInput';
+
 import {
   AutoPlaySelect,
   TextInput,
@@ -28,7 +31,6 @@ type NumericFlashlightOptionName = keyof Pick<FlashlightOptions, 'duration' | 'd
 export type FlashlightSettingsProps = {
   effect: FlashlightEffectDraft;
   existingIds: string[];
-
   onUpdate: (previousId: string, effect: FlashlightEffectDraft) => void;
   onDuplicate: () => void;
   onDelete: () => void;
@@ -157,6 +159,10 @@ export const FlashlightSettings = ({
     void flashlightOn(options.duration);
   };
 
+  const handleAutoPlaySelectChange = (mode: EffectAutoPlay) => {
+    updateOption('autoPlay', mode);
+  };
+
   let previewDescription = 'Фонарик недоступен. Включите frameShadow для экранной имитации';
 
   if (!options.duration) {
@@ -252,10 +258,7 @@ export const FlashlightSettings = ({
           </small>
         </label>
 
-        <AutoPlaySelect
-          value={options.autoPlay}
-          onChange={(mode) => updateOption('autoPlay', mode)}
-        />
+        <AutoPlaySelect value={options.autoPlay} onChange={handleAutoPlaySelectChange} />
 
         <Checkbox checked={options.withFrameShadow} onChange={handleFrameShadowChange}>
           Дублировать вспышку экранной подсветкой (frameShadow)

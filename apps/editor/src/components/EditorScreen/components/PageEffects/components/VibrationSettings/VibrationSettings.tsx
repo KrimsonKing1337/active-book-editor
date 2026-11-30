@@ -14,6 +14,7 @@ import type {
 } from '../../@types';
 
 import { IntegerInput } from '../IntegerInput';
+
 import {
   AutoPlaySelect,
   TextInput,
@@ -21,13 +22,13 @@ import {
 } from '../EffectControls';
 
 import styles from './VibrationSettings.module.scss';
+import { type EffectAutoPlay } from '../../../../../../../../../../active-book-types';
 
 type NumericVibrationOptionName = keyof Pick<VibrationOptions, 'duration' | 'delay'>;
 
 export type VibrationSettingsProps = {
   effect: VibrationEffectDraft;
   existingIds: string[];
-
   onUpdate: (previousId: string, effect: VibrationEffectDraft) => void;
   onDuplicate: () => void;
   onDelete: () => void;
@@ -140,6 +141,10 @@ export const VibrationSettings = ({
     vibrationOn(options.duration);
   };
 
+  const handleAutoPlaySelectChange = (mode: EffectAutoPlay) => {
+    updateOption('autoPlay', mode);
+  };
+
   let previewDescription = 'Проверка запускается сразу, без задержки';
 
   if (!canPreview) {
@@ -233,10 +238,7 @@ export const VibrationSettings = ({
           </small>
         </label>
 
-        <AutoPlaySelect
-          value={options.autoPlay}
-          onChange={(mode) => updateOption('autoPlay', mode)}
-        />
+        <AutoPlaySelect value={options.autoPlay} onChange={handleAutoPlaySelectChange} />
 
         <div className={styles.Preview}>
           <Button type="button" disabled={!canPreview} onClick={handlePreview}>

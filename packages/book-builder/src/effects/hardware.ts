@@ -10,7 +10,9 @@ export type AuthoredHardwareTiming = HardwareTiming & {
   delay: number;
 };
 
-export const readHardwareTiming = (value: Record<string, unknown>): AuthoredHardwareTiming | undefined => {
+export const readHardwareTiming = (
+  value: Record<string, unknown>,
+): AuthoredHardwareTiming | undefined => {
   const {
     duration,
     delay = 0,
@@ -67,8 +69,8 @@ export const isHardwareLifetime = (value: unknown): value is EffectLifetime<stri
     return false;
   }
 
-  for (const range of value.range) {
-    if (!isPageRange(range)) {
+  for (const rangeCur of value.range) {
+    if (!isPageRange(rangeCur)) {
       return false;
     }
   }

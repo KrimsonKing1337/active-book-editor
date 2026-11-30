@@ -1,12 +1,14 @@
 import type { EffectLifetime, HardwareEffect } from '@active-book/types';
 
 import type { BookPage } from '../book';
+
 import {
   type FlashlightEffect,
   type VibrationEffect,
   normalizeFlashlightEffects,
   normalizeVibrationEffects,
 } from '../effects';
+
 import { isRecord } from '../effects/utils';
 
 type CompileLifetime = {
@@ -49,8 +51,8 @@ export const compileHardwareEffects = (pages: readonly BookPage[]): HardwareEffe
   const effects: HardwareEffect[] = [];
   const ids = new Set<string>();
 
-  pages.forEach((owner, index) => {
-    const groups = owner.document.attrs?.pageEffects;
+  pages.forEach((ownerCur, index) => {
+    const groups = ownerCur.document.attrs?.pageEffects;
     const path = `pages[${index}].document.attrs.pageEffects`;
 
     if (groups === undefined) {
@@ -99,17 +101,19 @@ export const compileHardwareEffects = (pages: readonly BookPage[]): HardwareEffe
 
         ids.add(effect.id);
 
+        const lifetime = compileLifetime({
+          lifetime: effect.lifetime,
+          owner: ownerCur,
+          position: index + 1,
+          pageCount: pages.length,
+          path: effectPath,
+        });
+
         effects.push({
           type: effect.type,
           id: effect.id,
           ...effect.options,
-          lifetime: compileLifetime({
-            lifetime: effect.lifetime,
-            owner,
-            position: index + 1,
-            pageCount: pages.length,
-            path: effectPath,
-          }),
+          lifetime,
         });
       }
     }
