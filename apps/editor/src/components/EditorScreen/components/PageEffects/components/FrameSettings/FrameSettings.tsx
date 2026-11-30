@@ -92,9 +92,12 @@ export const FrameSettings = ({
   const preview = frameItemPreviews[previewKey] ?? {};
   const previewIsHidden = preview.hidden ?? item?.hidden ?? false;
 
-  const animatedShadow = effect.kind === 'shadow' && (shadow?.animation?.preset ?? 'none') !== 'none';
-  const animatedText = effect.kind === 'text' && text?.animation?.preset !== 'none';
-  const showPlayback = effect.kind === 'component' || animatedShadow || animatedText;
+  const shadowPreset = shadow?.animation?.preset ?? 'none';
+  const textPreset = text?.animation?.preset ?? 'scroll';
+
+  const hasAnimatedShadow = effect.kind === 'shadow' && !!shadow && shadowPreset !== 'none';
+  const hasAnimatedText = effect.kind === 'text' && !!text && textPreset !== 'none';
+  const showPlayback = effect.kind === 'component' || hasAnimatedShadow || hasAnimatedText;
 
   const updateAutoPlay = (autoPlay: EffectAutoPlay) => {
     onUpdate(effect.id, { ...effect, autoPlay });
@@ -112,8 +115,10 @@ export const FrameSettings = ({
     };
 
     const preset = updates.shadow?.animation?.preset;
+    const hasAnimatedPreset = !!preset && preset !== 'none';
+    const isEnablingShadowAnimation = shadowPreset === 'none' && hasAnimatedPreset;
 
-    if (updatedEffect.autoPlay === undefined && preset && preset !== 'none') {
+    if (updatedEffect.autoPlay === undefined && isEnablingShadowAnimation) {
       updatedEffect.autoPlay = 'onRangeEnter';
     }
 
@@ -182,10 +187,11 @@ export const FrameSettings = ({
       return;
     }
 
-    const currentEffect = getCurrentEffects()
-      .find((effectCur): effectCur is FrameEffectDraft => {
-        return effectCur.type === 'frame' && effectCur.id === effect.id;
-      });
+    const currentEffects = getCurrentEffects();
+
+    const currentEffect = currentEffects.find((effectCur): effectCur is FrameEffectDraft => {
+      return effectCur.type === 'frame' && effectCur.id === effect.id;
+    });
 
     if (!currentEffect) {
       return;

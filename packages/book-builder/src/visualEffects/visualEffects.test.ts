@@ -12,6 +12,7 @@ import type { AuthoredVisualEffect } from './@types';
 import { compileVisualEffects } from './compile';
 import { missingVisualDefinitions } from './definitions';
 import { draftToVisual, visualToDraft } from './drafts';
+import { isAuthoredVisualEffect } from './validation';
 
 const readFixture = () => {
   const book: unknown = structuredClone(fixture);
@@ -405,10 +406,21 @@ const autoplayModes = [
   'onPageEnter',
 ] as const;
 
+test('accepts a visual description without an explicit autoplay mode', () => {
+  const description = structuredClone(fixture.visualEffects[0]);
+  const { effect } = description;
+
+  Reflect.deleteProperty(effect, 'autoPlay');
+
+  expect(isAuthoredVisualEffect(description)).toBe(true);
+});
+
 test.each(autoplayModes)('preserves autoplay %s through editing and compilation', (autoPlay) => {
   const book = readFixture();
   const description = book.visualEffects.find(({ effect }) => effect.id === 'range-video')!;
   description.effect.autoPlay = autoPlay;
+  expect(isAuthoredVisualEffect(description)).toBe(true);
+
   const draft = visualToDraft(description);
   expect(draft.autoPlay).toBe(autoPlay);
   const edited = draftToVisual({
@@ -423,6 +435,7 @@ test.each(autoplayModes)('preserves autoplay %s through editing and compilation'
 
 const invalidAutoplay = [
   true,
+  false,
   'always',
   null,
 ];
@@ -431,6 +444,7 @@ test.each(invalidAutoplay)('rejects invalid visual autoplay %s', (autoPlay) => {
   const book = readFixture();
   const description = book.visualEffects.find(({ effect }) => effect.id === 'range-video')!;
   Object.assign(description.effect, { autoPlay });
+  expect(isAuthoredVisualEffect(description)).toBe(false);
   expect(() => compileBookDocument(book)).toThrow(/book\.json must contain a nonempty book/);
 });
 

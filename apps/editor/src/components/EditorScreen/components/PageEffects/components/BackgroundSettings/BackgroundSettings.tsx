@@ -48,6 +48,12 @@ export type BackgroundSettingsProps = {
   onDelete: () => void;
 };
 
+type ImportAssetOptions = {
+  file: File;
+  fileHandle?: ProjectFileHandle;
+  kind: 'image' | 'video';
+};
+
 export const BackgroundSettings = ({
   effect,
   effects,
@@ -106,17 +112,11 @@ export const BackgroundSettings = ({
     onUpdate(effect.id, updatedEffect);
   };
 
-  type Asset = {
-    file: File;
-    fileHandle?: ProjectFileHandle;
-    kind: 'image' | 'video';
-  };
-
   const importAsset = async ({
     file,
     fileHandle,
     kind,
-  }: Asset): Promise<string> => {
+  }: ImportAssetOptions): Promise<string> => {
     if (!project) {
       throw new Error('Сначала создайте или откройте проект книги');
     }
@@ -168,10 +168,9 @@ export const BackgroundSettings = ({
 
     const currentEffects = getCurrentEffects();
 
-    const currentEffect = currentEffects
-      .find((effectCur): effectCur is BackgroundEffectDraft => {
-        return effectCur.type === 'background' && effectCur.id === effect.id;
-      });
+    const currentEffect = currentEffects.find((effectCur): effectCur is BackgroundEffectDraft => {
+      return effectCur.type === 'background' && effectCur.id === effect.id;
+    });
 
     if (!currentEffect) {
       return;

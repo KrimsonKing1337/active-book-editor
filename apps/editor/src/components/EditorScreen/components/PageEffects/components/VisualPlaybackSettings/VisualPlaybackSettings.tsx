@@ -28,11 +28,11 @@ export const VisualPlaybackSettings = ({
   };
 
   const pause = () => {
-    return visualEffects?.getController(effectId)?.playback?.pause();
+    visualEffects?.getController(effectId)?.playback?.pause();
   };
 
   const stop = () => {
-    return visualEffects?.getController(effectId)?.playback?.stop();
+    visualEffects?.getController(effectId)?.playback?.stop();
   };
 
   return (
