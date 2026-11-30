@@ -9,13 +9,14 @@ import { readVisualSource } from './resources';
 
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-export const effectAddress = (
-  { id, name }: {
-    id?: unknown;
-    name?: unknown
-  },
-  index: number,
-): string => {
+type Params = {
+  id?: unknown;
+  name?: unknown;
+};
+
+export const getEffectAddress = (params: Params, index: number): string => {
+  const { id, name } = params;
+
   if (typeof id !== 'string') {
     return `effects[${index}]`;
   }
@@ -44,7 +45,8 @@ function assertEffect(effect: unknown, validation: EffectValidation): asserts ef
     throw new Error(`effects[${position}]: expected an effect object`);
   }
 
-  const address = effectAddress(effect, position);
+  const address = getEffectAddress(effect, position);
+
   const {
     id,
     name,
@@ -98,15 +100,21 @@ function assertEffect(effect: unknown, validation: EffectValidation): asserts ef
   switch (kind) {
     case 'audio':
       assertAudioOptions(options, optionAddress);
+
       break;
     case 'visual':
       assertVisualOptions(options, optionAddress);
       readVisualSource(options, optionAddress);
+
       break;
     case 'vibration':
-    case 'flashlight':
-      assertHardwareOptions(options, { address: optionAddress, flashlight: kind === 'flashlight' });
+    case 'flashlight': {
+      const flashlight = kind === 'flashlight';
+
+      assertHardwareOptions(options, { address: optionAddress, flashlight });
+
       break;
+    }
     default:
       throw new Error(`${address}.kind: unsupported authored effect kind`);
   }
@@ -132,6 +140,7 @@ export const validateAuthoredEffects = (
       knownPages,
       ids,
     });
+
     validated.push(effect);
   }
 

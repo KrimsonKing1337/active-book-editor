@@ -22,7 +22,10 @@ export const effectToDraft = (effect: AuthoredEffect): EditableEffect => {
   } = effect;
 
   if (kind === 'visual') {
-    return { ...visualToDraft(effect), pageIds };
+    return {
+      ...visualToDraft(effect),
+      pageIds,
+    };
   }
 
   if (kind === 'audio') {
@@ -53,7 +56,10 @@ export const effectToDraft = (effect: AuthoredEffect): EditableEffect => {
       name,
       pageIds,
       type: kind,
-      options: { delay: 0, ...effect.options },
+      options: {
+        delay: 0,
+        ...effect.options,
+      },
     };
   }
 

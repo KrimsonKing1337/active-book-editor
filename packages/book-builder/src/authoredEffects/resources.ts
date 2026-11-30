@@ -1,7 +1,9 @@
-import { isContentAssetPath } from '../content/media';
+import { isContentAssetPath } from '../content';
 import { isRecord } from '../effects/utils';
 
-export const isVisualMediaSource = (src: string, media: 'image' | 'video'): boolean => {
+type Media = 'image' | 'video';
+
+export const isVisualMediaSource = (src: string, media: Media): boolean => {
   if (src === '') {
     return true;
   }
@@ -21,17 +23,22 @@ export const isVisualMediaSource = (src: string, media: 'image' | 'video'): bool
   }
 };
 
-export const readVisualSource = (
-  options: {
-    definitionId: string;
-    params: Record<string, unknown>
-  },
-  address: string,
-): {
+export type ReadVisualSourceOptions = {
+  definitionId: string;
+  params: Record<string, unknown>
+};
+
+export type ReadVisualSourceReturns = {
   media: 'image' | 'video';
   src: string
-} | undefined => {
+};
+
+export const readVisualSource = (
+  options: ReadVisualSourceOptions,
+  address: string,
+): ReadVisualSourceReturns | undefined => {
   const { definitionId, params } = options;
+
   const media = params.kind;
 
   if (definitionId !== 'builtin.background' || (media !== 'image' && media !== 'video')) {

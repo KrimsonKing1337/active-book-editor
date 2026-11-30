@@ -1,7 +1,4 @@
-import {
-  type ChangeEvent,
-  useRef,
-} from 'react';
+import { type ChangeEvent, useRef } from 'react';
 
 import type { EffectAutoPlay } from '@active-book/types';
 
@@ -39,7 +36,6 @@ import styles from './BackgroundSettings.module.scss';
 export type BackgroundSettingsProps = {
   effect: BackgroundEffectDraft;
   project: BookProject | null;
-
   onLoadingChange: (loading: boolean, message?: string) => void;
   onUpdate: (previousId: string, effect: BackgroundEffectDraft) => void;
   onDuplicate: () => void;
@@ -55,7 +51,6 @@ type ImportAssetOptions = {
 export const BackgroundSettings = ({
   effect,
   project,
-
   onLoadingChange,
   onUpdate,
   onDuplicate,
@@ -63,7 +58,6 @@ export const BackgroundSettings = ({
 }: BackgroundSettingsProps) => {
   const updateStylePreview = useBackgroundStylePreviewUpdater();
   const { flushStylePreviews, getCurrentEffects } = usePageEffects();
-
 
   const importsInProgressRef = useRef(0);
 
@@ -76,7 +70,8 @@ export const BackgroundSettings = ({
   };
 
   const updateOptions = (updates: Partial<BackgroundOptions>) => {
-    const current = getCurrentEffects().find(({ id }) => id === effect.id);
+    const currentEffects = getCurrentEffects();
+    const current = currentEffects.find(({ id }) => id === effect.id);
 
     if (current?.type !== 'background') {
       return;
@@ -238,6 +233,8 @@ export const BackgroundSettings = ({
     });
   };
 
+  const shadowValue = options.shadow ?? DEFAULT_SHADOW_OPTIONS;
+
   return (
     <BackgroundStyleProvider
       preview={updateStylePreviewForEffect}
@@ -250,7 +247,11 @@ export const BackgroundSettings = ({
             Название эффекта
           </span>
 
-          <TextInput maxLength={120} value={effect.name} onChange={handleNameInputChange} />
+          <TextInput
+            maxLength={120}
+            value={effect.name}
+            onChange={handleNameInputChange}
+          />
         </label>
 
 
@@ -271,7 +272,10 @@ export const BackgroundSettings = ({
         )}
 
         {effect.kind === 'background' && (
-          <Background style={options.style ?? {}} styleFilters={options.styleFilters} />
+          <Background
+            style={options.style}
+            styleFilters={options.styleFilters}
+          />
         )}
 
         {effect.kind === 'image' && options.image && (
@@ -294,7 +298,7 @@ export const BackgroundSettings = ({
 
         {effect.kind === 'shadow' && (
           <Shadow
-            shadow={options.shadow ?? DEFAULT_SHADOW_OPTIONS}
+            shadow={shadowValue}
             onChange={handleShadowChange}
           />
         )}
@@ -313,7 +317,7 @@ export const BackgroundSettings = ({
 
               <StyleEditor
                 layer="background"
-                value={options.style ?? {}}
+                value={options.style}
                 styleFilters={options.styleFilters}
               />
             </details>

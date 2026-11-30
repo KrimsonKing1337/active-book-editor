@@ -6,7 +6,9 @@ export const projectPageIds = (
   pageIds: readonly string[],
 ): PageRange[] => {
   const assigned = new Set(pageIds);
+
   const ranges: PageRange[] = [];
+
   let last: PageRange | undefined;
 
   for (const [index, pageId] of orderedPageIds.entries()) {

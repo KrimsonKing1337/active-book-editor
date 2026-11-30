@@ -414,7 +414,6 @@ export const FrameSettings = ({
         />
       </label>
 
-
       <VisualRegionSettings
         placement={effect.placement}
         depth={effect.depth}

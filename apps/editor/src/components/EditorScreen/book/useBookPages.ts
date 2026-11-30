@@ -292,15 +292,18 @@ export const useBookPages = ({
 
     const pages = current.pages.filter((pageCur) => pageCur.id !== id);
 
-    const effects = current.effects.map((effect) => {
-      if (!effect.pageIds.includes(id)) {
-        return effect;
+    const effects = current.effects.map((effectCur) => {
+      if (!effectCur.pageIds.includes(id)) {
+        return effectCur;
       }
 
-      return { ...effect, pageIds: effect.pageIds.filter((pageId) => pageId !== id) };
+      const pageIds = effectCur.pageIds.filter((pageId) => pageId !== id);
+
+      return { ...effectCur, pageIds };
     });
 
     const selected = pages.findIndex((pageCur) => pageCur.id === activeIdRef.current);
+
     let nextPosition = Math.min(index + 1, pages.length);
 
     if (selected >= 0) {

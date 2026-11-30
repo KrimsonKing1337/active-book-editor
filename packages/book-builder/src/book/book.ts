@@ -16,32 +16,36 @@ export type BookDocument = {
   effects: AuthoredEffect[];
 };
 
+const pageEffectsKeys = [
+  'pageEffects',
+  'visualEffects',
+  'audioEffects',
+  'hardwareEffects',
+  'effects',
+] as const;
+
 export const assertPageEffectAttributes = (attrs: Record<string, unknown>, path: string) => {
-  for (const key of [
-    'pageEffects',
-    'visualEffects',
-    'audioEffects',
-    'hardwareEffects',
-    'effects',
-  ]) {
-    if (Object.hasOwn(attrs, key)) {
-      throw new Error(`${path}.${key}: declare effects in book.effects`);
+  for (const keyCur of pageEffectsKeys) {
+    if (Object.hasOwn(attrs, keyCur)) {
+      throw new Error(`${path}.${keyCur}: declare effects in book.effects`);
     }
   }
 };
+
+const bookEffectsKeys = [
+  'audioEffects',
+  'visualEffects',
+  'hardwareEffects',
+] as const;
 
 export const readBookDocument = (value: unknown): BookDocument => {
   if (!isRecord(value) || value.type !== 'book') {
     throw new Error('book.json: expected an Active Book document');
   }
 
-  for (const key of [
-    'audioEffects',
-    'visualEffects',
-    'hardwareEffects',
-  ]) {
-    if (Object.hasOwn(value, key)) {
-      throw new Error(`book.${key}: declare effects in book.effects`);
+  for (const keyCur of bookEffectsKeys) {
+    if (Object.hasOwn(value, keyCur)) {
+      throw new Error(`book.${keyCur}: declare effects in book.effects`);
     }
   }
 
@@ -52,18 +56,18 @@ export const readBookDocument = (value: unknown): BookDocument => {
   const pages: BookPage[] = [];
   const pageIds = new Set<string>();
 
-  for (const [index, page] of value.pages.entries()) {
+  for (const [index, pageCur] of value.pages.entries()) {
     const path = `pages[${index}]`;
 
-    if (!isRecord(page) || typeof page.id !== 'string' || !page.id.trim()) {
+    if (!isRecord(pageCur) || typeof pageCur.id !== 'string' || !pageCur.id.trim()) {
       throw new Error(`${path}.id: expected a nonempty page ID`);
     }
 
-    if (pageIds.has(page.id)) {
-      throw new Error(`${path}.id: duplicate page ID "${page.id}"`);
+    if (pageIds.has(pageCur.id)) {
+      throw new Error(`${path}.id: duplicate page ID "${pageCur.id}"`);
     }
 
-    const { document } = page;
+    const { document } = pageCur;
 
     if (!isRecord(document) || document.type !== 'doc' || !Array.isArray(document.content)) {
       throw new Error(`${path}.document: expected a page document`);
@@ -77,8 +81,9 @@ export const readBookDocument = (value: unknown): BookDocument => {
       assertPageEffectAttributes(document.attrs, `${path}.document.attrs`);
     }
 
-    pageIds.add(page.id);
-    pages.push({ id: page.id, document });
+    pageIds.add(pageCur.id);
+
+    pages.push({ id: pageCur.id, document });
   }
 
   const effects = validateAuthoredEffects(value.effects, [...pageIds]);

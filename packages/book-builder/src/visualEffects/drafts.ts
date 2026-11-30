@@ -27,7 +27,9 @@ export const resolveVisualParams = (description: AuthoredVisualEffect): Params =
     resolved = resolveFrameOptions(options);
   }
 
-  const isCustomComponent = Boolean(getVisualComponentId(description.options.definitionId));
+  const id = getVisualComponentId(description.options.definitionId);
+
+  const isCustomComponent = Boolean(id);
   const nativeParams = isCustomComponent ? params : {};
 
   const compiled: Record<string, JsonValue> = JSON.parse(JSON.stringify({

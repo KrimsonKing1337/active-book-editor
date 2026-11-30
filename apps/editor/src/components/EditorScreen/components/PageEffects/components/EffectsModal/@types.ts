@@ -14,10 +14,11 @@ export type EffectsModalProps = {
   project: BookProject | null;
   selectedEffect: EditableEffect | null;
   showAllEffects: boolean;
+  isSavingStyles: boolean;
+  styleSaveError: string;
 
   onShowAllEffects: (show: boolean) => void;
   onUpdateScope: (pageIds: string[]) => void;
-
   onClose: () => void;
   onBack: () => void;
   onAddAudio: (type: AudioOptions['type']) => void;
@@ -30,6 +31,4 @@ export type EffectsModalProps = {
   onDuplicateEffect: () => void;
   onDeleteEffect: () => void;
   onBeforeCollapse: () => Promise<boolean>;
-  isSavingStyles: boolean;
-  styleSaveError: string;
 };

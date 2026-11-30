@@ -134,8 +134,10 @@ export const useStylePreviews = ({
       return true;
     }
 
+    const effects = getCurrentEffects();
+
     const nextEffects = applyPendingStylePreviews({
-      effects: getCurrentEffects(),
+      effects,
       backgroundPreviews: pending,
       framePreviews: pendingFrame,
     });

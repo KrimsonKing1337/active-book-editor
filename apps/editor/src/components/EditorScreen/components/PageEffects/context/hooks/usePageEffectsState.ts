@@ -5,13 +5,14 @@ import {
   useState,
 } from 'react';
 
-import type { BookEffectsAccess } from '../../../../book/useBookPages';
+import type { BookEffectsAccess } from '@components/EditorScreen/book/useBookPages';
 
 import {
   type EffectEdit,
   draftToEffect,
   effectToDraft,
 } from '../drafts';
+
 import type { AudioPreviewStatus } from '../@types';
 
 type AudioPreviewStatuses = Record<string, AudioPreviewStatus>;
@@ -20,6 +21,11 @@ type PageEffectsStateOptions = {
   pageId: string;
   ownerPageId: string;
   bookEffects: BookEffectsAccess;
+};
+
+type Statuses = {
+  pageId: string;
+  items: AudioPreviewStatuses
 };
 
 export const usePageEffectsState = ({
@@ -32,18 +38,21 @@ export const usePageEffectsState = ({
     read,
     write,
   } = bookEffects;
-  const allEffects = useMemo(() => stored.map(effectToDraft), [stored]);
+
+  const allEffects = useMemo(() => {
+    return stored.map(effectToDraft);
+  }, [stored]);
+
   const effects = useMemo(() => {
-    return allEffects.filter((effect) => effect.pageIds.includes(ownerPageId));
+    return allEffects.filter((effectCur) => {
+      return effectCur.pageIds.includes(ownerPageId);
+    });
   }, [allEffects, ownerPageId]);
 
   const currentPageRef = useRef(pageId);
   currentPageRef.current = pageId;
 
-  const [statuses, setStatuses] = useState<{
-    pageId: string;
-    items: AudioPreviewStatuses
-  }>();
+  const [statuses, setStatuses] = useState<Statuses>();
 
   const setAudioPreviewStatus = useCallback((id: string, status: AudioPreviewStatus | null) => {
     if (currentPageRef.current !== pageId) {
@@ -75,19 +84,28 @@ export const usePageEffectsState = ({
     });
   }, [pageId]);
 
-  const getCurrentEffects = useCallback(() => read().map(effectToDraft), [read]);
+  const getCurrentEffects = useCallback(() => {
+    return read().map(effectToDraft);
+  }, [read]);
 
   const writeEffects = useCallback((edits: EffectEdit[]) => {
     if (currentPageRef.current !== pageId) {
       return false;
     }
 
-    const previous = new Map(read().map((effect) => [effect.id, effect]));
-    const next = edits.map((edit) => {
-      const original = previous.get(edit.id);
-      const pageIds = edit.pageIds ?? original?.pageIds ?? [ownerPageId];
+    const previous = read();
 
-      return draftToEffect({ ...edit, pageIds }, original);
+    const previousEntries = previous.map((effectCur) => {
+      return [effectCur.id, effectCur] as const;
+    });
+
+    const previousSet = new Map(previousEntries);
+
+    const next = edits.map((editCur) => {
+      const original = previousSet.get(editCur.id);
+      const pageIds = editCur.pageIds ?? original?.pageIds ?? [ownerPageId];
+
+      return draftToEffect({ ...editCur, pageIds }, original);
     });
 
     return write(next);

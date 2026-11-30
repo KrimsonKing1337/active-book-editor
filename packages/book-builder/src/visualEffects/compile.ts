@@ -5,9 +5,7 @@ import type {
 } from '@active-book/types';
 
 import type { BookDocument } from '../book';
-
-import { projectPageIds } from '../authoredEffects/scope';
-import { readVisualSource } from '../authoredEffects/resources';
+import { projectPageIds, readVisualSource } from '../authoredEffects';
 
 import { resolveVisualParams } from './drafts';
 import { getVisualComponentId } from './definitions';
@@ -19,7 +17,9 @@ export const visualNeedsAsset = (options: AuthoredVisualEffect['options']): bool
     return source.src === '';
   }
 
-  return options.params.kind === 'component' && !getVisualComponentId(options.definitionId);
+  const idIsNull = !getVisualComponentId(options.definitionId);
+
+  return options.params.kind === 'component' && idIsNull;
 };
 
 export const compileVisualEffect = (
@@ -28,11 +28,13 @@ export const compileVisualEffect = (
 ): VisualEffectRegistration => {
   const { id, options } = description;
 
+  const params = resolveVisualParams(description);
+
   return {
     effect: {
       ...options,
       id,
-      params: resolveVisualParams(description),
+      params,
     },
     lifetime,
   };
@@ -43,17 +45,24 @@ export const compileVisualEffects = (book: BookDocument): VisualEffectRegistrati
   const orderedPageIds = book.pages.map(({ id }) => id);
   const registrations: VisualEffectRegistration[] = [];
 
-  for (const description of book.effects) {
-    if (description.kind !== 'visual' || description.pageIds.length === 0) {
+  for (const descriptionCur of book.effects) {
+    const {
+      kind,
+      pageIds,
+      options,
+    } = descriptionCur;
+
+    if (kind !== 'visual' || pageIds.length === 0) {
       continue;
     }
 
-    if (visualNeedsAsset(description.options)) {
+    if (visualNeedsAsset(options)) {
       continue;
     }
 
-    const range = projectPageIds(orderedPageIds, description.pageIds);
-    registrations.push(compileVisualEffect(description, { type: 'range', range }));
+    const range = projectPageIds(orderedPageIds, pageIds);
+
+    registrations.push(compileVisualEffect(descriptionCur, { type: 'range', range }));
   }
 
   return registrations;

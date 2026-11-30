@@ -112,7 +112,10 @@ export const PageEffects = ({ project, onSaveProject }: PageEffectsProps) => {
     });
   };
 
-  const selectedEffect = allEffects.find((cur) => cur.id === selectedEffectId);
+  const selectedEffect = allEffects.find((effectCur) => {
+    return effectCur.id === selectedEffectId;
+  });
+
   useLayoutEffect(() => {
     let activeId = null;
 
@@ -122,7 +125,9 @@ export const PageEffects = ({ project, onSaveProject }: PageEffectsProps) => {
 
     setActiveEffectId(activeId);
 
-    return () => setActiveEffectId(null);
+    return () => {
+      setActiveEffectId(null);
+    };
   }, [
     isOpen,
     selectedEffectId,
@@ -199,12 +204,16 @@ export const PageEffects = ({ project, onSaveProject }: PageEffectsProps) => {
     }
 
     const currentEffects = getCurrentEffects();
-    const next = currentEffects.map((effect) => {
-      if (effect.id === id) {
-        return { ...updated, pageIds: effect.pageIds };
+
+    const next = currentEffects.map((effectCur) => {
+      if (effectCur.id === id) {
+        return {
+          ...updated,
+          pageIds: effectCur.pageIds,
+        };
       }
 
-      return effect;
+      return effectCur;
     });
 
     writeEffects(next);
@@ -216,12 +225,16 @@ export const PageEffects = ({ project, onSaveProject }: PageEffectsProps) => {
     }
 
     const current = getCurrentEffects();
-    const next = current.map((effect) => {
-      if (effect.id === selectedEffectId) {
-        return { ...effect, pageIds };
+
+    const next = current.map((effectCur) => {
+      if (effectCur.id === selectedEffectId) {
+        return {
+          ...effectCur,
+          pageIds,
+        };
       }
 
-      return effect;
+      return effectCur;
     });
 
     writeEffects(next);
@@ -229,18 +242,23 @@ export const PageEffects = ({ project, onSaveProject }: PageEffectsProps) => {
 
   const duplicateEffect = () => {
     afterStylesSaved(() => {
-      const current = getCurrentEffects();
-      const source = current.find((effect) => effect.id === selectedEffectId);
+      const currentEffects = getCurrentEffects();
+
+      const source = currentEffects.find((effectCur) => {
+        return effectCur.id === selectedEffectId;
+      });
 
       if (!source) {
         return;
       }
 
       const id = crypto.randomUUID();
+      const name = `${source.name} (копия)`;
+
       const duplicate = structuredClone({
         ...source,
         id,
-        name: `${source.name} (копия)`,
+        name,
       });
 
       if (duplicate.type === 'background') {
@@ -263,7 +281,7 @@ export const PageEffects = ({ project, onSaveProject }: PageEffectsProps) => {
         }
       }
 
-      if (writeEffects([...current, duplicate])) {
+      if (writeEffects([...currentEffects, duplicate])) {
         setSelectedEffectId(id);
       }
     });
@@ -272,7 +290,10 @@ export const PageEffects = ({ project, onSaveProject }: PageEffectsProps) => {
   const deleteEffect = () => {
     afterStylesSaved(() => {
       const currentEffects = getCurrentEffects();
-      const selectedEffect = currentEffects.find((cur) => cur.id === selectedEffectId);
+
+      const selectedEffect = currentEffects.find((effectCur) => {
+        return effectCur.id === selectedEffectId;
+      });
 
       if (!selectedEffect) {
         return;
@@ -299,6 +320,8 @@ export const PageEffects = ({ project, onSaveProject }: PageEffectsProps) => {
   if (showAllEffects) {
     visibleEffects = allEffects;
   }
+
+  const modalSelectedEffect = selectedEffect ?? null;
 
   return (
     <>
@@ -329,7 +352,9 @@ export const PageEffects = ({ project, onSaveProject }: PageEffectsProps) => {
           effects={visibleEffects}
           showAllEffects={showAllEffects}
           project={project}
-          selectedEffect={selectedEffect ?? null}
+          selectedEffect={modalSelectedEffect}
+          isSavingStyles={isSavingStyles}
+          styleSaveError={styleSaveError}
 
           onShowAllEffects={setShowAllEffects}
           onUpdateScope={updateScope}
@@ -344,8 +369,6 @@ export const PageEffects = ({ project, onSaveProject }: PageEffectsProps) => {
           onUpdateEffect={updateEffect}
           onDuplicateEffect={duplicateEffect}
           onDeleteEffect={deleteEffect}
-          isSavingStyles={isSavingStyles}
-          styleSaveError={styleSaveError}
           onBeforeCollapse={persistStyles}
         />
       )}

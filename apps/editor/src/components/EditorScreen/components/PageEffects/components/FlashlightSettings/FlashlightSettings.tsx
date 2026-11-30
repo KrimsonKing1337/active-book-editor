@@ -43,7 +43,6 @@ export const FlashlightSettings = ({
 }: FlashlightSettingsProps) => {
   const { options } = effect;
 
-
   const { flashlightOn, flashlightOff } = useFlashlight({
     withFrameShadow: options.withFrameShadow,
     speed: options.speed,

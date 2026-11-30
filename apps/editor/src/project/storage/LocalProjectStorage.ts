@@ -159,7 +159,6 @@ export class LocalProjectStorage implements ProjectStorage {
 
       throw error;
     }
-
   }
 
   async writeBook(document: BookDocument): Promise<void> {

@@ -21,7 +21,7 @@ import { resolveBackgroundPreview } from './resolveBackgroundPreview';
 
 import { useVisualAssets } from './useVisualAssets';
 
-type VisualBookPreviewProps = PropsWithChildren<{
+type VisualBookPreviewProps = PropsWithChildren & {
   book: BookDocument;
   pageId: string;
   session: number;
@@ -30,7 +30,7 @@ type VisualBookPreviewProps = PropsWithChildren<{
   showBackgrounds: boolean;
   showFrameEffects: boolean;
   editorTools: ReactNode;
-}>;
+};
 
 export const VisualBookPreview = ({
   book,
@@ -49,16 +49,21 @@ export const VisualBookPreview = ({
     frameStylePreviews,
     activeEffectId,
   } = usePageEffects();
+
   const backgroundStyles = useBackgroundStylePreviews();
 
-  const visualDrafts = new Map(effects.map((effect) => [effect.id, effect]));
+  const visualDrafts = effects.map((effectCur) => {
+    return [effectCur.id, effectCur] as const;
+  });
 
-  const previewEffects = book.effects.map((effect) => {
-    if (effect.kind !== 'visual') {
-      return effect;
+  const visualDraftsMap = new Map(visualDrafts);
+
+  const previewEffects = book.effects.map((effectCur) => {
+    if (effectCur.kind !== 'visual') {
+      return effectCur;
     }
 
-    const draft = visualDrafts.get(effect.id);
+    const draft = visualDraftsMap.get(effectCur.id);
 
     if (draft?.type === 'frame') {
       const options = resolveFramePreview({
@@ -68,28 +73,41 @@ export const VisualBookPreview = ({
       });
 
       return draftToVisual({
-        draft: { ...draft, options },
-        pageIds: effect.pageIds,
-        previous: effect,
+        draft: {
+          ...draft,
+          options,
+        },
+        pageIds: effectCur.pageIds,
+        previous: effectCur,
       });
     }
 
     if (draft?.type === 'background') {
-      const options = resolveBackgroundPreview({ effect: draft, stylePreviews: backgroundStyles });
+      const options = resolveBackgroundPreview({
+        effect: draft,
+        stylePreviews: backgroundStyles,
+      });
 
       return draftToVisual({
-        draft: { ...draft, options },
-        pageIds: effect.pageIds,
-        previous: effect,
+        draft: {
+          ...draft,
+          options,
+        },
+        pageIds: effectCur.pageIds,
+        previous: effectCur,
       });
     }
 
-    return effect;
+    return effectCur;
   });
 
-  const previewBook = { ...book, effects: previewEffects };
+  const previewBook = {
+    ...book,
+    effects: previewEffects,
+  };
 
-  const registrations = useVisualAssets(compileVisualEffects(previewBook));
+  const compiledVisualEffects = compileVisualEffects(previewBook);
+  const registrations = useVisualAssets(compiledVisualEffects);
 
   const hiddenRegistrations = registrations.filter((registrationCur) => {
     const category = getVisualCategory(registrationCur.effect.definitionId);

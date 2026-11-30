@@ -234,15 +234,16 @@ export const AudioInstances = ({ project, page }: AudioInstancesProps) => {
     activeEffectId,
   } = usePageEffects();
 
-  const eligibleIds = new Set(effects.map(({ id }) => id));
+  const eligibleIds = effects.map(({ id }) => id);
+  const eligibleIdsSet = new Set(eligibleIds);
 
   if (activeEffectId) {
-    eligibleIds.add(activeEffectId);
+    eligibleIdsSet.add(activeEffectId);
   }
 
   const audioEffects = allEffects
-    .filter((effect) => effect.type === 'audio')
-    .filter(({ id }) => eligibleIds.has(id));
+    .filter((effectCur) => effectCur.type === 'audio')
+    .filter(({ id }) => eligibleIdsSet.has(id));
 
   return (
     <>

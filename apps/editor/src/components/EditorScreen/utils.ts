@@ -40,7 +40,6 @@ export const contentNodes = [
 // The paragraph comes first so Enter and required empty blocks use the standard text node.
 export const PageDocument = Document.extend({
   content: '(paragraph | block)+',
-
 });
 
 const ACTIVE_BLOCK_NAMES = new Set([

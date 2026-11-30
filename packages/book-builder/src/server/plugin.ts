@@ -1,15 +1,8 @@
+import type { IncomingMessage, ServerResponse } from 'node:http';
 import fs from 'node:fs';
-
 import fsPromises from 'node:fs/promises';
-
-import path from 'node:path';
-
-import type {
-  IncomingMessage,
-  ServerResponse,
-} from 'node:http';
-
 import { pipeline } from 'node:stream/promises';
+import path from 'node:path';
 
 import type { Plugin } from 'vite';
 
@@ -67,7 +60,8 @@ const sendError = ({
 };
 
 const getQuery = (req: IncomingMessage): URLSearchParams => {
-  const url = new URL(req.url ?? '/', 'http://localhost');
+  const urlPath = req.url ?? '/';
+  const url = new URL(urlPath, 'http://localhost');
 
   return url.searchParams;
 };

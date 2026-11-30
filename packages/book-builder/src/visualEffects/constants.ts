@@ -42,3 +42,5 @@ export const VISUAL_PLANES = [
   'aboveNarrative',
   'aboveStoryControls',
 ] as const satisfies readonly VisualPlane[];
+
+export const TEXT_SIDES = ['leftText', 'rightText'];

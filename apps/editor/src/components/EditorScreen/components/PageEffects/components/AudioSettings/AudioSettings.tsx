@@ -57,6 +57,7 @@ export type AudioSettingsProps = {
 export const AudioSettings = ({
   effect,
   project,
+
   onLoadingChange,
   onUpdate,
   onDuplicate,
@@ -155,14 +156,26 @@ export const AudioSettings = ({
     try {
       const source = await project.storage.importAssetFile(file, fileHandle);
 
-      const current = getCurrentEffects().find(({ id }) => id === effect.id);
+      const currentEffects = getCurrentEffects();
+      const current = currentEffects.find(({ id }) => id === effect.id);
 
       if (current?.type === 'audio') {
         setSourceDraft(null);
-        onUpdate(current.id, { ...current, options: { ...current.options, src: source } });
+
+        const options = {
+          ...current.options,
+          src: source,
+        };
+
+        onUpdate(current.id, {
+          ...current,
+          options,
+        });
       }
     } catch (error) {
-      setImportError(error instanceof Error ? error.message : 'Не удалось импортировать аудиофайл');
+      const msg = error instanceof Error ? error.message : 'Не удалось импортировать аудиофайл';
+
+      setImportError(msg);
     } finally {
       setIsImporting(false);
     }

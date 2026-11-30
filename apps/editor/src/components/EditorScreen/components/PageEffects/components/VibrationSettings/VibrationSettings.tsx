@@ -42,7 +42,6 @@ export const VibrationSettings = ({
 }: VibrationSettingsProps) => {
   const { options } = effect;
 
-
   const { vibrationOn, vibrationOff } = useVibration();
 
   const isVibrationAvailable = useSelector(mainSelectors.isVibrationAvailable);
@@ -86,8 +85,8 @@ export const VibrationSettings = ({
     updateOption(name, normalized);
   };
 
-  const handleNameChange = (event: ChangeEvent<HTMLInputElement>) => {
-    updateName(event.target.value);
+  const handleNameChange = (e: ChangeEvent<HTMLInputElement>) => {
+    updateName(e.target.value);
   };
 
   const handleDurationChange = (value: number) => {

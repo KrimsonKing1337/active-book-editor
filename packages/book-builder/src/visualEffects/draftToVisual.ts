@@ -84,9 +84,11 @@ export const draftToVisual = ({
 
   // Удаляем дублирующий zIndex: порядок хранится в depth.order
   for (const propertyCur of Z_INDEX_STYLE_PROPERTIES) {
-    const item = params[propertyCur] as Record<string, JsonValue> | undefined;
+    type ItemStyle = Record<string, JsonValue> | undefined;
 
-    const style = propertyCur === 'style' ? item : item?.style as Record<string, JsonValue> | undefined;
+    const item = params[propertyCur] as ItemStyle;
+
+    const style = propertyCur === 'style' ? item : item?.style as ItemStyle;
 
     if (style) {
       delete style.zIndex;

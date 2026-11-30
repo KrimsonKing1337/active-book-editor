@@ -156,7 +156,9 @@ export const useProjectActions = ({
 
       console.error('[project] Save failed.', error);
 
-      setProjectMessage(getProjectErrorMessage(error));
+      const errorMessage = getProjectErrorMessage(error);
+
+      setProjectMessage(errorMessage);
     } finally {
       setIsProjectBusy(false);
     }
@@ -262,8 +264,10 @@ export const useProjectActions = ({
 
       console.error('[book-builder]', error);
 
+      const msg = error instanceof Error ? error.message : String(error);
+
       setBuildState('error');
-      setProjectMessage(error instanceof Error ? error.message : String(error));
+      setProjectMessage(msg);
     } finally {
       setIsProjectBusy(false);
     }

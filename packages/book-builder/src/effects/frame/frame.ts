@@ -4,11 +4,11 @@ import type { JsonObject } from '@active-book/types';
 
 import type { FrameShadowItem, FrameTextItem } from '@active-book/core/hooks/effects/frame';
 
-import type { BackgroundComponentReference } from '../background';
-import type { FilterOperation } from '../style';
 import type { VisualLayout } from '../@types';
 
-import { resolveStyle } from '../style';
+import type { BackgroundComponentReference } from '../background';
+import { type FilterOperation, resolveStyle } from '../style';
+
 type StyleFilters = {
   styleFilters?: FilterOperation[];
 };

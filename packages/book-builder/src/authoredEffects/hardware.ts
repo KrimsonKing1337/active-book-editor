@@ -4,10 +4,17 @@ const isFinite = (value: unknown): value is number => {
   return typeof value === 'number' && Number.isFinite(value);
 };
 
-export const assertHardwareOptions = (options: unknown, { address, flashlight }: {
+type AssertHardwareEffectOptions = {
   address: string;
   flashlight: boolean
-}) => {
+};
+
+export const assertHardwareOptions = (
+  options: unknown,
+  effectOptions: AssertHardwareEffectOptions,
+) => {
+  const { address, flashlight } = effectOptions;
+
   if (!isRecord(options)) {
     throw new Error(`${address}: expected hardware options`);
   }

@@ -8,10 +8,10 @@ import type {
   BackgroundEffectShadowOptions,
 } from '@active-book/core/hooks/effects/background';
 
-import type { FilterOperation } from '../style';
 import type { VisualLayout } from '../@types';
 
-import { resolveStyle } from '../style';
+import { type FilterOperation, resolveStyle } from '../style';
+
 export type BackgroundComponentReference = {
   package: string;
   name: string;

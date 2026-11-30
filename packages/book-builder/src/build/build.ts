@@ -4,9 +4,13 @@ import path from 'node:path';
 import { build } from 'vite';
 
 import { createViteConfig } from './vite.config';
-import { type BuildWarning, compileBook } from '../bookPreparation';
 import { prepareLibraries } from './libraries';
-import { contentAssetPaths } from '../bookPreparation/contentAssets';
+
+import {
+  type BuildWarning,
+  compileBook,
+  contentAssetPaths,
+} from '../bookPreparation';
 
 type BuildBookParams = {
   projectRoot: string;
@@ -44,6 +48,7 @@ const prepareRuntime = async ({
   const projectDocument: unknown = JSON.parse(bookJsonContent);
 
   const compilation = compileBook(projectDocument);
+
   const {
     document,
     warnings,
@@ -56,15 +61,17 @@ const prepareRuntime = async ({
     }
   }
 
-  for (const [assetPath, field] of assets) {
+  for (const [assetPathCur, fieldCur] of assets) {
     try {
-      const file = await fs.stat(path.join(projectRoot, assetPath));
+      const file = await fs.stat(path.join(projectRoot, assetPathCur));
 
       if (!file.isFile()) {
         throw new Error('expected a file');
       }
     } catch (cause) {
-      throw new Error(`${field}: Медиафайл отсутствует или недоступен: ${assetPath}`, { cause });
+      const msg = `${fieldCur}: Медиафайл отсутствует или недоступен: ${assetPathCur}`;
+
+      throw new Error(msg, { cause });
     }
   }
 

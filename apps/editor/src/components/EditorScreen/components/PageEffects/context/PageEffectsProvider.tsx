@@ -1,6 +1,5 @@
-import type { PropsWithChildren } from 'react';
-
 import {
+  type PropsWithChildren,
   useLayoutEffect,
   useMemo,
   useState,
@@ -8,7 +7,7 @@ import {
 
 import type { BookPage } from '@active-book/book-builder/book';
 
-import type { BookEffectsAccess } from '../../../book/useBookPages';
+import type { BookEffectsAccess } from '@components/EditorScreen/book/useBookPages';
 
 import {
   usePageEffectsState,

@@ -7,11 +7,11 @@ import { StyleEditor } from '../../../StyleEditor';
 import styles from '../../BackgroundSettings.module.scss';
 
 type BackgroundProps = {
-  style: CSSProperties;
+  style?: CSSProperties;
   styleFilters?: FilterOperation[];
 };
 
-export const Background = ({ style, styleFilters }: BackgroundProps) => {
+export const Background = ({ style = {}, styleFilters }: BackgroundProps) => {
   return (
     <details className={styles.Section}>
       <summary>

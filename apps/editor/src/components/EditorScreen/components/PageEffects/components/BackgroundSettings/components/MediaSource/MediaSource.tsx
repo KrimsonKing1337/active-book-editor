@@ -1,5 +1,6 @@
 import {
   type ChangeEvent,
+
   useEffect,
   useId,
   useRef,
@@ -73,6 +74,7 @@ export const MediaSource = ({
   const [isImporting, setIsImporting] = useState(false);
   const [importError, setImportError] = useState('');
   const [sourceDraft, setSourceDraft] = useState<string | null>(null);
+
   const localPaths: string[] = [];
 
   if (isContentAssetPath(src)) {
@@ -90,6 +92,7 @@ export const MediaSource = ({
     }
 
     setSourceDraft(null);
+
     onChange(value);
   };
 
@@ -109,6 +112,7 @@ export const MediaSource = ({
       const path = await onImportAsset(file, fileHandle);
 
       setSourceDraft(null);
+
       onChangeRef.current(path);
     } catch (error) {
       setImportError(error instanceof Error ? error.message : 'Не удалось импортировать файл');
@@ -175,6 +179,7 @@ export const MediaSource = ({
 
   const chooseFileButtonLabel = isImporting ? 'Импорт...' : 'Выбрать файл';
   const chooseFileButtonDisabled = !canImport || isImporting;
+  const fileChooserValue = sourceDraft ?? src;
 
   return (
     <div className={styles.Field}>
@@ -185,7 +190,7 @@ export const MediaSource = ({
       <FileChooser
         inputId={sourceInputId}
         fileInputRef={fileInputRef}
-        value={sourceDraft ?? src}
+        value={fileChooserValue}
         placeholder={placeholder}
         disabled={chooseFileButtonDisabled}
         onFileChange={handleFileInputChange}

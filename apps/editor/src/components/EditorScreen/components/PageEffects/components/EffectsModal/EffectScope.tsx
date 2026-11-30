@@ -1,3 +1,5 @@
+import { type ChangeEvent } from 'react';
+
 import { projectPageIds } from '@active-book/book-builder/authoredEffects';
 
 import { usePageEffects } from '../../context';
@@ -11,8 +13,10 @@ type EffectScopeProps = {
 
 export const EffectScope = ({ effect, onChange }: EffectScopeProps) => {
   const { pages } = usePageEffects();
+
   const orderedPageIds = pages.map(({ id }) => id);
   const range = projectPageIds(orderedPageIds, effect.pageIds);
+
   const labels = range.map(({ from, to }) => {
     if (from === to) {
       return String(from);
@@ -33,10 +37,12 @@ export const EffectScope = ({ effect, onChange }: EffectScopeProps) => {
     onChange([...assigned]);
   };
 
+  const summaryLabel = labels.length ? labels.join(', ') : 'Без страниц';
+
   return (
     <details>
       <summary>
-        Область действия — {labels.join(', ') || 'Без страниц'}
+        Область действия — {summaryLabel}
       </summary>
 
       <fieldset>
@@ -44,17 +50,28 @@ export const EffectScope = ({ effect, onChange }: EffectScopeProps) => {
           Назначить страницам
         </legend>
 
-        {pages.map(({ id }, index) => (
-          <label key={id}>
-            <input
-              type="checkbox"
-              checked={effect.pageIds.includes(id)}
-              onChange={(event) => toggle(id, event.currentTarget.checked)}
-            />
+        {pages.map(({ id }, index) => {
+          const checked = effect.pageIds.includes(id);
+          const label = `Страница ${index + 1}`;
 
-            Страница {index + 1}
-          </label>
-        ))}
+          const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
+            toggle(id, e.currentTarget.checked);
+          };
+
+          return (
+            <label key={id}>
+              <input
+                type="checkbox"
+                checked={checked}
+                onChange={handleChange}
+              />
+
+              <span>
+                {label}
+              </span>
+            </label>
+          );
+        })}
       </fieldset>
     </details>
   );

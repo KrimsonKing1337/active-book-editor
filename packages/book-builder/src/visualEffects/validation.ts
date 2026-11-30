@@ -1,4 +1,3 @@
-
 import type {
   AuthoredVisualOptions,
   JsonObject,
@@ -14,6 +13,7 @@ import {
   VISUAL_ANCHORS,
   VISUAL_PLANES,
   VISUAL_REGIONS,
+  TEXT_SIDES,
 } from './constants';
 
 import { getVisualCategory, getVisualComponentId } from './definitions';
@@ -272,9 +272,9 @@ const assertBuiltinItems = (params: Record<string, unknown>, address: string) =>
   }
 
   if (kind === 'text') {
-    for (const side of ['leftText', 'rightText']) {
-      if (typeof item[side] !== 'string') {
-        throw new Error(`${field}.${side}: expected text`);
+    for (const sideCur of TEXT_SIDES) {
+      if (typeof item[sideCur] !== 'string') {
+        throw new Error(`${field}.${sideCur}: expected text`);
       }
     }
   }
@@ -294,9 +294,9 @@ export function assertVisualOptions(value: unknown, address: string): asserts va
     'depth',
   ]);
 
-  for (const key of Object.keys(value)) {
-    if (!fields.has(key)) {
-      throw new Error(`${address}.${key}: unknown visual field`);
+  for (const keyCur of Object.keys(value)) {
+    if (!fields.has(keyCur)) {
+      throw new Error(`${address}.${keyCur}: unknown visual field`);
     }
   }
 

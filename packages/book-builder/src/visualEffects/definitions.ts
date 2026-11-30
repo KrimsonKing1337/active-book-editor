@@ -31,7 +31,8 @@ export const missingVisualDefinitions = (
   registrations: readonly VisualEffectRegistration[],
   definitions: readonly VisualEffectDefinition[],
 ): string[] => {
-  const definitionIds = definitions.map((definitionCur) => definitionCur.id);
+  const definitionIds = definitions.map(({ id }) => id);
+
   const known = new Set([
     backgroundDefinitionId,
     frameDefinitionId,
@@ -42,7 +43,7 @@ export const missingVisualDefinitions = (
     return !known.has(registrationCur.effect.definitionId);
   });
 
-  const missingIds = missing.map((cur) => cur.effect.definitionId);
+  const missingIds = missing.map(({ effect }) => effect.definitionId);
   const uniqueMissingIds = new Set(missingIds);
 
   return [...uniqueMissingIds];

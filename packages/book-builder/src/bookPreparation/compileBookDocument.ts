@@ -4,17 +4,26 @@ import type {
   VisualEffectRegistration,
 } from '@active-book/types';
 
-import { projectPageIds } from '../authoredEffects/scope';
-import { effectAddress } from '../authoredEffects/validation';
-import { readVisualSource } from '../authoredEffects/resources';
+import {
+  projectPageIds,
+  getEffectAddress,
+  readVisualSource,
+} from '../authoredEffects';
+
 import {
   type BookPage,
   assertPageEffectAttributes,
   readBookDocument,
 } from '../book';
-import { assertContentDocument } from '../content';
-import { contentAssetUrl, isContentAssetPath } from '../content/media';
+
+import {
+  assertContentDocument,
+  contentAssetUrl,
+  isContentAssetPath,
+} from '../content';
+
 import { isRecord } from '../effects/utils';
+
 import {
   compileVisualEffect,
   getVisualComponentId,
@@ -62,9 +71,16 @@ type DefinitionReference = {
   field: string;
 };
 
-export const compileBook = (source: unknown) => {
+export type CompileBookReturns = {
+  document: BuiltBookDocument;
+  warnings: BuildWarning[];
+  assets: Map<string, string>;
+  definitions: DefinitionReference[];
+};
+
+export const compileBook = (source: unknown): CompileBookReturns => {
   const book = readBookDocument(source);
-  const orderedPageIds = book.pages.map(({ id }) => id);
+
   const audioEffects: AudioEffect<number>[] = [];
   const visualEffects: VisualEffectRegistration[] = [];
   const hardwareEffects: HardwareEffect[] = [];
@@ -72,12 +88,14 @@ export const compileBook = (source: unknown) => {
   const assets = new Map<string, string>();
   const definitions: DefinitionReference[] = [];
 
-  for (const [index, description] of book.effects.entries()) {
+  const orderedPageIds = book.pages.map(({ id }) => id);
+
+  for (const [index, descriptionCur] of book.effects.entries()) {
     const {
       id,
       name,
       pageIds,
-    } = description;
+    } = descriptionCur;
 
     if (pageIds.length === 0) {
       continue;
@@ -85,43 +103,50 @@ export const compileBook = (source: unknown) => {
 
     const range = projectPageIds(orderedPageIds, pageIds);
     const lifetime = { type: 'range' as const, range };
-    const optionAddress = `${effectAddress(description, index)}.options`;
+
+    const effectAddress = getEffectAddress(descriptionCur, index);
+    const optionAddress = `${effectAddress}.options`;
 
     const warn = (field: string) => {
+      const message = `${field}: Ассет не выбран`;
+
       warnings.push({
         effectId: id,
         name,
         field,
-        message: `${field}: Ассет не выбран`,
+        message,
       });
     };
 
-    if (description.kind === 'audio') {
-      let { src } = description.options;
+    if (descriptionCur.kind === 'audio') {
+      let { src } = descriptionCur.options;
 
       if (!src) {
         warn(`${optionAddress}.src`);
+
         continue;
       }
 
       if (isContentAssetPath(src)) {
         assets.set(src, `${optionAddress}.src`);
+
         src = contentAssetUrl(src);
       }
 
       audioEffects.push({
-        ...description.options,
+        ...descriptionCur.options,
         src,
         id,
         lifetime,
       });
+
       continue;
     }
 
-    if (description.kind === 'visual') {
-      const source = readVisualSource(description.options, optionAddress);
+    if (descriptionCur.kind === 'visual') {
+      const source = readVisualSource(descriptionCur.options, optionAddress);
 
-      if (visualNeedsAsset(description.options)) {
+      if (visualNeedsAsset(descriptionCur.options)) {
         let field = `${optionAddress}.definitionId`;
 
         if (source) {
@@ -129,24 +154,35 @@ export const compileBook = (source: unknown) => {
         }
 
         warn(field);
+
         continue;
       }
 
-      const registration = compileVisualEffect(description, lifetime);
+      const registration = compileVisualEffect(descriptionCur, lifetime);
       const { definitionId } = registration.effect;
 
       if (getVisualComponentId(definitionId)) {
-        definitions.push({ definitionId, field: `${optionAddress}.definitionId` });
+        const field = `${optionAddress}.definitionId`;
+
+        definitions.push({ definitionId, field });
       }
 
       if (source && isContentAssetPath(source.src)) {
         const { media, src } = source;
+
         const item = registration.effect.params[media];
 
         if (isRecord(item)) {
+          const sources = contentAssetUrl(src);
+
+          const mediaOptions = {
+            ...item,
+            src: sources,
+          };
+
           registration.effect.params = {
             ...registration.effect.params,
-            [media]: { ...item, src: contentAssetUrl(src) },
+            [media]: mediaOptions,
           };
         }
 
@@ -154,21 +190,28 @@ export const compileBook = (source: unknown) => {
       }
 
       visualEffects.push(registration);
+
       continue;
     }
 
     hardwareEffects.push({
-      ...description.options,
-      type: description.kind,
+      ...descriptionCur.options,
+      type: descriptionCur.kind,
       id,
       lifetime,
     });
   }
 
-  const pages = book.pages.map(({ id, document }, index) => ({
-    id,
-    document: compilePageDocument(document, `pages[${index}].document`),
-  }));
+  const pages = book.pages.map((pageCur, index) => {
+    const { id, document } = pageCur;
+
+    const compiledDocument = compilePageDocument(document, `pages[${index}].document`);
+
+    return {
+      id,
+      document: compiledDocument,
+    };
+  });
 
   const document: BuiltBookDocument = {
     type: 'book',
@@ -186,4 +229,8 @@ export const compileBook = (source: unknown) => {
   };
 };
 
-export const compileBookDocument = (source: unknown): BuiltBookDocument => compileBook(source).document;
+export const compileBookDocument = (source: unknown): BuiltBookDocument => {
+  const compiledBook = compileBook(source);
+
+  return compiledBook.document;
+};
