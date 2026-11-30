@@ -10,8 +10,6 @@ import Heading from '@tiptap/extension-heading';
 
 import type { Config } from '@active-book/core/@types';
 
-import type { PageEffects } from '@active-book/book-builder/effects';
-
 import { isContentLinkAllowed } from '@active-book/book-builder/content';
 
 import {
@@ -42,19 +40,6 @@ export const contentNodes = [
 // The paragraph comes first so Enter and required empty blocks use the standard text node.
 export const PageDocument = Document.extend({
   content: '(paragraph | block)+',
-
-  addAttributes() {
-    const defaultEffects = {
-      vibration: [],
-    };
-
-    return {
-      visualEffects: { default: [] },
-      pageEffects: {
-        default: defaultEffects satisfies PageEffects,
-      },
-    };
-  },
 });
 
 const ACTIVE_BLOCK_NAMES = new Set([

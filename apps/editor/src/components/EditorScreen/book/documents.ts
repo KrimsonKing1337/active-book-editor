@@ -1,8 +1,6 @@
 import type { Editor, JSONContent } from '@tiptap/core';
 import { EditorState } from '@tiptap/pm/state';
 
-import { normalizeSpecializedEffects } from '@active-book/book-builder/effects/utils';
-
 import type { BookDocument, BookPage } from '@active-book/book-builder/book';
 import { assertContentDocument } from '@active-book/book-builder/content';
 
@@ -21,8 +19,7 @@ export const createEmptyBook = (): BookDocument => {
   return {
     type: 'book',
     pages: [page],
-    visualEffects: [],
-    audioEffects: [],
+    effects: [],
   };
 };
 
@@ -30,23 +27,9 @@ export const createEmptyBook = (): BookDocument => {
 export const replaceEditorDocument = (editor: Editor, document: JSONContent): void => {
   assertContentDocument(document);
 
-  const pageEffects = normalizeSpecializedEffects(document.attrs?.pageEffects);
-  const visualEffects = document.attrs?.visualEffects ?? [];
-
-  const attrs = {
-    ...document.attrs,
-    pageEffects,
-    visualEffects,
-  };
-
-  const normalized = {
-    ...document,
-    attrs,
-  };
-
   const state = EditorState.create({
     schema: editor.schema,
-    doc: editor.schema.nodeFromJSON(normalized),
+    doc: editor.schema.nodeFromJSON(document),
     plugins: editor.state.plugins,
   });
 

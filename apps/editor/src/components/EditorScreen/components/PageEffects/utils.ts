@@ -19,11 +19,11 @@ import type {
 
 type AudioEffectDraftType = AudioEffectDraft['options']['type'];
 
-type BackgroundDefaults = Pick<BackgroundEffectDraft, 'slug' | 'options'> & {
+type BackgroundDefaults = Pick<BackgroundEffectDraft, 'name' | 'options'> & {
   order: number;
 };
 
-type FrameDefaults = Pick<FrameEffectDraft, 'slug' | 'options'>;
+type FrameDefaults = Pick<FrameEffectDraft, 'name' | 'options'>;
 
 export const createDefaultShadowFilters = (): FilterOperation[] => {
   const id = crypto.randomUUID();
@@ -57,7 +57,7 @@ export const createAudioEffect = (type: AudioEffectDraftType = 'sfx'): AudioEffe
   return {
     id,
     type: 'audio',
-    slug: 'Новый звук',
+    name: 'Новый звук',
     options,
   };
 };
@@ -74,7 +74,7 @@ export const createVibrationEffect = (): VibrationEffectDraft => {
   return {
     id,
     type: 'vibration',
-    slug: 'Новая вибрация',
+    name: 'Новая вибрация',
     options,
   };
 };
@@ -93,7 +93,7 @@ export const createFlashlightEffect = (): FlashlightEffectDraft => {
   return {
     id,
     type: 'flashlight',
-    slug: 'Новая вспышка',
+    name: 'Новая вспышка',
     options,
   };
 };
@@ -102,7 +102,7 @@ const getBackgroundDefaults = (kind: BackgroundEffectKind): BackgroundDefaults =
   switch (kind) {
     case 'background':
       return {
-        slug: 'Новый фон',
+        name: 'Новый фон',
         order: 0,
         options: {
           style: {},
@@ -111,7 +111,7 @@ const getBackgroundDefaults = (kind: BackgroundEffectKind): BackgroundDefaults =
 
     case 'image':
       return {
-        slug: 'Новое изображение',
+        name: 'Новое изображение',
         order: 1,
         options: {
           image: {
@@ -124,7 +124,7 @@ const getBackgroundDefaults = (kind: BackgroundEffectKind): BackgroundDefaults =
 
     case 'video':
       return {
-        slug: 'Новое видео',
+        name: 'Новое видео',
         order: 1,
         options: {
           video: {
@@ -139,7 +139,7 @@ const getBackgroundDefaults = (kind: BackgroundEffectKind): BackgroundDefaults =
       const styleFilters = createDefaultShadowFilters();
 
       return {
-        slug: 'Новое затемнение',
+        name: 'Новое затемнение',
         order: 2,
         options: {
           shadow: {
@@ -153,7 +153,7 @@ const getBackgroundDefaults = (kind: BackgroundEffectKind): BackgroundDefaults =
 
     case 'component':
       return {
-        slug: 'Новый фоновый компонент',
+        name: 'Новый фоновый компонент',
         order: 1,
         options: {
           style: {},
@@ -162,7 +162,7 @@ const getBackgroundDefaults = (kind: BackgroundEffectKind): BackgroundDefaults =
 
     default:
       return {
-        slug: 'Новый фон',
+        name: 'Новый фон',
         order: 1,
         options: {
           style: {},
@@ -175,7 +175,7 @@ export const createBackgroundEffect = (kind: BackgroundEffectKind): BackgroundEf
   const id = crypto.randomUUID();
 
   const {
-    slug,
+    name,
     order,
     options,
   } = getBackgroundDefaults(kind);
@@ -195,7 +195,7 @@ export const createBackgroundEffect = (kind: BackgroundEffectKind): BackgroundEf
     depth,
     placement,
     kind,
-    slug,
+    name,
     options,
   };
 
@@ -225,7 +225,7 @@ const getFrameDefaults = (kind: FrameEffectKind): FrameDefaults => {
       };
 
       return {
-        slug: 'Новая рамочная тень',
+        name: 'Новая рамочная тень',
         options: {
           shadow,
         },
@@ -234,7 +234,7 @@ const getFrameDefaults = (kind: FrameEffectKind): FrameDefaults => {
 
     case 'text':
       return {
-        slug: 'Новый рамочный текст',
+        name: 'Новый рамочный текст',
         options: {
           text: {
             id: crypto.randomUUID(),
@@ -256,7 +256,7 @@ const getFrameDefaults = (kind: FrameEffectKind): FrameDefaults => {
     case 'component':
     default:
       return {
-        slug: 'Новый рамочный компонент',
+        name: 'Новый рамочный компонент',
         options: {
           style: {},
         },
@@ -266,7 +266,7 @@ const getFrameDefaults = (kind: FrameEffectKind): FrameDefaults => {
 
 export const createFrameEffect = (kind: FrameEffectKind): FrameEffectDraft => {
   const id = crypto.randomUUID();
-  const { slug, options } = getFrameDefaults(kind);
+  const { name, options } = getFrameDefaults(kind);
 
   const depth: VisualDepth = {
     plane: 'belowNarrative',
@@ -283,7 +283,7 @@ export const createFrameEffect = (kind: FrameEffectKind): FrameEffectDraft => {
     depth,
     placement,
     kind,
-    slug,
+    name,
     options,
   };
 

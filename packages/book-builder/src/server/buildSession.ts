@@ -1,26 +1,18 @@
 import fs from 'node:fs/promises';
-
 import path from 'node:path';
-
 import { randomUUID } from 'node:crypto';
 
-import { buildBook } from '../build/build';
+import { type BuildResult, buildBook } from '../build/build';
 
 import { BUILD_ROOT_NAME } from './constants';
 
 const activeBuildSessions = new Set<string>();
 
-const getSessionRoot = (
-  repoRoot: string,
-  sessionId: string,
-): string => {
+const getSessionRoot = (repoRoot: string, sessionId: string): string => {
   return path.join(repoRoot, BUILD_ROOT_NAME, sessionId);
 };
 
-const getActiveSessionRoot = (
-  repoRoot: string,
-  sessionId: string,
-): string => {
+const getActiveSessionRoot = (repoRoot: string, sessionId: string): string => {
   const sessionIsActive = activeBuildSessions.has(sessionId);
 
   if (!sessionIsActive) {
@@ -43,8 +35,7 @@ export const createBuildSession = async (repoRoot: string): Promise<string> => {
 
 export const removeBuildSession = async (
   repoRoot: string,
-  sessionId: string,
-): Promise<void> => {
+  sessionId: string): Promise<void> => {
   const sessionRoot = getActiveSessionRoot(repoRoot, sessionId);
 
   try {
@@ -97,8 +88,7 @@ export const getBuildSessionFilePath = ({
 
 export const completeBuildSession = async (
   repoRoot: string,
-  sessionId: string,
-): Promise<string> => {
+  sessionId: string): Promise<BuildResult> => {
   const sessionRoot = getActiveSessionRoot(repoRoot, sessionId);
   const bookJsonPath = path.join(sessionRoot, 'book.json');
 

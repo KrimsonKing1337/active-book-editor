@@ -1,20 +1,23 @@
-
-import type { JsonObject, VisualLength } from '@active-book/types';
+import type {
+  AuthoredVisualOptions,
+  JsonObject,
+  VisualLength,
+} from '@active-book/types';
 
 import { copyVisualData } from '@active-book/core/controllers/visualEffects/utils';
 
-import type { AuthoredVisualEffect } from './@types';
-
 import { backgroundEffectKinds, frameEffectKinds } from '../effects';
+import { isRecord } from '../effects/utils';
 
 import {
   FRAME_SIDES,
   VISUAL_ANCHORS,
   VISUAL_PLANES,
   VISUAL_REGIONS,
+  TEXT_SIDES,
 } from './constants';
 
-import { getVisualCategory } from './definitions';
+import { getVisualCategory, getVisualComponentId } from './definitions';
 
 const regions = new Set<string>(VISUAL_REGIONS);
 const anchors = new Set<string>(VISUAL_ANCHORS);
@@ -24,8 +27,12 @@ const planes = new Set<string>(VISUAL_PLANES);
 const backgroundKinds = new Set<string>(backgroundEffectKinds);
 const frameKinds = new Set<string>(frameEffectKinds);
 
-const isRecord = (value: unknown): value is Record<string, unknown> => {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
+const isAllowedString = (value: unknown, allowed: ReadonlySet<string>): boolean => {
+  if (typeof value !== 'string') {
+    return false;
+  }
+
+  return allowed.has(value);
 };
 
 const isFiniteNumber = (value: unknown): value is number => {
@@ -116,15 +123,15 @@ const isValidPlacement = (value: unknown): boolean => {
     return false;
   }
 
-  if (!regions.has(String(region))) {
+  if (!isAllowedString(region, regions)) {
     return false;
   }
 
-  if (anchor !== undefined && !anchors.has(String(anchor))) {
+  if (anchor !== undefined && !isAllowedString(anchor, anchors)) {
     return false;
   }
 
-  if (origin !== undefined && !anchors.has(String(origin))) {
+  if (origin !== undefined && !isAllowedString(origin, anchors)) {
     return false;
   }
 
@@ -206,50 +213,7 @@ const isValidVisibility = (value: unknown): boolean => {
     return false;
   }
 
-  return value.sides.every((side) => sides.has(String(side)));
-};
-
-const isValidRange = (value: unknown): boolean => {
-  if (!isRecord(value)) {
-    return false;
-  }
-
-  const { from, to } = value;
-
-  if (typeof from !== 'number' || !Number.isInteger(from)) {
-    return false;
-  }
-
-  if (typeof to !== 'number' || !Number.isInteger(to)) {
-    return false;
-  }
-
-  const hasValidStart = from >= 1;
-  const hasValidEnd = to >= from;
-
-  return hasValidStart && hasValidEnd;
-};
-
-const isValidLifetime = (value: unknown): boolean => {
-  if (!isRecord(value)) {
-    return false;
-  }
-
-  if (value.type === 'page') {
-    const pageId = value.pageId;
-
-    return typeof pageId === 'string' && pageId.trim().length > 0;
-  }
-
-  if (value.type !== 'range') {
-    return false;
-  }
-
-  if (!Array.isArray(value.range)) {
-    return false;
-  }
-
-  return value.range.every(isValidRange);
+  return value.sides.every((side) => isAllowedString(side, sides));
 };
 
 const isValidDepth = (value: unknown): boolean => {
@@ -257,7 +221,7 @@ const isValidDepth = (value: unknown): boolean => {
     return false;
   }
 
-  const hasValidPlane = planes.has(String(value.plane));
+  const hasValidPlane = isAllowedString(value.plane, planes);
 
   if (!hasValidPlane) {
     return false;
@@ -283,7 +247,7 @@ const isValidEffectKind = (definitionId: string, kind: unknown): boolean => {
     allowedKinds = backgroundKinds;
   }
 
-  return allowedKinds.has(String(kind));
+  return isAllowedString(kind, allowedKinds);
 };
 
 const isValidAutoPlay = (value: unknown): boolean => {
@@ -294,79 +258,120 @@ const isValidAutoPlay = (value: unknown): boolean => {
   return value === 'onRangeEnter' || value === 'onPageEnter';
 };
 
-export const isAuthoredVisualEffect = (value: unknown): value is AuthoredVisualEffect => {
+const assertBuiltinItems = (params: Record<string, unknown>, address: string) => {
+  const { kind } = params;
+
+  if (kind !== 'image' && kind !== 'video' && kind !== 'shadow' && kind !== 'text') {
+    return;
+  }
+
+  const item = params[kind];
+  const field = `${address}.params.${kind}`;
+
+  if ((kind === 'image' || kind === 'video') && item === undefined) {
+    return;
+  }
+
+  if (!isRecord(item) || typeof item.id !== 'string' || !item.id.trim()) {
+    throw new Error(`${field}.id: expected a nonempty internal item ID`);
+  }
+
+  if (kind === 'text') {
+    for (const sideCur of TEXT_SIDES) {
+      if (typeof item[sideCur] !== 'string') {
+        throw new Error(`${field}.${sideCur}: expected text`);
+      }
+    }
+  }
+};
+
+export function assertVisualOptions(value: unknown, address: string): asserts value is AuthoredVisualOptions {
   if (!isRecord(value)) {
-    return false;
+    throw new Error(`${address}: expected visual options`);
+  }
+
+  const fields = new Set([
+    'definitionId',
+    'autoPlay',
+    'params',
+    'placement',
+    'visibility',
+    'depth',
+  ]);
+
+  for (const keyCur of Object.keys(value)) {
+    if (!fields.has(keyCur)) {
+      throw new Error(`${address}.${keyCur}: unknown visual field`);
+    }
   }
 
   const {
-    effect,
-    slug,
-    lifetime,
-  } = value;
-
-  if (!isRecord(effect) || typeof slug !== 'string') {
-    return false;
-  }
-
-  const {
-    id,
     definitionId,
     autoPlay,
     params,
     placement,
     visibility,
     depth,
-  } = effect;
+  } = value;
 
-  const hasValidId = typeof id === 'string' && id.trim().length > 0;
-  const hasValidDefinitionId = typeof definitionId === 'string';
-
-  if (!hasValidId || !hasValidDefinitionId) {
-    return false;
+  if (typeof definitionId !== 'string') {
+    throw new Error(`${address}.definitionId: expected a definition ID`);
   }
 
+  try {
+    getVisualCategory(definitionId);
+  } catch (cause) {
+    throw new Error(`${address}.definitionId: unknown definition "${definitionId}"`, { cause });
+  }
+
+  const paramsError = `${address}.params: invalid parameters for "${definitionId}"`;
+
   if (!isRecord(params)) {
-    return false;
+    throw new Error(paramsError);
+  }
+
+  if (!isValidEffectKind(definitionId, params.kind)) {
+    throw new Error(paramsError);
+  }
+
+  if (definitionId.startsWith('custom.')) {
+    const component = getVisualComponentId(definitionId);
+    const separator = component?.lastIndexOf('/') ?? -1;
+
+    if (!component || separator < 1 || separator === component.length - 1) {
+      throw new Error(`${address}.definitionId: expected a custom package and component name`);
+    }
+  } else if (definitionId === 'builtin.frame' || params.kind !== 'shadow') {
+    assertBuiltinItems(params, address);
   }
 
   if (!isValidAutoPlay(autoPlay)) {
-    return false;
+    throw new Error(`${address}.autoPlay: invalid playback mode`);
+  }
+
+  if (!isValidPlacement(placement)) {
+    throw new Error(`${address}.placement: invalid visual placement`);
+  }
+
+  if (!isValidVisibility(visibility)) {
+    throw new Error(`${address}.visibility: invalid visual visibility`);
+  }
+
+  if (!isValidDepth(depth)) {
+    throw new Error(`${address}.depth: invalid visual depth`);
   }
 
   const isBackgroundVideo = definitionId === 'builtin.background' && params.kind === 'video';
 
   if (isBackgroundVideo && isRecord(params.video)) {
-    const hasNestedAutoPlay = Object.hasOwn(params.video, 'autoPlay');
-
-    if (hasNestedAutoPlay) {
-      return false;
+    if (Object.hasOwn(params.video, 'autoPlay')) {
+      throw new Error(`${address}.params.video.autoPlay: use options.autoPlay`);
     }
-  }
-
-  const hasValidPlacement = isValidPlacement(placement);
-  const hasValidVisibility = isValidVisibility(visibility);
-  const hasValidDepth = isValidDepth(depth);
-  const hasValidLifetime = isValidLifetime(lifetime);
-
-  const hasValidLayout = hasValidPlacement && hasValidVisibility;
-
-  if (!hasValidLayout || !hasValidDepth || !hasValidLifetime) {
-    return false;
   }
 
   try {
-    const hasValidKind = isValidEffectKind(definitionId, params.kind);
-
-    if (!hasValidKind) {
-      return false;
-    }
-
-    // Проверяем JSON-совместимость всего описания эффекта.
-    copyVisualData(value as JsonObject);
-  } catch {
-    return false;
+    copyVisualData(params as JsonObject);
+  } catch (cause) {
+    throw new Error(`${address}.params: expected serializable JSON`, { cause });
   }
-
-  return true;
-};
+}

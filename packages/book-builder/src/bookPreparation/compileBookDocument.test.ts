@@ -1,259 +1,193 @@
-import assert from 'node:assert/strict';
+import { expect, test } from 'vitest';
 
-import { test } from 'vitest';
+import type { AuthoredEffect } from '@active-book/types';
 
-import type { FrameEffect } from '../effects';
-
-import { draftToVisual } from '../visualEffects';
+import { projectPageIds } from '../authoredEffects';
 import { isBookDocument } from '../book';
-import { normalizeSpecializedEffects } from '../effects/utils';
 
-import { compileBookDocument, compilePageDocument } from './compileBookDocument';
+import { compileBook } from './compileBookDocument';
 
-const vibration = {
-  id: 'v',
-  type: 'vibration',
-  slug: 'Толчок',
-  options: {
-    duration: 250,
-    delay: 300,
-    autoPlay: 'onPageEnter',
-  },
+const vibration: AuthoredEffect = {
+  id: '6d79bfcf-a612-426c-8c77-b529821f3817',
+  name: 'Импульс',
+  kind: 'vibration',
+  pageIds: ['one'],
+  options: { duration: 250, autoPlay: 'onPageEnter' },
 };
 
-const flashlight = {
-  id: 'f',
-  type: 'flashlight',
-  slug: 'Вспышка',
-  lifetime: { type: 'range', range: [{ from: 1, to: 1 }, { from: 3, to: 3 }] },
+const flashlight: AuthoredEffect = {
+  id: '535a12aa-59ae-4f62-ba60-fa9580a3f265',
+  name: vibration.name,
+  kind: 'flashlight',
+  pageIds: ['three', 'one'],
   options: {
     duration: 200,
-    delay: 0,
+    delay: 30,
     withFrameShadow: true,
     speed: 150,
   },
 };
 
-const bookWithHardware = (pageEffects: unknown) => {
-  const content = [{ type: 'paragraph' }];
-
-  return {
-    type: 'book',
-    pages: [
-      { id: 'one', document: {
-        type: 'doc',
-        attrs: { pageEffects },
-        content,
-      } },
-      { id: 'two', document: { type: 'doc', content } },
-      { id: 'three', document: { type: 'doc', content } },
-    ],
-    visualEffects: [],
-  };
+const visual: AuthoredEffect = {
+  id: '96426a2a-cca4-4276-9602-9e8ae084fbd0',
+  name: 'Фон',
+  kind: 'visual',
+  pageIds: ['one', 'two'],
+  options: {
+    definitionId: 'builtin.background',
+    params: { kind: 'background', style: { backgroundColor: 'red' } },
+    placement: { region: 'storyViewport' },
+    depth: { plane: 'background', order: 2 },
+  },
 };
 
-test('compiles hardware once for the book and keeps the authored groups intact', () => {
-  const book = bookWithHardware({ vibration: [vibration], flashlight: [flashlight] });
-  const saved = JSON.parse(JSON.stringify(book));
+const book = {
+  type: 'book',
+  pages: [
+    'one',
+    'two',
+    'three',
+  ].map((id) => ({
+    id,
+    document: { type: 'doc', content: [{ type: 'paragraph' }] },
+  })),
+  effects: [
+    vibration,
+    flashlight,
+    visual,
+  ],
+};
 
-  assert.equal(isBookDocument(saved), true);
-  assert.deepEqual(normalizeSpecializedEffects(saved.pages[0].document.attrs.pageEffects), {
-    vibration: [vibration],
-    flashlight: [{ ...flashlight, options: { ...flashlight.options, autoPlay: 'never' } }],
-  });
+test('derives maximum ordered intervals for unordered, empty and rearranged page membership', () => {
+  expect(projectPageIds([
+    'a',
+    'b',
+    'c',
+    'd',
+    'e',
+  ], [
+    'e',
+    'a',
+    'b',
+  ]))
+    .toEqual([{ from: 1, to: 2 }, { from: 5, to: 5 }]);
+  expect(projectPageIds([
+    'a',
+    'e',
+    'b',
+    'c',
+  ], [
+    'b',
+    'a',
+    'e',
+  ])).toEqual([{ from: 1, to: 3 }]);
+  expect(projectPageIds(['a', 'b'], [])).toEqual([]);
+  expect(projectPageIds(['a'], ['a'])).toEqual([{ from: 1, to: 1 }]);
+});
 
-  const built = compileBookDocument(saved);
-
-  assert.deepEqual(built.hardwareEffects, [
+test('publishes runtime-only data with the same hardware UUIDs', () => {
+  const saved: unknown = JSON.parse(JSON.stringify(book));
+  expect(isBookDocument(saved)).toBe(true);
+  const { document, warnings } = compileBook(saved);
+  expect(warnings).toEqual([]);
+  expect(document).not.toHaveProperty('effects');
+  expect(document.hardwareEffects).toEqual([
     {
-      type: 'vibration',
-      id: 'v',
-      lifetime: { type: 'page', page: 1 },
       ...vibration.options,
+      id: vibration.id,
+      type: 'vibration',
+      lifetime: { type: 'range', range: [{ from: 1, to: 1 }] },
     },
     {
-      type: 'flashlight',
-      id: 'f',
-      lifetime: flashlight.lifetime,
       ...flashlight.options,
-      autoPlay: 'never',
+      id: flashlight.id,
+      type: 'flashlight',
+      lifetime: { type: 'range', range: [{ from: 1, to: 1 }, { from: 3, to: 3 }] },
     },
   ]);
-  assert.deepEqual(built.pages[0].document.attrs, {});
-  assert.deepEqual(saved, book);
-});
-
-test('resolves an explicit owning page ID to its one-based position', () => {
-  const scoped = { ...vibration, lifetime: { type: 'page', page: 'one' } };
-  const built = compileBookDocument(bookWithHardware({ vibration: [scoped] }));
-
-  assert.deepEqual(built.hardwareEffects[0].lifetime, { type: 'page', page: 1 });
+  expect(document.visualEffects[0].effect.id).toBe(visual.id);
+  expect(document.visualEffects[0].lifetime).toEqual({ type: 'range', range: [{ from: 1, to: 2 }] });
+  expect(saved).toEqual(book);
 });
 
 test.each([
-  [{ ...vibration, options: { ...vibration.options, playOnLoad: true } }, /options.playOnLoad: use autoPlay/],
-  [{ ...vibration, options: { ...vibration.options, autoPlay: true } }, /invalid hardware effect/],
-  [{ ...vibration, options: { ...vibration.options, autoPlay: 'always' } }, /invalid hardware effect/],
-  [{ ...vibration, lifetime: { type: 'range', range: [{ from: 3, to: 2 }] } }, /invalid hardware effect/],
-  [{ ...vibration, lifetime: { type: 'range', range: [{ from: 1, to: 4 }] } }, /exceeds the number of pages/],
-  [{ ...vibration, lifetime: { type: 'page', page: 'two' } }, /expected the owning page ID/],
-])('rejects invalid authored hardware on load and build', (effect, error) => {
-  const book = bookWithHardware({ vibration: [effect] });
-
-  assert.equal(isBookDocument(book), false);
-  assert.throws(() => compileBookDocument(book), error);
+  [{ id: 'old-string' }, /\.id: expected a UUID/],
+  [{ name: 12 }, /\.name/],
+  [{ pageIds: ['absent'] }, /unknown page ID/],
+  [{ pageIds: ['one', 'one'] }, /duplicate page ID/],
+  [{ lifetime: { type: 'page', page: 'one' } }, /\.lifetime: unknown/],
+  [{ slug: 'old' }, /\.slug: unknown/],
+  [{ options: { duration: -1 } }, /\.options.duration/],
+  [{ options: { duration: 2, delay: NaN } }, /\.options.delay/],
+  [{ options: { duration: 2, playOnLoad: true } }, /\.options.playOnLoad/],
+  [{ options: { duration: 2, autoPlay: 'always' } }, /\.options.autoPlay/],
+])('rejects invalid authored fields %#', (override, message) => {
+  const input = { ...book, effects: [{ ...vibration, ...override }] };
+  expect(isBookDocument(input)).toBe(false);
+  expect(() => compileBook(input)).toThrow(message);
 });
 
 test.each([
-  'never',
-  'onRangeEnter',
-  'onPageEnter',
-])('preserves %s for both hardware effect types', (autoPlay) => {
-  const book = bookWithHardware({
-    vibration: [{ ...vibration, options: { ...vibration.options, autoPlay } }],
-    flashlight: [{ ...flashlight, options: { ...flashlight.options, autoPlay } }],
-  });
-
-  assert.equal(isBookDocument(book), true);
-
-  const built = compileBookDocument(book);
-
-  assert.deepEqual(built.hardwareEffects.map((effectCur) => effectCur.autoPlay), [autoPlay, autoPlay]);
-});
-
-test('rejects invalid flashlight autoplay and lifetime on load and build', () => {
-  const invalidEffects = [
-    { ...flashlight, options: { ...flashlight.options, autoPlay: null } },
-    { ...flashlight, options: { ...flashlight.options, playOnLoad: false } },
-    { ...flashlight, lifetime: null },
-  ];
-
-  for (const effectCur of invalidEffects) {
-    const book = bookWithHardware({ flashlight: [effectCur] });
-
-    assert.equal(isBookDocument(book), false);
-    assert.throws(() => compileBookDocument(book));
-  }
-});
-
-test('rejects a duplicate hardware ID shared by the two devices', () => {
-  const book = bookWithHardware({ vibration: [vibration], flashlight: [{ ...flashlight, id: 'v' }] });
-
-  assert.equal(isBookDocument(book), false);
-  assert.throws(() => compileBookDocument(book), /duplicate hardware effect ID/);
-});
-
-test('an empty paragraph compiles with no page-level runtime effects', () => {
-  assert.deepEqual(compilePageDocument({
-    type: 'doc',
-    content: [{ type: 'paragraph' }],
-  }), {
-    type: 'doc',
-    attrs: {},
-    content: [{ type: 'paragraph' }],
-  });
-});
-
-test('preserves independent frame layers, masks and component references in compiled JSON', () => {
-  const frame: FrameEffect[] = [
-    {
-      id: 'shadow',
-      depth: {
-        plane: 'belowNarrative',
-        order: 3,
-      },
-      type: 'frame',
-      kind: 'shadow',
-      slug: 'Shadow',
-      options: {
-        shadow: {
-          id: 'shadow-1',
-          sides: ['left', 'right'],
-          style: { zIndex: 3 },
-        },
-      },
-    },
-    {
-      id: 'text',
-      depth: {
-        plane: 'aboveNarrative',
-        order: 7,
-      },
-      type: 'frame',
-      kind: 'text',
-      slug: 'Text',
-      options: {
-        text: {
-          id: 'text-1',
-          leftText: 'Left',
-          rightText: 'Right',
-          style: { zIndex: 7 },
-        },
-      },
-    },
-    {
-      id: 'component',
-      visibility: { sides: ['top', 'bottom'] },
-      depth: {
-        plane: 'aboveNarrative',
-        order: 5,
-      },
-      type: 'frame',
-      kind: 'component',
-      slug: 'Component',
-      options: {
-        component: {
-          package: 'custom-effects',
-          name: 'Smoke',
-        },
-        style: { zIndex: 5 },
-      },
-    },
-  ];
-  const visualEffects = frame.map((draft) => draftToVisual({
-    draft,
-    pageId: 'owner',
-  }));
-  const document = {
-    type: 'doc',
-    attrs: { visualEffects },
-    content: [{ type: 'paragraph' }],
+  { placement: { region: ['storyViewport'] } },
+  { depth: { plane: ['background'] } },
+  { visibility: { sides: [['left']] } },
+  { params: { kind: ['background'] } },
+])('rejects visual enum values disguised as arrays %#', (override) => {
+  const input = {
+    ...book,
+    effects: [{
+      ...visual,
+      options: { ...visual.options, ...override },
+    }],
   };
-  const book = {
-    type: 'book',
-    pages: [
+
+  expect(isBookDocument(input)).toBe(false);
+  expect(() => compileBook(input)).toThrow();
+});
+
+test('UUID uniqueness spans effect kinds and ignores UUID letter case', () => {
+  const input = { ...book, effects: [vibration, { ...flashlight, id: vibration.id.toUpperCase() }] };
+  expect(() => compileBook(input)).toThrow(/duplicate effect UUID/);
+});
+
+test('unassigned effects keep validation and do not require assets or definitions', () => {
+  const input = {
+    ...book,
+    effects: [
       {
-        id: 'owner',
-        document,
+        ...visual,
+        pageIds: [],
+        options: { ...visual.options, definitionId: 'custom.frame/not-installed/Frame' },
       },
     ],
-    visualEffects: [],
   };
-  const saved = JSON.parse(JSON.stringify(book));
-  const built = compileBookDocument(saved);
-  assert.deepEqual(built.visualEffects.map((cur) => cur.effect.id), [
-    'shadow',
-    'text',
-    'component',
-  ]);
-  assert.deepEqual(built.visualEffects.map((cur) => cur.effect.depth), [
-    {
-      plane: 'belowNarrative',
-      order: 3,
+
+  const compilation = compileBook(input);
+  expect(compilation.document.visualEffects).toEqual([]);
+  expect(compilation.definitions).toEqual([]);
+  expect(compilation.warnings).toEqual([]);
+  expect(() => compileBook({ ...input, effects: [{ ...input.effects[0], kind: 'unknown' }] })).toThrow(/\.kind/);
+});
+
+test('assigned visual assets are checked and external URLs are kept as data', () => {
+  const image = {
+    ...visual,
+    options: {
+      ...visual.options,
+      params: { kind: 'image', image: { id: 'layer', src: '' } },
     },
-    {
-      plane: 'aboveNarrative',
-      order: 7,
-    },
-    {
-      plane: 'aboveNarrative',
-      order: 5,
-    },
-  ]);
-  assert.deepEqual(built.visualEffects[2].effect.visibility, {
-    sides: ['top', 'bottom'],
-  });
-  assert.equal(built.visualEffects[2].effect.definitionId, 'custom.frame/custom-effects/Smoke');
-  assert.equal(built.pages[0].document.attrs?.visualEffects, undefined);
-  assert.deepEqual(saved, book);
+  };
+
+  const compile = (src: string) => {
+    return compileBook({
+      ...book,
+      effects: [{ ...image, options: { ...image.options, params: { kind: 'image', image: { id: 'layer', src } } } }],
+    });
+  };
+
+  expect(compile('').warnings[0].effectId).toBe(image.id);
+  expect(compile('').document.visualEffects).toEqual([]);
+  expect(compile('assets/фон #.png').assets.keys().next().value).toBe('assets/фон #.png');
+  expect(compile('https://invalid.example/asset.png').assets.size).toBe(0);
+  expect(() => compile('https://')).toThrow(/\.params.image.src/);
 });

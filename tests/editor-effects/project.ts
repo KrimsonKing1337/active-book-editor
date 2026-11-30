@@ -1,29 +1,24 @@
 import { expect, vi } from 'vitest';
 import { page } from 'vitest/browser';
 
-import type { JSONContent } from '@tiptap/core';
-
 import type { BookDocument } from '@active-book/book-builder/book';
-
-import { visualToDraft, pageVisualEffects } from '@active-book/book-builder/visualEffects';
-import { normalizeSpecializedEffects } from '@active-book/book-builder/effects/utils';
 
 import { clearLastProjectHandle } from '@project/storage';
 
-import { groupPageEffects } from '@components/EditorScreen/components/PageEffects/context/utils';
+import { effectToDraft } from '@components/EditorScreen/components/PageEffects/context/drafts';
 
 import book from '../fixtures/effects-book/book.json?raw';
 import herb from '../fixtures/effects-book/assets/herb.svg?raw';
 
-export const savedPageEffects = (document: JSONContent) => {
-  const specialized = normalizeSpecializedEffects(document.attrs?.pageEffects);
-  const effects = [
-    ...(specialized.vibration ?? []),
-    ...(specialized.flashlight ?? []),
-    ...pageVisualEffects(document).map(visualToDraft),
-  ];
+export const savedPageEffects = (book: BookDocument, pageId = book.pages[0].id) => {
+  const effects = book.effects.filter((effect) => effect.pageIds.includes(pageId)).map(effectToDraft);
 
-  return groupPageEffects({ effects, previous: {} });
+  return {
+    background: effects.filter((effect) => effect.type === 'background'),
+    frame: effects.filter((effect) => effect.type === 'frame'),
+    vibration: effects.filter((effect) => effect.type === 'vibration'),
+    flashlight: effects.filter((effect) => effect.type === 'flashlight'),
+  };
 };
 
 type WriteFileAttrs = {
@@ -100,7 +95,7 @@ export const createProject = async ({ empty = false } = {}) => {
   const readEffects = async () => {
     const document = await readDocument();
 
-    return savedPageEffects(document.pages[0].document);
+    return savedPageEffects(document);
   };
 
   const save = async () => {

@@ -17,7 +17,11 @@ type PanelOptions = BackgroundOptions & FrameOptions & {
 
 /** A transient panel view. Depth and visibility remain authoritative in the description. */
 export const visualToDraft = (description: AuthoredVisualEffect): VisualDraft => {
-  const { effect, slug } = description;
+  const {
+    id,
+    options: effect,
+    name,
+  } = description;
 
   const type = getVisualCategory(effect.definitionId);
   const componentId = getVisualComponentId(effect.definitionId);
@@ -25,9 +29,24 @@ export const visualToDraft = (description: AuthoredVisualEffect): VisualDraft =>
   // Authored options have passed JSON validation at the book boundary.
   const options = structuredClone(effect.params) as PanelOptions;
 
-  const kind = componentId ? 'component' : options.kind;
+  let kind = options.kind;
+
+  if (componentId) {
+    kind = 'component';
+  }
 
   delete options.kind;
+
+  // An incomplete media effect is valid authoring data. Expose a stable empty item in the panel.
+  if (!componentId && kind === 'image') {
+    const image = options.image ?? { id, src: '' };
+    options.image = { ...image, src: image.src ?? '' };
+  }
+
+  if (!componentId && kind === 'video') {
+    const video = options.video ?? { id, src: '' };
+    options.video = { ...video, src: video.src ?? '' };
+  }
 
   // Восстанавливаем ссылку на пользовательский компонент
   if (componentId) {
@@ -47,10 +66,10 @@ export const visualToDraft = (description: AuthoredVisualEffect): VisualDraft =>
   const visibility = structuredClone(effect.visibility ?? {});
 
   const draft = {
-    id: effect.id,
+    id,
     type,
     kind,
-    slug,
+    name,
     options,
     placement,
     depth,

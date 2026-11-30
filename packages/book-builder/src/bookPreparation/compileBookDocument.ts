@@ -4,72 +4,237 @@ import type {
   VisualEffectRegistration,
 } from '@active-book/types';
 
-import { compileVisualEffects } from '../visualEffects';
+import {
+  projectPageIds,
+  getEffectAddress,
+  readVisualSource,
+} from '../authoredEffects';
 
-import { type BookDocument, isBookStructure } from '../book';
-import { compileAudioEffects, hasPageAudio } from '../audioEffects';
-import { assertContentDocument } from '../content';
+import {
+  type BookPage,
+  assertPageEffectAttributes,
+  readBookDocument,
+} from '../book';
+
+import {
+  assertContentDocument,
+  contentAssetUrl,
+  isContentAssetPath,
+} from '../content';
 
 import { isRecord } from '../effects/utils';
 
-import { compileHardwareEffects } from './compileHardwareEffects';
+import {
+  compileVisualEffect,
+  getVisualComponentId,
+  visualNeedsAsset,
+} from '../visualEffects';
 
 export const compilePageDocument = (
   document: unknown,
   path = 'document',
 ): Record<string, unknown> => {
   if (!isRecord(document) || document.type !== 'doc') {
-    throw new Error('book.json must contain an Active Book document');
+    throw new Error(`${path}: expected an Active Book page document`);
   }
 
   assertContentDocument(document, path);
 
-  const attributes = isRecord(document.attrs) ? document.attrs : {};
+  if (document.attrs !== undefined) {
+    if (!isRecord(document.attrs)) {
+      throw new Error(`${path}.attrs: expected an object`);
+    }
 
-  if (hasPageAudio(attributes)) {
-    throw new Error(`${path}.attrs: declare audio in the book-level audioEffects array`);
+    assertPageEffectAttributes(document.attrs, `${path}.attrs`);
   }
 
-  const builtAttributes = { ...attributes };
-
-  delete builtAttributes.visualEffects;
-  delete builtAttributes.pageEffects;
-
-  return { ...document, attrs: builtAttributes };
+  return { type: 'doc', content: document.content };
 };
 
-export type BuiltBookDocument = Omit<BookDocument, 'visualEffects' | 'audioEffects'> & {
+export type BuiltBookDocument = {
+  type: 'book';
+  pages: BookPage[];
   visualEffects: VisualEffectRegistration[];
   audioEffects: AudioEffect<number>[];
   hardwareEffects: HardwareEffect[];
 };
 
-export const compileBookDocument = (
-  book: unknown,
-  audioAssets?: Set<string>,
-): BuiltBookDocument => {
-  if (!isBookStructure(book)) {
-    throw new Error('book.json must contain a nonempty book with unique page IDs and valid positional ranges');
+export type BuildWarning = {
+  effectId: string;
+  name: string;
+  field: string;
+  message: string;
+};
+
+type DefinitionReference = {
+  definitionId: string;
+  field: string;
+};
+
+export type CompileBookReturns = {
+  document: BuiltBookDocument;
+  warnings: BuildWarning[];
+  assets: Map<string, string>;
+  definitions: DefinitionReference[];
+};
+
+export const compileBook = (source: unknown): CompileBookReturns => {
+  const book = readBookDocument(source);
+
+  const audioEffects: AudioEffect<number>[] = [];
+  const visualEffects: VisualEffectRegistration[] = [];
+  const hardwareEffects: HardwareEffect[] = [];
+  const warnings: BuildWarning[] = [];
+  const assets = new Map<string, string>();
+  const definitions: DefinitionReference[] = [];
+
+  const orderedPageIds = book.pages.map(({ id }) => id);
+
+  for (const [index, descriptionCur] of book.effects.entries()) {
+    const {
+      id,
+      name,
+      pageIds,
+    } = descriptionCur;
+
+    if (pageIds.length === 0) {
+      continue;
+    }
+
+    const range = projectPageIds(orderedPageIds, pageIds);
+    const lifetime = { type: 'range' as const, range };
+
+    const effectAddress = getEffectAddress(descriptionCur, index);
+    const optionAddress = `${effectAddress}.options`;
+
+    const warn = (field: string) => {
+      const message = `${field}: Ассет не выбран`;
+
+      warnings.push({
+        effectId: id,
+        name,
+        field,
+        message,
+      });
+    };
+
+    if (descriptionCur.kind === 'audio') {
+      let { src } = descriptionCur.options;
+
+      if (!src) {
+        warn(`${optionAddress}.src`);
+
+        continue;
+      }
+
+      if (isContentAssetPath(src)) {
+        assets.set(src, `${optionAddress}.src`);
+
+        src = contentAssetUrl(src);
+      }
+
+      audioEffects.push({
+        ...descriptionCur.options,
+        src,
+        id,
+        lifetime,
+      });
+
+      continue;
+    }
+
+    if (descriptionCur.kind === 'visual') {
+      const mediaSource = readVisualSource(descriptionCur.options, optionAddress);
+
+      if (visualNeedsAsset(descriptionCur.options)) {
+        let field = `${optionAddress}.definitionId`;
+
+        if (mediaSource) {
+          field = `${optionAddress}.params.${mediaSource.media}.src`;
+        }
+
+        warn(field);
+
+        continue;
+      }
+
+      const registration = compileVisualEffect(descriptionCur, lifetime);
+      const { definitionId } = registration.effect;
+
+      const componentId = getVisualComponentId(definitionId);
+
+      if (componentId) {
+        const field = `${optionAddress}.definitionId`;
+
+        definitions.push({ definitionId, field });
+      }
+
+      const hasLocalMedia = mediaSource && isContentAssetPath(mediaSource.src);
+
+      if (hasLocalMedia) {
+        const { media, src } = mediaSource;
+
+        const item = registration.effect.params[media];
+
+        if (isRecord(item)) {
+          const runtimeSource = contentAssetUrl(src);
+
+          const mediaOptions = {
+            ...item,
+            src: runtimeSource,
+          };
+
+          registration.effect.params = {
+            ...registration.effect.params,
+            [media]: mediaOptions,
+          };
+        }
+
+        assets.set(src, `${optionAddress}.params.${media}.src`);
+      }
+
+      visualEffects.push(registration);
+
+      continue;
+    }
+
+    hardwareEffects.push({
+      ...descriptionCur.options,
+      type: descriptionCur.kind,
+      id,
+      lifetime,
+    });
   }
 
   const pages = book.pages.map((pageCur, index) => {
-    const document = compilePageDocument(pageCur.document, `pages[${index}].document`);
+    const { id, document } = pageCur;
+
+    const compiledDocument = compilePageDocument(document, `pages[${index}].document`);
 
     return {
-      ...pageCur,
-      document,
+      id,
+      document: compiledDocument,
     };
   });
 
-  const visualEffects = compileVisualEffects(book);
-  const audioEffects = compileAudioEffects(book, audioAssets);
-  const hardwareEffects = compileHardwareEffects(book.pages);
-
-  return {
-    ...book,
+  const document: BuiltBookDocument = {
+    type: 'book',
     pages,
-    visualEffects,
     audioEffects,
+    visualEffects,
     hardwareEffects,
   };
+
+  return {
+    document,
+    warnings,
+    assets,
+    definitions,
+  };
+};
+
+export const compileBookDocument = (source: unknown): BuiltBookDocument => {
+  const compiledBook = compileBook(source);
+
+  return compiledBook.document;
 };

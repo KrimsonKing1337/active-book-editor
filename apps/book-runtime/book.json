@@ -9,14 +9,11 @@
           {
             "type": "paragraph"
           }
-        ],
-        "attrs": {
-          "visualEffects": [],
-          "pageEffects": {}
-        }
+        ]
       }
     }
   ],
   "visualEffects": [],
-  "audioEffects": []
+  "audioEffects": [],
+  "hardwareEffects": []
 }

@@ -14,10 +14,10 @@ type Params = VisualEffectRegistration['effect']['params'];
 type Options = BackgroundOptions & FrameOptions;
 
 export const resolveVisualParams = (description: AuthoredVisualEffect): Params => {
-  const params = description.effect.params;
+  const params = description.options.params;
   const options = params as Options;
 
-  const category = getVisualCategory(description.effect.definitionId);
+  const category = getVisualCategory(description.options.definitionId);
 
   let resolved: FrameOptions | BackgroundOptions;
 
@@ -27,7 +27,9 @@ export const resolveVisualParams = (description: AuthoredVisualEffect): Params =
     resolved = resolveFrameOptions(options);
   }
 
-  const isCustomComponent = Boolean(getVisualComponentId(description.effect.definitionId));
+  const id = getVisualComponentId(description.options.definitionId);
+
+  const isCustomComponent = Boolean(id);
   const nativeParams = isCustomComponent ? params : {};
 
   const compiled: Record<string, JsonValue> = JSON.parse(JSON.stringify({

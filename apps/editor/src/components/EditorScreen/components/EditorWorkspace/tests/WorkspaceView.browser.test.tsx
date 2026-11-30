@@ -94,7 +94,9 @@ test('persists view toggles and restores visibility after remount without replac
 
     await expect.element(narrative).toHaveStyle({ visibility: 'hidden' });
     await expect.poll(() => {
-      return document.querySelector<HTMLElement>('[data-visual-surface="fixture-image"]')?.style.visibility;
+      const image = document.querySelector<HTMLElement>('[data-visual-surface="f84fb71d-e614-52dc-b448-dd46260d07d8"]');
+
+      return image?.style.visibility;
     }).toBe('hidden');
     await expect.poll(() => {
       return document.querySelector<HTMLElement>(`[data-visual-surface="${frameId}"]`)?.style.visibility;

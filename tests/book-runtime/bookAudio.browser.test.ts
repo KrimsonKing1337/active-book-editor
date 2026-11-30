@@ -16,7 +16,7 @@ import { fileURLToPath } from 'node:url';
 
 import { chromium } from 'playwright';
 
-import type { AudioEffect } from '@active-book/types';
+import type { AuthoredAudioEffect } from '@active-book/types';
 
 import { buildBook } from '../../packages/book-builder/src/build/build';
 
@@ -55,28 +55,32 @@ test('a built book shares assets and applies both autoplay modes', { timeout: 90
   const source = `assets/${filename}`;
   await mkdir(path.join(projectRoot, 'assets'), { recursive: true });
 
-  const audioEffects: AudioEffect[] = [
+  const effects: AuthoredAudioEffect[] = [
     {
-      id: 'range',
-      src: source,
-      lifetime: { type: 'range', range: [{ from: 1, to: 2 }, { from: 1, to: 1 }] },
-      autoPlay: 'onRangeEnter',
-      relativeVolume: 150,
-      loop: true,
-      stopBy: 2500,
-      fadeOut: true,
+      id: 'e3251bb3-0c8a-4589-9980-fa208f9a8ece',
+      kind: 'audio',
+      name: 'Range',
+      pageIds: ['middle', 'opening'],
+      options: {
+        src: source,
+        autoPlay: 'onRangeEnter',
+        relativeVolume: 150,
+        loop: true,
+        stopBy: 2500,
+        fadeOut: true,
+      },
     },
     {
-      id: 'page-sound',
-      src: source,
-      lifetime: { type: 'page', page: 'middle' },
-      autoPlay: 'onPageEnter',
+      id: 'b611ec57-94dc-4b3e-9207-0b2c0c779d1a',
+      kind: 'audio',
+      name: 'Page sound',
+      pageIds: ['middle'],
+      options: { src: source, autoPlay: 'onPageEnter' },
     },
   ];
   const book = {
     type: 'book',
-    visualEffects: [],
-    audioEffects,
+    effects,
     pages: [
       'opening',
       'middle',

@@ -1,3 +1,5 @@
+import type { BuildResult } from '@active-book/book-builder/build';
+
 import type {
   ProjectBuildFile,
   ProjectStorage,
@@ -10,9 +12,8 @@ type BuildSessionResponse = {
   sessionId: string;
 };
 
-type BuildCompleteResponse = {
-  ok: true;
-  outDir: string;
+type BuildCompleteResponse = BuildResult & {
+  ok: true
 };
 
 const getErrorMessage = async (response: Response): Promise<string> => {

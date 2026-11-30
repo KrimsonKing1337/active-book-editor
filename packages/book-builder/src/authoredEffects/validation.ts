@@ -1,0 +1,166 @@
+import type { AuthoredEffect } from '@active-book/types';
+
+import { assertAudioOptions } from '../audioEffects/validation';
+import { isRecord } from '../effects/utils';
+import { assertVisualOptions } from '../visualEffects/validation';
+
+import { assertHardwareOptions } from './hardware';
+import { readVisualSource } from './resources';
+
+const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+const authoredFields = new Set([
+  'id',
+  'name',
+  'pageIds',
+  'kind',
+  'options',
+]);
+
+type EffectAddressParams = {
+  id?: unknown;
+  name?: unknown;
+};
+
+export const getEffectAddress = (params: EffectAddressParams, index: number): string => {
+  const { id, name } = params;
+
+  if (typeof id !== 'string') {
+    return `effects[${index}]`;
+  }
+
+  if (typeof name === 'string' && name.length > 0) {
+    return `effects[${index}] "${name}" (${id})`;
+  }
+
+  return `effects[${index}] (${id})`;
+};
+
+type EffectValidation = {
+  position: number;
+  knownPages: ReadonlySet<string>;
+  ids: Set<string>;
+};
+
+function assertEffect(effect: unknown, validation: EffectValidation): asserts effect is AuthoredEffect {
+  const {
+    position,
+    knownPages,
+    ids,
+  } = validation;
+
+  if (!isRecord(effect)) {
+    throw new Error(`effects[${position}]: expected an effect object`);
+  }
+
+  const address = getEffectAddress(effect, position);
+
+  const {
+    id,
+    name,
+    pageIds,
+    kind,
+    options,
+  } = effect;
+
+  const idError = `${address}.id: expected a UUID`;
+
+  if (typeof id !== 'string') {
+    throw new Error(idError);
+  }
+
+  if (!uuidPattern.test(id)) {
+    throw new Error(idError);
+  }
+
+  const canonicalId = id.toLowerCase();
+
+  if (ids.has(canonicalId)) {
+    throw new Error(`${address}.id: duplicate effect UUID`);
+  }
+
+  if (typeof name !== 'string') {
+    throw new Error(`${address}.name: expected a string`);
+  }
+
+  if (!Array.isArray(pageIds)) {
+    throw new Error(`${address}.pageIds: expected an array of page IDs`);
+  }
+
+  const assigned = new Set<string>();
+
+  for (const [index, pageId] of pageIds.entries()) {
+    const pageAddress = `${address}.pageIds[${index}]`;
+
+    if (typeof pageId !== 'string') {
+      throw new Error(`${pageAddress}: unknown page ID "${String(pageId)}"`);
+    }
+
+    if (!knownPages.has(pageId)) {
+      throw new Error(`${pageAddress}: unknown page ID "${pageId}"`);
+    }
+
+    if (assigned.has(pageId)) {
+      throw new Error(`${pageAddress}: duplicate page ID "${pageId}"`);
+    }
+
+    assigned.add(pageId);
+  }
+
+  for (const keyCur of Object.keys(effect)) {
+    if (!authoredFields.has(keyCur)) {
+      throw new Error(`${address}.${keyCur}: unknown authored field`);
+    }
+  }
+
+  const optionAddress = `${address}.options`;
+
+  switch (kind) {
+    case 'audio':
+      assertAudioOptions(options, optionAddress);
+
+      break;
+    case 'visual':
+      assertVisualOptions(options, optionAddress);
+      readVisualSource(options, optionAddress);
+
+      break;
+    case 'vibration':
+    case 'flashlight': {
+      const flashlight = kind === 'flashlight';
+
+      assertHardwareOptions(options, { address: optionAddress, flashlight });
+
+      break;
+    }
+    default:
+      throw new Error(`${address}.kind: unsupported authored effect kind`);
+  }
+
+  ids.add(canonicalId);
+}
+
+export const validateAuthoredEffects = (
+  effects: unknown,
+  pageIds: readonly string[],
+): AuthoredEffect[] => {
+  if (!Array.isArray(effects)) {
+    throw new Error('effects: expected an array');
+  }
+
+  const knownPages = new Set(pageIds);
+  const ids = new Set<string>();
+  const validated: AuthoredEffect[] = [];
+
+  for (const [position, effect] of effects.entries()) {
+    assertEffect(effect, {
+      position,
+      knownPages,
+      ids,
+    });
+
+    validated.push(effect);
+  }
+
+  return validated;
+};

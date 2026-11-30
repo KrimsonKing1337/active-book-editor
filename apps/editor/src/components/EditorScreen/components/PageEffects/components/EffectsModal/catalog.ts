@@ -194,7 +194,7 @@ export const getFilteredEffects = ({
 
     const searchable = [
       effectCur.id,
-      effectCur.slug,
+      effectCur.name,
       effectCur.type,
       categoryDefinition.label,
       groupDefinition?.label,

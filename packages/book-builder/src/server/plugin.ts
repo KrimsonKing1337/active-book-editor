@@ -1,15 +1,8 @@
+import type { IncomingMessage, ServerResponse } from 'node:http';
 import fs from 'node:fs';
-
 import fsPromises from 'node:fs/promises';
-
-import path from 'node:path';
-
-import type {
-  IncomingMessage,
-  ServerResponse,
-} from 'node:http';
-
 import { pipeline } from 'node:stream/promises';
+import path from 'node:path';
 
 import type { Plugin } from 'vite';
 
@@ -67,7 +60,8 @@ const sendError = ({
 };
 
 const getQuery = (req: IncomingMessage): URLSearchParams => {
-  const url = new URL(req.url ?? '/', 'http://localhost');
+  const urlPath = req.url ?? '/';
+  const url = new URL(urlPath, 'http://localhost');
 
   return url.searchParams;
 };
@@ -200,10 +194,10 @@ const handleCompleteRequest = async ({
     return;
   }
 
-  let outDir: string;
+  let result: Awaited<ReturnType<typeof completeBuildSession>>;
 
   try {
-    outDir = await completeBuildSession(repoRoot, sessionId);
+    result = await completeBuildSession(repoRoot, sessionId);
   } finally {
     await removeBuildSession(repoRoot, sessionId);
   }
@@ -213,7 +207,7 @@ const handleCompleteRequest = async ({
     statusCode: 200,
     payload: {
       ok: true,
-      outDir,
+      ...result,
     },
   });
 };

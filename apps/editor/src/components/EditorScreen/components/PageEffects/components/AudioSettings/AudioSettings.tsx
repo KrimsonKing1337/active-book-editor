@@ -9,6 +9,8 @@ import { Slider } from '@active-book/core/components';
 
 import { MAX_AUDIO_RELATIVE_VOLUME } from '@active-book/core/utils/effects/audio/audioVolume';
 
+import { isAudioSource } from '@active-book/book-builder/authoredEffects';
+
 import type { BookProject } from '@project/@types';
 import type { FilePickerWindow, ProjectFileHandle } from '@project/@types/fileSystemAccess';
 
@@ -45,7 +47,6 @@ type NumericAudioOptionName = keyof Pick<
 export type AudioSettingsProps = {
   effect: AudioEffectDraft;
   project: BookProject | null;
-  existingIds: string[];
 
   onLoadingChange: (loading: boolean, message?: string) => void;
   onUpdate: (previousId: string, effect: AudioEffectDraft) => void;
@@ -56,19 +57,19 @@ export type AudioSettingsProps = {
 export const AudioSettings = ({
   effect,
   project,
-  existingIds,
+
   onLoadingChange,
   onUpdate,
   onDuplicate,
   onDelete,
 }: AudioSettingsProps) => {
   const { options } = effect;
-  const { bookAudioIds = [] } = usePageEffects();
+  const { getCurrentEffects } = usePageEffects();
 
-  const [idDraft, setIdDraft] = useState(effect.id);
   const [isImporting, setIsImporting] = useState(false);
   const [isPreviewLoading, setIsPreviewLoading] = useState(false);
   const [importError, setImportError] = useState('');
+  const [sourceDraft, setSourceDraft] = useState<string | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -92,54 +93,10 @@ export const AudioSettings = ({
     };
   }, [onLoadingChange]);
 
-  const normalizedId = idDraft.trim();
-  const idIsEmpty = normalizedId.length === 0;
-  const idIsReserved = Object.prototype.hasOwnProperty.call(Object.prototype, normalizedId);
-
-  const allIds = [...existingIds, ...bookAudioIds];
-  const idAlreadyExists = allIds.some((idCur) => {
-    if (idCur === effect.id) {
-      return false;
-    }
-
-    return idCur === normalizedId;
-  });
-
-  let idError: string | null = null;
-
-  if (idIsEmpty) {
-    idError = 'ID не может быть пустым';
-  } else if (idIsReserved) {
-    idError = 'Этот ID зарезервирован';
-  } else if (idAlreadyExists) {
-    idError = 'Такой ID уже существует';
-  }
-
-  const idUpdateDisabled = Boolean(idError) || idDraft === effect.id;
-
-  let idDescriptionId: string | undefined;
-
-  if (idError) {
-    idDescriptionId = 'page-effect-id-error';
-  }
-
-  const updateId = () => {
-    if (idUpdateDisabled) {
-      return;
-    }
-
+  const updateName = (name: string) => {
     const updatedEffect = {
       ...effect,
-      id: normalizedId,
-    };
-
-    onUpdate(effect.id, updatedEffect);
-  };
-
-  const updateSlug = (slug: string) => {
-    const updatedEffect = {
-      ...effect,
-      slug,
+      name,
     };
 
     onUpdate(effect.id, updatedEffect);
@@ -171,12 +128,19 @@ export const AudioSettings = ({
     updateOption(name, normalized);
   };
 
-  const handleIdDraftChange = (event: ChangeEvent<HTMLInputElement>) => {
-    setIdDraft(event.target.value);
+  const handleSourceChange = (src: string) => {
+    if (!isAudioSource(src)) {
+      setSourceDraft(src);
+
+      return;
+    }
+
+    setSourceDraft(null);
+    updateOption('src', src);
   };
 
-  const handleSlugChange = (event: ChangeEvent<HTMLInputElement>) => {
-    updateSlug(event.target.value);
+  const handleNameChange = (event: ChangeEvent<HTMLInputElement>) => {
+    updateName(event.target.value);
   };
 
   const importAudioFile = async (file: File, fileHandle?: ProjectFileHandle) => {
@@ -192,9 +156,26 @@ export const AudioSettings = ({
     try {
       const source = await project.storage.importAssetFile(file, fileHandle);
 
-      updateOption('src', source);
+      const currentEffects = getCurrentEffects();
+      const current = currentEffects.find(({ id }) => id === effect.id);
+
+      if (current?.type === 'audio') {
+        setSourceDraft(null);
+
+        const options = {
+          ...current.options,
+          src: source,
+        };
+
+        onUpdate(current.id, {
+          ...current,
+          options,
+        });
+      }
     } catch (error) {
-      setImportError(error instanceof Error ? error.message : 'Не удалось импортировать аудиофайл');
+      const msg = error instanceof Error ? error.message : 'Не удалось импортировать аудиофайл';
+
+      setImportError(msg);
     } finally {
       setIsImporting(false);
     }
@@ -302,8 +283,8 @@ export const AudioSettings = ({
           <TextInput
             type="text"
             maxLength={120}
-            value={effect.slug}
-            onChange={handleSlugChange}
+            value={effect.name}
+            onChange={handleNameChange}
             placeholder="Например, звук дождя"
           />
 
@@ -312,44 +293,6 @@ export const AudioSettings = ({
           </small>
         </label>
 
-        <div className={styles.Field}>
-          <label htmlFor="page-effect-id">
-            ID эффекта
-          </label>
-
-          <div className={styles.IdRow}>
-            <TextInput
-              id="page-effect-id"
-              type="text"
-              maxLength={80}
-              value={idDraft}
-              onChange={handleIdDraftChange}
-              aria-invalid={Boolean(idError)}
-              aria-describedby={idDescriptionId}
-              spellCheck={false}
-            />
-
-            <Button
-              variant="success"
-              disabled={idUpdateDisabled}
-              onClick={updateId}
-            >
-              Применить
-            </Button>
-          </div>
-
-          {idError && (
-            <small id="page-effect-id-error" className={styles.IdError}>
-              {idError}
-            </small>
-          )}
-
-          {!idError && (
-            <small>
-              ID должен быть уникальным в книге. После изменения нажмите «Применить»
-            </small>
-          )}
-        </div>
 
         <div className={styles.Field}>
           <label htmlFor="audio-source-path">
@@ -358,13 +301,13 @@ export const AudioSettings = ({
 
           <FileChooser
             inputId="audio-source-path"
-            value={options.src}
+            value={sourceDraft ?? options.src}
             fileInputRef={fileInputRef}
             accept="audio/*,.mp3,.ogg,.wav,.flac,.m4a,.aac"
             placeholder="assets/ambient.mp3"
             disabled={!project}
 
-            onChange={(src) => updateOption('src', src)}
+            onChange={handleSourceChange}
             onChoose={handleChooseFile}
             onFileChange={handleAudioFileChange}
           />
@@ -373,6 +316,12 @@ export const AudioSettings = ({
             Файлы из assets/ используются без копирования.
             Внешние файлы копируются в корень assets/
           </small>
+
+          {sourceDraft !== null && (
+            <small role="alert">
+              Укажите путь внутри assets/ или корректный URL
+            </small>
+          )}
 
           {importError && (
             <small role="alert" className={styles.ImportError}>

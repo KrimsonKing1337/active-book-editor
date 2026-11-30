@@ -1,7 +1,6 @@
 import type {
   ChangeEvent,
   CSSProperties,
-  FocusEvent,
 } from 'react';
 
 import type { EffectAutoPlay } from '@active-book/types';
@@ -189,11 +188,11 @@ export const FrameSettings = ({
 
     const currentEffects = getCurrentEffects();
 
-    const currentEffect = currentEffects.find((effectCur): effectCur is FrameEffectDraft => {
+    const currentEffect = currentEffects.find((effectCur) => {
       return effectCur.type === 'frame' && effectCur.id === effect.id;
     });
 
-    if (!currentEffect) {
+    if (currentEffect?.type !== 'frame') {
       return;
     }
 
@@ -234,16 +233,7 @@ export const FrameSettings = ({
   const handleNameChange = (e: ChangeEvent<HTMLInputElement>) => {
     const updatedEffect = {
       ...effect,
-      slug: e.target.value,
-    };
-
-    onUpdate(effect.id, updatedEffect);
-  };
-
-  const handleIdChange = (e: FocusEvent<HTMLInputElement>) => {
-    const updatedEffect = {
-      ...effect,
-      id: e.target.value,
+      name: e.target.value,
     };
 
     onUpdate(effect.id, updatedEffect);
@@ -419,21 +409,8 @@ export const FrameSettings = ({
 
         <TextInput
           maxLength={120}
-          value={effect.slug}
+          value={effect.name}
           onChange={handleNameChange}
-        />
-      </label>
-
-      <label className={styles.Field}>
-        <span>
-          ID эффекта
-        </span>
-
-        <TextInput
-          key={effect.id}
-          maxLength={80}
-          defaultValue={effect.id}
-          onBlur={handleIdChange}
         />
       </label>
 

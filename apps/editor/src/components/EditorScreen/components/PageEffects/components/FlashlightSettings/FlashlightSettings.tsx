@@ -1,4 +1,4 @@
-import { type ChangeEvent, useState } from 'react';
+import { type ChangeEvent } from 'react';
 
 import type { EffectAutoPlay } from '@active-book/types';
 
@@ -30,7 +30,6 @@ type NumericFlashlightOptionName = keyof Pick<FlashlightOptions, 'duration' | 'd
 
 export type FlashlightSettingsProps = {
   effect: FlashlightEffectDraft;
-  existingIds: string[];
   onUpdate: (previousId: string, effect: FlashlightEffectDraft) => void;
   onDuplicate: () => void;
   onDelete: () => void;
@@ -38,14 +37,11 @@ export type FlashlightSettingsProps = {
 
 export const FlashlightSettings = ({
   effect,
-  existingIds,
   onUpdate,
   onDuplicate,
   onDelete,
 }: FlashlightSettingsProps) => {
   const { options } = effect;
-
-  const [idDraft, setIdDraft] = useState(effect.id);
 
   const { flashlightOn, flashlightOff } = useFlashlight({
     withFrameShadow: options.withFrameShadow,
@@ -55,42 +51,14 @@ export const FlashlightSettings = ({
   const isFlashlightAvailable = useSelector(mainSelectors.isFlashlightAvailable);
   const flashlightEnabled = useSelector(configSelectors.flashlight);
 
-  const normalizedId = idDraft.trim();
-  const idIsEmpty = normalizedId.length === 0;
-
-  const idAlreadyExists = existingIds.some((idCur) => {
-    return idCur !== effect.id && idCur === normalizedId;
-  });
-
-  let idError = '';
-
-  if (idIsEmpty) {
-    idError = 'ID не может быть пустым';
-  } else if (idAlreadyExists) {
-    idError = 'Такой ID уже существует';
-  }
-
   const canUseTorch = flashlightEnabled && isFlashlightAvailable !== false;
   const hasPreviewOutput = canUseTorch || options.withFrameShadow;
   const canPreview = options.duration > 0 && hasPreviewOutput;
 
-  const updateId = () => {
-    if (idError || idDraft === effect.id) {
-      return;
-    }
-
+  const updateName = (name: string) => {
     const updatedEffect = {
       ...effect,
-      id: normalizedId,
-    };
-
-    onUpdate(effect.id, updatedEffect);
-  };
-
-  const updateSlug = (slug: string) => {
-    const updatedEffect = {
-      ...effect,
-      slug,
+      name,
     };
 
     onUpdate(effect.id, updatedEffect);
@@ -127,12 +95,8 @@ export const FlashlightSettings = ({
     updateOption(name, normalized);
   };
 
-  const handleIdChange = (event: ChangeEvent<HTMLInputElement>) => {
-    setIdDraft(event.target.value);
-  };
-
-  const handleSlugChange = (event: ChangeEvent<HTMLInputElement>) => {
-    updateSlug(event.target.value);
+  const handleNameChange = (event: ChangeEvent<HTMLInputElement>) => {
+    updateName(event.target.value);
   };
 
   const handleDurationChange = (value: number) => {
@@ -178,14 +142,6 @@ export const FlashlightSettings = ({
     previewDescription = 'Фонарик отключён в настройках. Можно использовать frameShadow';
   }
 
-  let idErrorDescription: string | undefined;
-
-  if (idError) {
-    idErrorDescription = 'flashlight-effect-id-error';
-  }
-
-  const isIdUpdateDisabled = Boolean(idError) || idDraft === effect.id;
-
   return (
     <div className={styles.FlashlightSettings}>
       <div className={styles.Fields}>
@@ -197,8 +153,8 @@ export const FlashlightSettings = ({
           <TextInput
             type="text"
             maxLength={120}
-            value={effect.slug}
-            onChange={handleSlugChange}
+            value={effect.name}
+            onChange={handleNameChange}
             placeholder="Например, разряд молнии"
           />
 
@@ -207,34 +163,6 @@ export const FlashlightSettings = ({
           </small>
         </label>
 
-        <div className={styles.Field}>
-          <label htmlFor="flashlight-effect-id">
-            ID эффекта
-          </label>
-
-          <div className={styles.IdRow}>
-            <TextInput
-              id="flashlight-effect-id"
-              type="text"
-              maxLength={80}
-              value={idDraft}
-              onChange={handleIdChange}
-              aria-invalid={Boolean(idError)}
-              aria-describedby={idErrorDescription}
-              spellCheck={false}
-            />
-
-            <Button variant="success" disabled={isIdUpdateDisabled} onClick={updateId}>
-              Применить
-            </Button>
-          </div>
-
-          {idError && (
-            <small id="flashlight-effect-id-error" className={styles.Error}>
-              {idError}
-            </small>
-          )}
-        </div>
 
         <label className={styles.Field}>
           <span>

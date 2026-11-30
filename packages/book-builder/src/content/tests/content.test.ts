@@ -114,7 +114,7 @@ test('preserves the supported ProseMirror JSON without mutating it during compil
   const book = {
     type: 'book',
     pages: [{ id: 'page-one', document: { type: 'doc', content } }],
-    visualEffects: [],
+    effects: [],
   };
   const saved: unknown = JSON.parse(JSON.stringify(book));
   const built = compileBookDocument(saved);

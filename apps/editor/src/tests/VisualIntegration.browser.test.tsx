@@ -64,7 +64,7 @@ test('native identity and independent book sessions', async () => {
       throw new Error('Invalid fixture');
     }
     const initial = compileVisualEffects(book)
-      .filter((cur) => cur.effect.id === 'range-native');
+      .filter((cur) => cur.effect.id === '2e10843a-6d94-5c62-9a74-ad0cbfc3d836');
     const original = initial[0];
     const config = {
       id: 'native-contract',
@@ -122,9 +122,9 @@ test('native identity and independent book sessions', async () => {
     }
     expect(props).not.toHaveProperty('geometry');
     expect(document.querySelectorAll('[data-book-application]')).toHaveLength(1);
-    const wrapper = document.querySelector('[data-effect-id="range-native"]');
+    const wrapper = document.querySelector('[data-effect-id="2e10843a-6d94-5c62-9a74-ad0cbfc3d836"]');
     const firstSession = session;
-    const generation = session.getGeneration('range-native');
+    const generation = session.getGeneration('2e10843a-6d94-5c62-9a74-ad0cbfc3d836');
     const update = vi.spyOn(session, 'update');
     const create = vi.spyOn(session, 'register');
     rerender(view(JSON.parse(JSON.stringify(initial))));
@@ -160,16 +160,16 @@ test('native identity and independent book sessions', async () => {
     ];
     rerender(view(keyed));
     await expect.poll(() => native.element() !== firstElement).toBe(true);
-    expect(document.querySelector('[data-effect-id="range-native"]')).toBe(wrapper);
-    expect(session.getGeneration('range-native')).toBe(generation);
+    expect(document.querySelector('[data-effect-id="2e10843a-6d94-5c62-9a74-ad0cbfc3d836"]')).toBe(wrapper);
+    expect(session.getGeneration('2e10843a-6d94-5c62-9a74-ad0cbfc3d836')).toBe(generation);
     expect(create).not.toHaveBeenCalled();
-    const oldController = session.getController('range-native');
+    const oldController = session.getController('2e10843a-6d94-5c62-9a74-ad0cbfc3d836');
     act(() => oldController?.playback?.play());
     await expect.element(native).toHaveTextContent('1');
     rerender(view(keyed, 2));
     await expect.poll(() => firstSession.getSnapshot().length).toBe(0);
     expect(session).not.toBe(firstSession);
-    expect(() => firstSession.update('range-native', {})).toThrow('destroyed');
+    expect(() => firstSession.update('2e10843a-6d94-5c62-9a74-ad0cbfc3d836', {})).toThrow('destroyed');
     act(() => oldController?.destroy());
     expect(session.getSnapshot()).toHaveLength(1);
     const lastSession = session;

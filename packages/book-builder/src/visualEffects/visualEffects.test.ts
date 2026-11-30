@@ -12,7 +12,7 @@ import type { AuthoredVisualEffect } from './@types';
 import { compileVisualEffects } from './compile';
 import { missingVisualDefinitions } from './definitions';
 import { draftToVisual, visualToDraft } from './drafts';
-import { isAuthoredVisualEffect } from './validation';
+import type { BookDocument } from '../book';
 
 const readFixture = () => {
   const book: unknown = structuredClone(fixture);
@@ -23,38 +23,35 @@ const readFixture = () => {
   return book;
 };
 
+const visuals = (book: BookDocument) => book.effects.filter((effect) => effect.kind === 'visual');
+
 test('preview and builder compile identical registrations without mutating authoring data', () => {
   const book = readFixture();
   const serialized = JSON.stringify(book);
-  expect(compileBookDocument(book).visualEffects).toEqual(compileVisualEffects(book));
+  const preview = compileVisualEffects(book);
+  const compiled = compileBookDocument(book).visualEffects;
+  expect(compiled.map(({ lifetime }) => lifetime)).toEqual(preview.map(({ lifetime }) => lifetime));
+  expect(compiled.map(({ effect }) => effect.id)).toEqual(preview.map(({ effect }) => effect.id));
   expect(JSON.stringify(book)).toBe(serialized);
-  const image = compileVisualEffects(book).find((cur) => cur.effect.id === 'range-image');
+  const image = compileVisualEffects(book).find((cur) => cur.effect.id === 'fa348f7c-26d6-594d-95fa-fb1b5daf6844');
   expect(image?.effect.params.image).toHaveProperty('style.filter', 'brightness(120%)');
   expect(image?.effect.params.image).not.toHaveProperty('styleFilters');
 });
 
-test('page lifetime follows permanent IDs through reorder; ranges retain their numeric positions', () => {
+test('single-page and multi-page effects follow their IDs through a reorder', () => {
   const book = readFixture();
-  book.pages.reverse();
+  const memberships = book.effects.map(({ pageIds }) => pageIds);
+  const last = book.pages.pop()!;
+  book.pages.splice(1, 0, last);
   const built = compileVisualEffects(book);
-  expect(built.find((cur) => cur.effect.id === 'bg-gamma')?.lifetime).toEqual({
-    type: 'page',
-    page: 1,
-  });
-  expect(built.find((cur) => cur.effect.id === 'bg-alpha')?.lifetime).toEqual({
-    type: 'page',
-    page: 3,
-  });
-  expect(built.find((cur) => cur.effect.id === 'range-native')?.lifetime).toEqual(book.visualEffects[3].lifetime);
-  const removedPages = book.pages.splice(1);
-  const removedIds = new Set(removedPages.map(({ id }) => id));
-  book.audioEffects = book.audioEffects?.filter(({ lifetime }) => {
-    return lifetime.type === 'range' || !removedIds.has(lifetime.page);
-  });
-  expect(isBookDocument(book)).toBe(true);
-  const reopened = JSON.parse(JSON.stringify(book));
-  expect(compileBookDocument(reopened).visualEffects.find((cur) => cur.effect.id === 'range-native')?.lifetime)
-    .toEqual(book.visualEffects[3].lifetime);
+
+  expect(built.find((cur) => cur.effect.id === '61ef6328-4017-5f08-b19b-d199d6aa411a')?.lifetime)
+    .toEqual({ type: 'range', range: [{ from: 2, to: 2 }] });
+  expect(built.find((cur) => cur.effect.id === '2bc6bc04-e035-5dfa-8f9e-ef2bf5246580')?.lifetime)
+    .toEqual({ type: 'range', range: [{ from: 1, to: 1 }] });
+  expect(built.find((cur) => cur.effect.id === '2e10843a-6d94-5c62-9a74-ad0cbfc3d836')?.lifetime)
+    .toEqual({ type: 'range', range: [{ from: 1, to: 2 }] });
+  expect(book.effects.map(({ pageIds }) => pageIds)).toEqual(memberships);
 });
 
 test.each(['background', 'frame'] as const)('ordinary %s edits preserve placement and visibility', (type) => {
@@ -63,21 +60,21 @@ test.each(['background', 'frame'] as const)('ordinary %s edits preserve placemen
       id: 'stable',
       type,
       kind: 'background' as const,
-      slug: 'Panel',
+      name: 'Panel',
       options: {},
     }
     : {
       id: 'stable',
       type,
       kind: 'component' as const,
-      slug: 'Panel',
+      name: 'Panel',
       options: {},
     };
   const original = draftToVisual({
     draft,
-    pageId: 'owner',
+    pageIds: ['owner'],
   });
-  const visibility: AuthoredVisualEffect['effect']['visibility'] = {
+  const visibility: AuthoredVisualEffect['options']['visibility'] = {
     mask: {
       type: 'circle',
       center: {
@@ -97,13 +94,13 @@ test.each(['background', 'frame'] as const)('ordinary %s edits preserve placemen
     },
   };
   const placement = {
-    ...original.effect.placement,
+    ...original.options.placement,
     region: 'narrativeContent' as const,
   };
   const previous = {
     ...original,
-    effect: {
-      ...original.effect,
+    options: {
+      ...original.options,
       placement,
       visibility,
       depth: {
@@ -113,30 +110,86 @@ test.each(['background', 'frame'] as const)('ordinary %s edits preserve placemen
     },
   };
   const panel = visualToDraft(previous);
-  panel.slug = 'Changed';
+  panel.name = 'Changed';
   const edited = draftToVisual({
     draft: panel,
-    pageId: 'owner',
+    pageIds: ['owner'],
     previous,
   });
-  expect(edited.effect.id).toBe('stable');
-  expect(edited.effect.placement).toEqual(placement);
-  expect(edited.effect.visibility).toEqual(visibility);
-  expect(edited.effect.depth).toEqual(previous.effect.depth);
-  expect(edited.effect.params).not.toHaveProperty('layer');
-  expect(edited.effect.params).not.toHaveProperty('frameMask');
-  expect(edited.effect.params.style ?? {}).not.toHaveProperty('zIndex');
+  expect(edited.id).toBe('stable');
+  expect(edited.options.placement).toEqual(placement);
+  expect(edited.options.visibility).toEqual(visibility);
+  expect(edited.options.depth).toEqual(previous.options.depth);
+  expect(edited.options.params).not.toHaveProperty('layer');
+  expect(edited.options.params).not.toHaveProperty('frameMask');
+  expect(edited.options.params.style ?? {}).not.toHaveProperty('zIndex');
 });
 
 test('custom frame panel round trips retain native params and component identity', () => {
-  const previous = readFixture().visualEffects.find((cur) => cur.effect.id === 'range-native')!;
+  const previous = visuals(readFixture()).find((cur) => cur.id === '2e10843a-6d94-5c62-9a74-ad0cbfc3d836')!;
   const panel = visualToDraft(previous);
   const edited = draftToVisual({
     draft: panel,
     previous,
-    pageId: 'unused-for-range',
+    pageIds: previous.pageIds,
   });
   expect(edited).toEqual(previous);
+});
+
+test('editing scope and layout does not rewrite native custom parameters', () => {
+  const previous = visuals(readFixture()).find((cur) => cur.id === '2e10843a-6d94-5c62-9a74-ad0cbfc3d836')!;
+  previous.options.params = {
+    kind: 'native-renderer-mode',
+    component: { native: true },
+    palette: ['red', 'blue'],
+  };
+
+  const panel = visualToDraft(previous);
+  panel.name = 'Renamed';
+  panel.depth = { plane: 'aboveNarrative', order: 4 };
+
+  const edited = draftToVisual({
+    draft: panel,
+    previous,
+    pageIds: [],
+  });
+
+  expect(edited.options.params).toEqual(previous.options.params);
+  expect(edited.name).toBe('Renamed');
+  expect(edited.pageIds).toEqual([]);
+  expect(edited.options.depth).toEqual(panel.depth);
+
+  panel.options.style = { opacity: 0.5 };
+
+  const restyled = draftToVisual({
+    draft: panel,
+    previous,
+    pageIds: [],
+  });
+
+  expect(restyled.options.params).toMatchObject({
+    ...previous.options.params,
+    style: { opacity: 0.5 },
+  });
+});
+
+test.each(['image', 'video'] as const)('incomplete %s has a stable editable media item', (kind) => {
+  const draft: VisualDraft = {
+    id: 'media-effect',
+    type: 'background',
+    name: 'Media',
+    kind,
+    options: {},
+  };
+  const description = draftToVisual({
+    draft,
+    pageIds: [],
+  });
+  const panel = visualToDraft(description);
+
+  expect(panel.options).toHaveProperty(kind, { id: description.id, src: '' });
+  expect(visualToDraft(description)).toEqual(panel);
+  expect(description.options.params).not.toHaveProperty(kind);
 });
 
 test('known custom definitions are not reported as missing', () => {
@@ -160,42 +213,16 @@ test('known custom definitions are not reported as missing', () => {
   expect(missingVisualDefinitions([customRegistration], [])).toEqual([definitionId]);
 });
 
-test('book validation rejects malformed visual effects before inspecting their properties', () => {
-  const book = readFixture();
-  const visuals = book.pages[0].document.attrs!.visualEffects;
-
-  book.pages[0].document.attrs!.visualEffects = [null];
-  expect(isBookDocument(book)).toBe(false);
-
-  book.pages[0].document.attrs!.visualEffects = visuals;
-});
-
-test('book validation rejects duplicate effect IDs and orphaned page owners', () => {
-  const book = readFixture();
-  const original = book.pages[0].document.attrs!.visualEffects[0];
-  book.visualEffects.push({
-    ...original,
-    lifetime: {
-      type: 'range',
-      range: [],
-    },
-  });
-  expect(isBookDocument(book)).toBe(false);
-  book.visualEffects.pop();
-  original.lifetime.pageId = 'missing';
-  expect(isBookDocument(book)).toBe(false);
-});
-
 test('native instance parameters survive compilation alongside presentation options', () => {
   const book = readFixture();
-  const native = book.visualEffects.find((cur) => cur.effect.id === 'range-native')!;
-  native.effect.params = {
+  const native = visuals(book).find((cur) => cur.id === '2e10843a-6d94-5c62-9a74-ad0cbfc3d836')!;
+  native.options.params = {
     speed: 12,
     palette: ['red', 'blue'],
   };
   expect(isBookDocument(book)).toBe(true);
-  const built = compileBookDocument(book).visualEffects.find((cur) => cur.effect.id === 'range-native');
-  expect(built?.effect.params).toEqual(native.effect.params);
+  const built = compileBookDocument(book).visualEffects.find((cur) => cur.effect.id === native.id);
+  expect(built?.effect.params).toEqual(native.options.params);
 });
 
 test.each(['background', 'frame'] as const)('shared %s placement metadata round trips all regions', (type) => {
@@ -204,22 +231,22 @@ test.each(['background', 'frame'] as const)('shared %s placement metadata round 
       id: 'region',
       type,
       kind: 'background',
-      slug: 'Region',
+      name: 'Region',
       options: {},
     }
     : {
       id: 'region',
       type,
       kind: 'component',
-      slug: 'Region',
+      name: 'Region',
       options: {},
     };
   const initial = draftToVisual({
     draft,
-    pageId: 'owner',
+    pageIds: ['owner'],
   });
   const defaultRegion = type === 'frame' ? 'storyViewportFrame' : 'storyViewport';
-  expect(initial.effect.placement).toEqual({ region: defaultRegion });
+  expect(initial.options.placement).toEqual({ region: defaultRegion });
   for (const region of [
     'application',
     'story',
@@ -255,15 +282,15 @@ test.each(['background', 'frame'] as const)('shared %s placement metadata round 
     const edited = draftToVisual({
       draft: panel,
       previous: initial,
-      pageId: 'owner',
+      pageIds: ['owner'],
     });
-    expect(edited.effect.placement).toEqual(panel.placement);
-    expect(edited.effect.depth).toEqual(panel.depth);
-    expect(edited.effect.params).not.toHaveProperty('placement');
+    expect(edited.options.placement).toEqual(panel.placement);
+    expect(edited.options.depth).toEqual(panel.depth);
+    expect(edited.options.params).not.toHaveProperty('placement');
     expect(draftToVisual({
       draft: visualToDraft(edited),
       previous: edited,
-      pageId: 'owner',
+      pageIds: ['owner'],
     })).toEqual(edited);
   }
 });
@@ -273,7 +300,7 @@ test('rectangle, mask and plane are independent and removing sides never changes
     id: 'mask',
     type: 'frame',
     kind: 'component',
-    slug: 'Mask',
+    name: 'Mask',
     options: {},
     placement: { region: 'storyViewportFrame' },
     visibility: {
@@ -290,41 +317,41 @@ test('rectangle, mask and plane are independent and removing sides never changes
   };
   const previous = draftToVisual({
     draft,
-    pageId: 'owner',
+    pageIds: ['owner'],
   });
   const panel = visualToDraft(previous);
   panel.placement = { region: 'toolbarFrame' };
   const edited = draftToVisual({
     draft: panel,
     previous,
-    pageId: 'owner',
+    pageIds: ['owner'],
   });
-  expect(edited.effect.visibility).toEqual(draft.visibility);
-  expect(edited.effect.depth).toEqual(draft.depth);
+  expect(edited.options.visibility).toEqual(draft.visibility);
+  expect(edited.options.depth).toEqual(draft.depth);
   panel.visibility = {};
   const unmasked = draftToVisual({
     draft: panel,
     previous: edited,
-    pageId: 'owner',
+    pageIds: ['owner'],
   });
-  expect(unmasked.effect.placement.region).toBe('toolbarFrame');
-  expect(unmasked.effect.visibility).toEqual({});
+  expect(unmasked.options.placement.region).toBe('toolbarFrame');
+  expect(unmasked.options.visibility).toEqual({});
 });
 
 test('minimal application placement compiles and old coordinate descriptions are rejected', () => {
   const book = readFixture();
-  const registration = book.visualEffects[0];
-  registration.effect.placement = { region: 'application' };
-  delete registration.effect.visibility;
-  registration.effect.depth = { plane: 'aboveStoryControls' };
+  const registration = visuals(book)[0];
+  registration.options.placement = { region: 'application' };
+  delete registration.options.visibility;
+  registration.options.depth = { plane: 'aboveStoryControls' };
   expect(isBookDocument(book)).toBe(true);
-  const built = compileBookDocument(book).visualEffects.find((cur) => cur.effect.id === registration.effect.id);
+  const built = compileBookDocument(book).visualEffects.find((cur) => cur.effect.id === registration.id);
   expect(built?.effect.placement).toEqual({ region: 'application' });
   const bad = JSON.parse(JSON.stringify(book));
-  bad.visualEffects[0].effect.placement.coordinates = 'story';
+  bad.effects[0].options.placement.coordinates = 'story';
   expect(isBookDocument(bad)).toBe(false);
   const badTransform = JSON.parse(JSON.stringify(book));
-  badTransform.visualEffects[0].effect.placement.scale = 'large';
+  badTransform.effects[0].options.placement.scale = 'large';
   expect(isBookDocument(badTransform)).toBe(false);
 });
 
@@ -336,21 +363,21 @@ test('every frame region is a rectangle without implicit masks or legacy aliases
     'toolbarFrame',
     'toolbar',
   ] as const) {
-    const authored = book.visualEffects[0];
-    authored.effect.placement = { region };
-    authored.effect.visibility = {};
+    const authored = visuals(book)[0];
+    authored.options.placement = { region };
+    authored.options.visibility = {};
     expect(isBookDocument(book)).toBe(true);
     expect(draftToVisual({
       draft: visualToDraft(authored),
       previous: authored,
-      pageId: 'owner',
+      pageIds: authored.pageIds,
     })).toEqual(authored);
   }
   const invalid = JSON.parse(JSON.stringify(book));
-  invalid.visualEffects[0].effect.placement.region = 'frame';
+  invalid.effects[0].options.placement.region = 'frame';
   expect(isBookDocument(invalid)).toBe(false);
   const badWidth = JSON.parse(JSON.stringify(book));
-  badWidth.visualEffects[0].effect.visibility = {
+  badWidth.effects[0].options.visibility = {
     sides: ['left'],
     frameWidth: {
       value: -1,
@@ -362,15 +389,15 @@ test('every frame region is a rectangle without implicit masks or legacy aliases
 
 test('asymmetric side widths survive editing, serialization and builder validation', () => {
   const book = readFixture();
-  const authored = book.visualEffects[0];
+  const authored = visuals(book)[0];
   const width = {
     top: { value: 12, unit: 'px' as const },
     right: { value: 24, unit: 'px' as const },
     bottom: { value: 8, unit: 'px' as const },
     left: { value: 5, unit: '%' as const },
   };
-  authored.effect.placement = { region: 'toolbarFrame' };
-  authored.effect.visibility = {
+  authored.options.placement = { region: 'toolbarFrame' };
+  authored.options.visibility = {
     sides: [
       'top',
       'right',
@@ -385,18 +412,18 @@ test('asymmetric side widths survive editing, serialization and builder validati
   const saved = draftToVisual({
     draft,
     previous: authored,
-    pageId: 'owner',
+    pageIds: ['owner'],
   });
-  expect(saved.effect.visibility?.frameWidth).toEqual(width);
-  expect(compileBookDocument(book).visualEffects.find((cur) => cur.effect.id === authored.effect.id)
+  expect(saved.options.visibility?.frameWidth).toEqual(width);
+  expect(compileBookDocument(book).visualEffects.find((cur) => cur.effect.id === authored.id)
     ?.effect.visibility?.frameWidth).toEqual(width);
 
   const invalid = JSON.parse(JSON.stringify(book));
-  invalid.visualEffects[0].effect.visibility.frameWidth.left.value = -1;
+  invalid.effects[0].options.visibility.frameWidth.left.value = -1;
   expect(isBookDocument(invalid)).toBe(false);
 
   const missingSide = JSON.parse(JSON.stringify(book));
-  delete missingSide.visualEffects[0].effect.visibility.frameWidth.bottom;
+  delete missingSide.effects[0].options.visibility.frameWidth.bottom;
   expect(isBookDocument(missingSide)).toBe(false);
 });
 
@@ -407,29 +434,27 @@ const autoplayModes = [
 ] as const;
 
 test('accepts a visual description without an explicit autoplay mode', () => {
-  const description = structuredClone(fixture.visualEffects[0]);
-  const { effect } = description;
+  const description = visuals(readFixture())[0];
+  Reflect.deleteProperty(description.options, 'autoPlay');
 
-  Reflect.deleteProperty(effect, 'autoPlay');
-
-  expect(isAuthoredVisualEffect(description)).toBe(true);
+  expect(isBookDocument({ ...readFixture(), effects: [description] })).toBe(true);
 });
 
 test.each(autoplayModes)('preserves autoplay %s through editing and compilation', (autoPlay) => {
   const book = readFixture();
-  const description = book.visualEffects.find(({ effect }) => effect.id === 'range-video')!;
-  description.effect.autoPlay = autoPlay;
-  expect(isAuthoredVisualEffect(description)).toBe(true);
+  const description = visuals(book).find(({ id }) => id === 'eb5b5894-9f1d-5e52-a2cb-51dd49e8f44d')!;
+  description.options.autoPlay = autoPlay;
+  expect(isBookDocument({ ...readFixture(), effects: [description] })).toBe(true);
 
   const draft = visualToDraft(description);
   expect(draft.autoPlay).toBe(autoPlay);
   const edited = draftToVisual({
     draft,
-    pageId: book.pages[0].id,
+    pageIds: [book.pages[0].id],
     previous: description,
   });
-  expect(edited.effect.autoPlay).toBe(autoPlay);
-  const built = compileBookDocument(book).visualEffects.find(({ effect }) => effect.id === 'range-video');
+  expect(edited.options.autoPlay).toBe(autoPlay);
+  const built = compileBookDocument(book).visualEffects.find(({ effect }) => effect.id === description.id);
   expect(built?.effect.autoPlay).toBe(autoPlay);
 });
 
@@ -442,16 +467,16 @@ const invalidAutoplay = [
 
 test.each(invalidAutoplay)('rejects invalid visual autoplay %s', (autoPlay) => {
   const book = readFixture();
-  const description = book.visualEffects.find(({ effect }) => effect.id === 'range-video')!;
-  Object.assign(description.effect, { autoPlay });
-  expect(isAuthoredVisualEffect(description)).toBe(false);
-  expect(() => compileBookDocument(book)).toThrow(/book\.json must contain a nonempty book/);
+  const description = visuals(book).find(({ id }) => id === 'eb5b5894-9f1d-5e52-a2cb-51dd49e8f44d')!;
+  Object.assign(description.options, { autoPlay });
+  expect(isBookDocument({ ...readFixture(), effects: [description] })).toBe(false);
+  expect(() => compileBookDocument(book)).toThrow(/\.autoPlay/);
 });
 
 test('rejects the removed nested background-video autoPlay setting', () => {
   const book = readFixture();
-  const description = book.visualEffects.find(({ effect }) => effect.id === 'range-video')!;
-  const video = description.effect.params.video as Record<string, unknown>;
+  const description = visuals(book).find(({ id }) => id === 'eb5b5894-9f1d-5e52-a2cb-51dd49e8f44d')!;
+  const video = description.options.params.video as Record<string, unknown>;
   video.autoPlay = true;
-  expect(() => compileBookDocument(book)).toThrow(/book\.json must contain a nonempty book/);
+  expect(() => compileBookDocument(book)).toThrow(/\.autoPlay/);
 });

@@ -4,8 +4,8 @@ const React = globalThis.__ACTIVE_BOOK_HOST__.react;
 
 export const Badge = ({ book }) => {
   const [count, setCount] = React.useState(0);
-  const { audio: first } = book.hooks.useAudioController('audio-alpha');
-  const { audio: second } = book.hooks.useAudioController('audio-beta');
+  const { audio: first } = book.hooks.useAudioController('8ba7dbdc-aee4-52c5-bda4-b51417b35074');
+  const { audio: second } = book.hooks.useAudioController('89761dc2-d9e4-504c-b376-360f342963ad');
   const [ready, setReady] = React.useState({ alpha: false, beta: false });
 
   React.useEffect(() => {

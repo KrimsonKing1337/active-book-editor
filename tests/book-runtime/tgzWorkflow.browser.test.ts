@@ -17,7 +17,7 @@ import {
 for (const name of [
   'Library.tgz',
   'Library.TGZ',
-  'Library.TgZ',
+  'Library #.TgZ',
 ]) {
   test(`imports, reopens, uploads and runs the exact archive ${name}`, async (context) => {
     const editor = await openMediaAuthor(context);

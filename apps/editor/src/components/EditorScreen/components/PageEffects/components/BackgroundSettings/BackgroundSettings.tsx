@@ -1,8 +1,4 @@
-import {
-  type ChangeEvent,
-  useRef,
-  useState,
-} from 'react';
+import { type ChangeEvent, useRef } from 'react';
 
 import type { EffectAutoPlay } from '@active-book/types';
 
@@ -39,9 +35,7 @@ import styles from './BackgroundSettings.module.scss';
 
 export type BackgroundSettingsProps = {
   effect: BackgroundEffectDraft;
-  effects: BackgroundEffectDraft[];
   project: BookProject | null;
-
   onLoadingChange: (loading: boolean, message?: string) => void;
   onUpdate: (previousId: string, effect: BackgroundEffectDraft) => void;
   onDuplicate: () => void;
@@ -56,9 +50,7 @@ type ImportAssetOptions = {
 
 export const BackgroundSettings = ({
   effect,
-  effects,
   project,
-
   onLoadingChange,
   onUpdate,
   onDuplicate,
@@ -66,8 +58,6 @@ export const BackgroundSettings = ({
 }: BackgroundSettingsProps) => {
   const updateStylePreview = useBackgroundStylePreviewUpdater();
   const { flushStylePreviews, getCurrentEffects } = usePageEffects();
-
-  const [idDraft, setIdDraft] = useState(effect.id);
 
   const importsInProgressRef = useRef(0);
 
@@ -80,33 +70,21 @@ export const BackgroundSettings = ({
   };
 
   const updateOptions = (updates: Partial<BackgroundOptions>) => {
+    const currentEffects = getCurrentEffects();
+    const current = currentEffects.find(({ id }) => id === effect.id);
+
+    if (current?.type !== 'background') {
+      return;
+    }
+
     const options = {
-      ...effect.options,
+      ...current.options,
       ...updates,
     };
 
     const updatedEffect = {
-      ...effect,
+      ...current,
       options,
-    };
-
-    onUpdate(effect.id, updatedEffect);
-  };
-
-  const updateId = () => {
-    const normalized = idDraft.trim();
-
-    const alreadyExists = effects.some((effectCur) => {
-      return effectCur.id === normalized && effectCur.id !== effect.id;
-    });
-
-    if (!normalized || alreadyExists) {
-      return;
-    }
-
-    const updatedEffect = {
-      ...effect,
-      id: normalized,
     };
 
     onUpdate(effect.id, updatedEffect);
@@ -168,11 +146,11 @@ export const BackgroundSettings = ({
 
     const currentEffects = getCurrentEffects();
 
-    const currentEffect = currentEffects.find((effectCur): effectCur is BackgroundEffectDraft => {
+    const currentEffect = currentEffects.find((effectCur) => {
       return effectCur.type === 'background' && effectCur.id === effect.id;
     });
 
-    if (!currentEffect) {
+    if (currentEffect?.type !== 'background') {
       return;
     }
 
@@ -207,14 +185,10 @@ export const BackgroundSettings = ({
     onUpdate(effect.id, updatedEffect);
   };
 
-  const handleIdDraftChange = (e: ChangeEvent<HTMLInputElement>) => {
-    setIdDraft(e.target.value);
-  };
-
   const handleNameInputChange = (e: ChangeEvent<HTMLInputElement>) => {
     const updatedEffect = {
       ...effect,
-      slug: e.target.value,
+      name: e.target.value,
     };
 
     onUpdate(effect.id, updatedEffect);
@@ -259,6 +233,8 @@ export const BackgroundSettings = ({
     });
   };
 
+  const shadowValue = options.shadow ?? DEFAULT_SHADOW_OPTIONS;
+
   return (
     <BackgroundStyleProvider
       preview={updateStylePreviewForEffect}
@@ -271,22 +247,13 @@ export const BackgroundSettings = ({
             Название эффекта
           </span>
 
-          <TextInput maxLength={120} value={effect.slug} onChange={handleNameInputChange} />
+          <TextInput
+            maxLength={120}
+            value={effect.name}
+            onChange={handleNameInputChange}
+          />
         </label>
 
-        <div className={styles.Field}>
-          <span>
-            ID эффекта
-          </span>
-
-          <div className={styles.Row}>
-            <TextInput maxLength={80} value={idDraft} onChange={handleIdDraftChange} />
-
-            <Button variant="success" onClick={updateId}>
-              Применить
-            </Button>
-          </div>
-        </div>
 
         <VisualRegionSettings
           placement={effect.placement}
@@ -305,7 +272,10 @@ export const BackgroundSettings = ({
         )}
 
         {effect.kind === 'background' && (
-          <Background style={options.style ?? {}} styleFilters={options.styleFilters} />
+          <Background
+            style={options.style}
+            styleFilters={options.styleFilters}
+          />
         )}
 
         {effect.kind === 'image' && options.image && (
@@ -328,7 +298,7 @@ export const BackgroundSettings = ({
 
         {effect.kind === 'shadow' && (
           <Shadow
-            shadow={options.shadow ?? DEFAULT_SHADOW_OPTIONS}
+            shadow={shadowValue}
             onChange={handleShadowChange}
           />
         )}
@@ -347,7 +317,7 @@ export const BackgroundSettings = ({
 
               <StyleEditor
                 layer="background"
-                value={options.style ?? {}}
+                value={options.style}
                 styleFilters={options.styleFilters}
               />
             </details>

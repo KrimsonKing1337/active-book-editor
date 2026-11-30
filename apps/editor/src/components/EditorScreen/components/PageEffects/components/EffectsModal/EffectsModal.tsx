@@ -1,4 +1,8 @@
-import { useCallback, useState } from 'react';
+import {
+  type ChangeEvent,
+  useCallback,
+  useState,
+} from 'react';
 
 import { createPortal } from 'react-dom';
 
@@ -10,6 +14,7 @@ import type { EffectCategory, GroupingMode } from './catalog';
 import { getCategoryDefinition } from './catalog';
 
 import { getModalContent } from './content';
+import { EffectScope } from './EffectScope';
 import { usePanelGeometry } from './hooks';
 
 import { Header, PanelBody } from './components';
@@ -21,8 +26,10 @@ export const EffectsModal = ({
   effects,
   project,
   selectedEffect,
+  showAllEffects,
   isSavingStyles,
   styleSaveError,
+
   onClose,
   onBack,
   onAddAudio,
@@ -35,6 +42,8 @@ export const EffectsModal = ({
   onDuplicateEffect,
   onDeleteEffect,
   onBeforeCollapse,
+  onShowAllEffects,
+  onUpdateScope,
 }: EffectsModalProps) => {
   const [loadingMessage, setLoadingMessage] = useState<string | null>(null);
   const [category, setCategory] = useState<EffectCategory | null>(null);
@@ -83,10 +92,18 @@ export const EffectsModal = ({
   };
 
   const handleLoadingChange = useCallback((loading: boolean, message?: string) => {
-    const loadingMessage = message ?? 'Загружаем файл...';
+    let loadingMessage: string | null = null;
 
-    setLoadingMessage(loading ? loadingMessage : null);
+    if (loading) {
+      loadingMessage = message ?? 'Загружаем файл...';
+    }
+
+    setLoadingMessage(loadingMessage);
   }, []);
+
+  const handleCheckboxChange = (e: ChangeEvent<HTMLInputElement>) => {
+    onShowAllEffects(e.currentTarget.checked);
+  };
 
   const {
     isCollapsed,
@@ -97,24 +114,38 @@ export const EffectsModal = ({
   } = usePanelGeometry();
 
   const browserContent = (
-    <EffectsBrowser
-      effects={effects}
-      category={category}
-      group={group}
-      grouping={grouping}
-      search={search}
+    <>
+      <label>
+        <input
+          type="checkbox"
+          checked={showAllEffects}
+          onChange={handleCheckboxChange}
+        />
 
-      onAddAudio={onAddAudio}
-      onAddVibration={onAddVibration}
-      onAddFlashlight={onAddFlashlight}
-      onAddBackground={onAddBackground}
-      onAddFrame={onAddFrame}
-      onSelectEffect={onSelectEffect}
-      onCategoryChange={handleCategoryChange}
-      onGroupChange={handleGroupChange}
-      onGroupingChange={handleGroupingChange}
-      onSearchChange={setSearch}
-    />
+        <span>
+          Все эффекты книги
+        </span>
+      </label>
+
+      <EffectsBrowser
+        effects={effects}
+        category={category}
+        group={group}
+        grouping={grouping}
+        search={search}
+
+        onAddAudio={onAddAudio}
+        onAddVibration={onAddVibration}
+        onAddFlashlight={onAddFlashlight}
+        onAddBackground={onAddBackground}
+        onAddFrame={onAddFrame}
+        onSelectEffect={onSelectEffect}
+        onCategoryChange={handleCategoryChange}
+        onGroupChange={handleGroupChange}
+        onGroupingChange={handleGroupingChange}
+        onSearchChange={setSearch}
+      />
+    </>
   );
 
   const {
@@ -123,16 +154,70 @@ export const EffectsModal = ({
     notice,
     content,
   } = getModalContent({
-    effects,
     project,
     selectedEffect,
+    browserContent,
 
     onUpdateEffect,
     onDuplicateEffect,
     onDeleteEffect,
     onLoadingChange: handleLoadingChange,
-    browserContent,
   });
+
+  let panel = content;
+
+  if (selectedEffect) {
+    const {
+      id,
+      type,
+      options,
+    } = selectedEffect;
+
+    let missingAsset = false;
+
+    if (type === 'audio') {
+      missingAsset = options.src === '';
+    } else if (type === 'background') {
+      if (selectedEffect.kind === 'image') {
+        missingAsset = !options.image?.src;
+      } else if (selectedEffect.kind === 'video') {
+        missingAsset = !options.video?.src;
+      } else if (selectedEffect.kind === 'component') {
+        missingAsset = !options.component;
+      }
+    } else if (type === 'frame' && selectedEffect.kind === 'component') {
+      missingAsset = !options.component;
+    }
+
+    panel = (
+      <>
+        <EffectScope effect={selectedEffect} onChange={onUpdateScope} />
+
+        <details>
+          <summary>
+            Дополнительные настройки
+          </summary>
+
+          <label>
+            UUID эффекта
+            <input readOnly={true} value={id} />
+          </label>
+
+          <button type="button" onClick={() => void navigator.clipboard.writeText(id)}>
+            Скопировать UUID
+          </button>
+        </details>
+
+        {missingAsset && (
+          <p role="status">
+            Ассет не выбран
+          </p>
+        )}
+
+        {content}
+      </>
+    );
+  }
 
   let browserTitle = 'Эффекты страницы';
   let browserDescription = 'Эффекты текущей страницы';
@@ -143,7 +228,9 @@ export const EffectsModal = ({
     browserTitle = categoryDefinition.label;
     browserDescription = categoryDefinition.description;
 
-    const groupDefinition = categoryDefinition.groups.find((cur) => cur.value === group);
+    const groupDefinition = categoryDefinition.groups.find((categoryCur) => {
+      return categoryCur.value === group;
+    });
 
     if (groupDefinition) {
       browserTitle = groupDefinition.label;
@@ -151,8 +238,13 @@ export const EffectsModal = ({
     }
   }
 
-  const title = selectedEffect ? settingsTitle : browserTitle;
-  const description = selectedEffect ? settingsDescription : browserDescription;
+  let title = browserTitle;
+  let description = browserDescription;
+
+  if (selectedEffect) {
+    title = settingsTitle;
+    description = settingsDescription;
+  }
 
   const handleToggleCollapsed = () => {
     void onBeforeCollapse().then((saved) => {
@@ -172,15 +264,17 @@ export const EffectsModal = ({
     activeLoadingMessage = loadingMessage;
   }
 
+  const isLoading = Boolean(activeLoadingMessage);
+
   return createPortal(
     <Rnd
       className={styles.Dialog}
+      dragHandleClassName={styles.Header}
       role="dialog"
       aria-label="Эффекты страницы"
       aria-modal={false}
       data-active-book-effects-ui
       bounds="window"
-      dragHandleClassName={styles.Header}
       {...rndOptions}
 
       onDragStop={handleDragStop}
@@ -199,9 +293,9 @@ export const EffectsModal = ({
 
       {!isCollapsed && (
         <PanelBody
-          content={content}
+          content={panel}
           notice={notice}
-          isLoading={Boolean(activeLoadingMessage)}
+          isLoading={isLoading}
         />
       )}
 
@@ -215,7 +309,9 @@ export const EffectsModal = ({
         <div className={styles.LoadingOverlay} role="status" aria-live="polite">
           <span className={styles.LoadingSpinner} aria-hidden="true" />
 
-          {activeLoadingMessage}
+          <span>
+            {activeLoadingMessage}
+          </span>
         </div>
       )}
     </Rnd>,

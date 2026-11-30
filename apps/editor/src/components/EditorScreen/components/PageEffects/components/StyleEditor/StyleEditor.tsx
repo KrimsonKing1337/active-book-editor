@@ -22,7 +22,7 @@ import styles from './StyleEditor.module.scss';
 type ColorProperty = 'color' | 'backgroundColor';
 
 export type StyleEditorProps = {
-  value: CSSProperties;
+  value?: CSSProperties;
   layer: BackgroundPreviewLayer;
   styleFilters?: FilterOperation[];
   mediaId?: string;
@@ -41,7 +41,7 @@ const handleInputEnter = (e: KeyboardEvent<HTMLDivElement>) => {
 };
 
 export const StyleEditor = ({
-  value,
+  value = {},
   layer,
   styleFilters,
   mediaId,

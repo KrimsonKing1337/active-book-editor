@@ -1,5 +1,7 @@
 import type { ComponentType } from 'react';
 
+import { contentAssetUrl } from '@active-book/book-builder/content';
+
 import { type BrowserLibrary, loadBrowserLibrary } from '@active-book/book-builder/components/custom/browser';
 
 import customPackageList from '../../custom-components.json';
@@ -30,7 +32,7 @@ export const loadCustomComponents = async (): Promise<LoadCustomComponentsAttrs>
         throw new Error(`Invalid Active Book library path: ${specifier}`);
       }
 
-      const url = new URL(filePath, document.baseURI);
+      const url = new URL(contentAssetUrl(filePath), document.baseURI);
       const response = await fetch(url);
 
       if (!response.ok) {

@@ -1,15 +1,7 @@
-import type { Editor } from '@tiptap/core';
-
-import { visualToDraft } from '@active-book/book-builder/visualEffects';
-
-import type { PageEffects as GroupedPageEffects } from '@active-book/book-builder/effects';
-
 import type {
   BackgroundEffectDraft,
   EditorEffectDraft,
-  FlashlightEffectDraft,
   FrameEffectDraft,
-  VibrationEffectDraft,
 } from '../@types';
 
 import type {
@@ -18,11 +10,6 @@ import type {
   FrameStylePreviewKeyParams,
   FrameStylePreviews,
 } from './@types';
-
-type GroupPageEffectsParams = {
-  effects: EditorEffectDraft[];
-  previous: GroupedPageEffects;
-};
 
 type ApplyPendingStylePreviewsParams = {
   effects: EditorEffectDraft[];
@@ -56,49 +43,6 @@ export const getBackgroundPreviewKey = ({
     layer,
     mediaId,
   ]);
-};
-
-export const getPageEffects = (editor: Editor | null): EditorEffectDraft[] => {
-  const grouped: GroupedPageEffects = editor?.state.doc.attrs.pageEffects ?? {};
-
-  const groupedVibration = grouped.vibration ?? [];
-  const groupedFlashlight = grouped.flashlight ?? [];
-
-  const visual = editor?.state.doc.attrs.visualEffects ?? [];
-  const visualDraft = visual.map(visualToDraft);
-
-  return [
-    ...groupedVibration,
-    ...groupedFlashlight,
-    ...visualDraft,
-  ];
-};
-
-export const groupPageEffects = ({ effects, previous }: GroupPageEffectsParams): GroupedPageEffects => {
-  const vibration = effects.filter((effectCur): effectCur is VibrationEffectDraft => {
-    return effectCur.type === 'vibration';
-  });
-
-  const flashlight = effects.filter((effectCur): effectCur is FlashlightEffectDraft => {
-    return effectCur.type === 'flashlight';
-  });
-
-  const background = effects.filter((effectCur): effectCur is BackgroundEffectDraft => {
-    return effectCur.type === 'background';
-  });
-
-  const frame = effects.filter((effectCur): effectCur is FrameEffectDraft => {
-    return effectCur.type === 'frame';
-  });
-
-  return {
-    ...previous,
-
-    vibration,
-    flashlight,
-    background,
-    frame,
-  };
 };
 
 const applyFrameStylePreviews = (

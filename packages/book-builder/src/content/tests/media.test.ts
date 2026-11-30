@@ -42,7 +42,7 @@ test('preserves mixed blocks and media slides through compilation and collects u
   const book = compileBookDocument({
     type: 'book',
     pages: [{ id: 'media', document }],
-    visualEffects: [],
+    effects: [],
   });
   expect(book.pages[0].document.content).toEqual(document.content);
   expect(contentAssetPaths(book)).toEqual(['assets/a #?.png', 'assets/movie.webm']);

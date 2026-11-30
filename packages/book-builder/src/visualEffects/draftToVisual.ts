@@ -5,13 +5,13 @@ import { createBuiltinRegistration } from '@active-book/core/controllers/visualE
 import { resolveBackgroundOptions, resolveFrameOptions } from '../effects';
 
 import type { AuthoredVisualEffect } from './@types';
-import type { VisualDraft } from './visualToDraft';
+import { type VisualDraft, visualToDraft } from './visualToDraft';
 
 import { customVisualDefinitionId } from './definitions';
 
 type DraftToVisualOptions = {
   draft: VisualDraft;
-  pageId: string;
+  pageIds: string[];
   previous?: AuthoredVisualEffect;
 };
 
@@ -27,14 +27,14 @@ const Z_INDEX_STYLE_PROPERTIES = [
 
 export const draftToVisual = ({
   draft,
-  pageId,
+  pageIds,
   previous,
 }: DraftToVisualOptions): AuthoredVisualEffect => {
   const {
     id,
     kind,
     type,
-    slug,
+    name,
     options,
   } = draft;
 
@@ -75,7 +75,7 @@ export const draftToVisual = ({
   }
 
   // Подготавливаем сериализуемые параметры
-  const params: Record<string, JsonValue> = JSON.parse(JSON.stringify({
+  let params: Record<string, JsonValue> = JSON.parse(JSON.stringify({
     ...options,
     kind,
   }));
@@ -84,22 +84,50 @@ export const draftToVisual = ({
 
   // Удаляем дублирующий zIndex: порядок хранится в depth.order
   for (const propertyCur of Z_INDEX_STYLE_PROPERTIES) {
-    const item = params[propertyCur] as Record<string, JsonValue> | undefined;
+    type ItemStyle = Record<string, JsonValue> | undefined;
 
-    const style = propertyCur === 'style' ? item : item?.style as Record<string, JsonValue> | undefined;
+    const item = params[propertyCur] as ItemStyle;
+    let style = item;
+
+    if (propertyCur !== 'style') {
+      style = item?.style as ItemStyle;
+    }
 
     if (style) {
       delete style.zIndex;
     }
   }
 
-  // Placement and depth are authored metadata, shared by all visual implementations.
-  const placement = draft.placement ?? previous?.effect.placement ?? defaultEffect.placement;
-  const depth = draft.depth ?? previous?.effect.depth ?? defaultEffect.depth;
-  const visibility = draft.visibility ?? previous?.effect.visibility ?? defaultEffect.visibility;
+  if (previous?.options.definitionId === definitionId) {
+    const previousDraft = visualToDraft(previous);
+    const hasSameKind = previousDraft.kind === kind;
+    const hasSameOptions = JSON.stringify(previousDraft.options) === JSON.stringify(options);
 
-  const effect: AuthoredVisualEffect['effect'] = {
-    ...defaultEffect,
+    if (hasSameKind && hasSameOptions) {
+      // Changes to name, scope or layout must not rewrite the renderer's native parameters.
+      params = structuredClone(previous.options.params);
+    } else if (definitionId.startsWith('custom.')) {
+      // The panel's kind and component reference are editor fields, not native parameters.
+      const nativeParams = previous.options.params;
+
+      delete params.kind;
+
+      if (Object.hasOwn(nativeParams, 'kind')) {
+        params.kind = nativeParams.kind;
+      }
+
+      if (Object.hasOwn(nativeParams, 'component')) {
+        params.component = nativeParams.component;
+      }
+    }
+  }
+
+  // Placement and depth are authored metadata, shared by all visual implementations.
+  const placement = draft.placement ?? previous?.options.placement ?? defaultEffect.placement;
+  const depth = draft.depth ?? previous?.options.depth ?? defaultEffect.depth;
+  const visibility = draft.visibility ?? previous?.options.visibility ?? defaultEffect.visibility;
+
+  const effect: AuthoredVisualEffect['options'] = {
     definitionId,
     params,
     placement,
@@ -107,20 +135,17 @@ export const draftToVisual = ({
     depth,
   };
 
-  const autoPlay = draft.autoPlay ?? previous?.effect.autoPlay;
+  const autoPlay = draft.autoPlay ?? previous?.options.autoPlay;
 
   if (autoPlay !== undefined) {
     effect.autoPlay = autoPlay;
   }
 
-  const lifetime: AuthoredVisualEffect['lifetime'] = previous ? previous.lifetime : {
-    type: 'page',
-    pageId,
-  };
-
   return {
-    effect,
-    slug,
-    lifetime,
+    id,
+    name,
+    pageIds,
+    kind: 'visual',
+    options: effect,
   };
 };

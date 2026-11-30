@@ -7,10 +7,8 @@ import type { Config } from '@active-book/core/@types';
 import { AppWrapper } from '@active-book/core/components';
 
 import {
-  type VisualDraft,
   compileVisualEffects,
   draftToVisual,
-  pageVisualEffects,
   getVisualCategory,
 } from '@active-book/book-builder/visualEffects';
 
@@ -23,7 +21,7 @@ import { resolveBackgroundPreview } from './resolveBackgroundPreview';
 
 import { useVisualAssets } from './useVisualAssets';
 
-type VisualBookPreviewProps = PropsWithChildren<{
+type VisualBookPreviewProps = PropsWithChildren & {
   book: BookDocument;
   pageId: string;
   session: number;
@@ -32,7 +30,7 @@ type VisualBookPreviewProps = PropsWithChildren<{
   showBackgrounds: boolean;
   showFrameEffects: boolean;
   editorTools: ReactNode;
-}>;
+};
 
 export const VisualBookPreview = ({
   book,
@@ -49,75 +47,67 @@ export const VisualBookPreview = ({
     effects,
     frameItemPreviews,
     frameStylePreviews,
-    selectedVisualEffectId,
+    activeEffectId,
   } = usePageEffects();
+
   const backgroundStyles = useBackgroundStylePreviews();
 
-  const page = book.pages.find((cur) => cur.id === pageId);
-  const previous = page ? pageVisualEffects(page.document) : [];
-
-  const visualEffects = effects.filter((effectCur) => {
-    return effectCur.type === 'background' || effectCur.type === 'frame';
+  const visualDrafts = effects.map((effectCur) => {
+    return [effectCur.id, effectCur] as const;
   });
 
-  const visuals = visualEffects.map((effectCur) => {
-    let options;
+  const visualDraftsMap = new Map(visualDrafts);
 
-    if (effectCur.type === 'frame') {
-      options = resolveFramePreview({
-        effect: effectCur,
+  const previewEffects = book.effects.map((effectCur) => {
+    if (effectCur.kind !== 'visual') {
+      return effectCur;
+    }
+
+    const draft = visualDraftsMap.get(effectCur.id);
+
+    if (draft?.type === 'frame') {
+      const options = resolveFramePreview({
+        effect: draft,
         previews: frameItemPreviews,
         stylePreviews: frameStylePreviews,
       });
-    } else {
-      options = resolveBackgroundPreview({
-        effect: effectCur,
-        stylePreviews: backgroundStyles,
+
+      return draftToVisual({
+        draft: {
+          ...draft,
+          options,
+        },
+        pageIds: effectCur.pageIds,
+        previous: effectCur,
       });
     }
 
-    const draft = {
-      ...effectCur,
-      options,
-    };
+    if (draft?.type === 'background') {
+      const options = resolveBackgroundPreview({
+        effect: draft,
+        stylePreviews: backgroundStyles,
+      });
 
-    const previousRegistration = previous.find((registrationCur) => {
-      return registrationCur.effect.id === draft.id;
-    });
-
-    return draftToVisual({
-      draft: draft as VisualDraft,
-      pageId,
-      previous: previousRegistration,
-    });
-  });
-
-  const previewPages = book.pages.map((pageCur) => {
-    if (pageCur.id !== pageId) {
-      return pageCur;
+      return draftToVisual({
+        draft: {
+          ...draft,
+          options,
+        },
+        pageIds: effectCur.pageIds,
+        previous: effectCur,
+      });
     }
 
-    const attrs = {
-      ...pageCur.document.attrs,
-      visualEffects: visuals,
-    };
-
-    const document = {
-      ...pageCur.document,
-      attrs,
-    };
-
-    return {
-      ...pageCur,
-      document,
-    };
+    return effectCur;
   });
+
   const previewBook = {
     ...book,
-    pages: previewPages,
+    effects: previewEffects,
   };
 
-  const registrations = useVisualAssets(compileVisualEffects(previewBook));
+  const compiledVisualEffects = compileVisualEffects(previewBook);
+  const registrations = useVisualAssets(compiledVisualEffects);
 
   const hiddenRegistrations = registrations.filter((registrationCur) => {
     const category = getVisualCategory(registrationCur.effect.definitionId);
@@ -152,7 +142,7 @@ export const VisualBookPreview = ({
       registrations={registrations}
       definitions={definitions}
       hiddenVisualEffects={hidden}
-      selectedVisualEffectId={selectedVisualEffectId}
+      selectedVisualEffectId={activeEffectId}
       editorTools={editorTools}
     />
   );
