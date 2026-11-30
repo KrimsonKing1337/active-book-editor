@@ -5,66 +5,6 @@
       "id": "first-page",
       "document": {
         "type": "doc",
-        "attrs": {
-          "pageEffects": {
-            "vibration": [],
-            "flashlight": []
-          },
-          "visualEffects": [
-            {
-              "effect": {
-                "id": "fixture-image",
-                "definitionId": "builtin.background",
-                "params": {
-                  "image": {
-                    "id": "fixture-herb",
-                    "src": "assets/herb.svg",
-                    "style": {
-                      "objectFit": "contain",
-                      "opacity": "0.4"
-                    }
-                  },
-                  "kind": "image"
-                },
-                "placement": {
-                  "anchor": "top-left",
-                  "origin": "top-left",
-                  "offset": {
-                    "x": {
-                      "value": 0,
-                      "unit": "px"
-                    },
-                    "y": {
-                      "value": 0,
-                      "unit": "px"
-                    }
-                  },
-                  "size": {
-                    "width": {
-                      "value": 100,
-                      "unit": "%"
-                    },
-                    "height": {
-                      "value": 100,
-                      "unit": "%"
-                    }
-                  },
-                  "region": "storyViewport"
-                },
-                "visibility": {},
-                "depth": {
-                  "plane": "background",
-                  "order": 0
-                }
-              },
-              "slug": "Лист из локальной книги",
-              "lifetime": {
-                "type": "page",
-                "pageId": "first-page"
-              }
-            }
-          ]
-        },
         "content": [
           {
             "type": "paragraph",
@@ -79,6 +19,58 @@
       }
     }
   ],
-  "visualEffects": [],
-  "audioEffects": []
+  "effects": [
+    {
+      "id": "f84fb71d-e614-52dc-b448-dd46260d07d8",
+      "name": "Лист из локальной книги",
+      "pageIds": [
+        "first-page"
+      ],
+      "kind": "visual",
+      "options": {
+        "definitionId": "builtin.background",
+        "params": {
+          "image": {
+            "id": "fixture-herb",
+            "src": "assets/herb.svg",
+            "style": {
+              "objectFit": "contain",
+              "opacity": "0.4"
+            }
+          },
+          "kind": "image"
+        },
+        "placement": {
+          "anchor": "top-left",
+          "origin": "top-left",
+          "offset": {
+            "x": {
+              "value": 0,
+              "unit": "px"
+            },
+            "y": {
+              "value": 0,
+              "unit": "px"
+            }
+          },
+          "size": {
+            "width": {
+              "value": 100,
+              "unit": "%"
+            },
+            "height": {
+              "value": 100,
+              "unit": "%"
+            }
+          },
+          "region": "storyViewport"
+        },
+        "visibility": {},
+        "depth": {
+          "plane": "background",
+          "order": 0
+        }
+      }
+    }
+  ]
 }

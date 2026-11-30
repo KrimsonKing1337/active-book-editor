@@ -97,9 +97,9 @@ export const addFilter = async () => {
     name: 'Применить фильтры',
     exact: true,
   }).click();
-  const backgroundEffect = document.querySelector<HTMLElement>(
-    '[data-visual-plane="background"] [data-effect-id]:not([data-effect-id="fixture-image"])',
-  );
+  const selected = document.querySelector<HTMLElement>('[data-visual-selection]');
+  const effectId = selected?.dataset.visualSelection;
+  const backgroundEffect = document.querySelector<HTMLElement>(`[data-effect-id="${effectId}"]`);
 
   await expect.element(backgroundEffect).toHaveStyle({ filter: 'brightness(0.8)' });
   await fillMaskedInput(brightnessInput, '120');

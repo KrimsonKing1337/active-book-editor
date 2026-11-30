@@ -10,14 +10,13 @@ import {
   getBackgroundPreviewKey,
   getFramePreviewKey,
   getFrameStylePreviewKey,
-  groupPageEffects,
 } from './utils';
 
 const background = {
   id: 'background-1',
   type: 'background',
   kind: 'image',
-  slug: 'Background',
+  name: 'Background',
   options: {
     style: {
       zIndex: 1,
@@ -41,7 +40,7 @@ const frame = {
   id: 'frame-1',
   type: 'frame',
   kind: 'shadow',
-  slug: 'Frame',
+  name: 'Frame',
   options: {
     shadow: {
       id: 'shadow-1',
@@ -146,22 +145,4 @@ test('keeps effect references unchanged when there are no relevant previews', ()
 
   assert.equal(updatedEffects[0], background);
   assert.equal(updatedEffects[1], frame);
-});
-
-test('groups independent background and frame effects', () => {
-  const previous = {
-
-    vibration: [],
-    flashlight: [],
-    background: [],
-    frame: [],
-  };
-
-  const grouped = groupPageEffects({
-    effects: [background, frame],
-    previous,
-  });
-
-  assert.equal(grouped.background?.[0], background);
-  assert.equal(grouped.frame?.[0], frame);
 });

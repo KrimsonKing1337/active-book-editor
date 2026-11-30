@@ -8,8 +8,6 @@ import {
 } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 
-import { pageVisualEffects } from '@root/packages/book-builder/src/visualEffects';
-
 import { createProject } from '@root/tests/editor-effects/project';
 import {
   addEffect,
@@ -137,7 +135,7 @@ const checkComposition = async (backgroundColor = 'rgb(32, 64, 96)') => {
   expect(getComputedStyle(shadow).boxShadow).toContain('70px');
 
   const getFixtureImage = () => {
-    return document.querySelector<HTMLImageElement>('[data-effect-id="fixture-image"] img');
+    return document.querySelector<HTMLImageElement>('[data-effect-id="f84fb71d-e614-52dc-b448-dd46260d07d8"] img');
   };
 
   await expect.poll(() => getFixtureImage()?.naturalWidth).toBeGreaterThan(0);
@@ -172,7 +170,7 @@ test('edits independent effects and restores their data and rendered composition
   await expect.element(document.querySelector<HTMLElement>('#story-shell')).toMatchScreenshot('effects-composition');
 }, 60_000);
 
-test('deletes only the selected effect and supports undo and redo through the editor', async () => {
+test('deletes the selected effect and keeps TipTap history for page content', async () => {
   const composed = await addComposition();
   const deletedFrameSelector = `[data-effect-id="${composed.frame?.[0].id}"]`;
 
@@ -188,15 +186,16 @@ test('deletes only the selected effect and supports undo and redo through the ed
   expect(deleted.background).toEqual(composed.background);
   expect(document.querySelector<HTMLElement>(deletedFrameSelector)).toBeNull();
 
+  const editorText = page.getByRole('textbox', { name: 'Текст страницы' });
+  await editorText.click();
+  await userEvent.keyboard('{Control>}End{/Control}Дополнение');
+  await expect.element(editorText).toHaveTextContent('Дополнение');
   await historyShortcut('undo');
-  const undone = await project.save();
-
-  expect(undone).toEqual(composed);
-  await checkComposition();
+  await expect.element(editorText).not.toHaveTextContent('Дополнение');
+  expect(await project.save()).toEqual(deleted);
   await historyShortcut('redo');
-  const redone = await project.save();
-
-  expect(redone).toEqual(deleted);
+  await expect.element(editorText).toHaveTextContent('Дополнение');
+  expect(await project.save()).toEqual(deleted);
   expect(document.querySelector<HTMLElement>(deletedFrameSelector)).toBeNull();
 }, 60_000);
 
@@ -241,9 +240,11 @@ test('visual region controls persist canonical geometry and selection clears on 
   const saved = await project.save();
   expect(saved.frame?.[0].placement?.region).toBe('narrativeFrame');
   const savedDocument = await project.readDocument();
-  const authored = pageVisualEffects(savedDocument.pages[0].document).find((cur) => cur.effect.id === id);
-  expect(authored?.effect.placement.region).toBe('narrativeFrame');
-  expect(authored?.effect.params).not.toHaveProperty('displayRegion');
+  const authored = savedDocument.effects
+    .filter((effect) => effect.kind === 'visual')
+    .find((effect) => effect.id === id);
+  expect(authored?.options.placement.region).toBe('narrativeFrame');
+  expect(authored?.options.params).not.toHaveProperty('displayRegion');
   await selectEffect('Область нарратива');
   await expect.poll(outline).not.toBeNull();
   await page.getByRole('button', {
@@ -367,7 +368,7 @@ test('Toolbar region masks survive duplication, save and reopen and can be remov
     exact: true,
   }).click();
   const saved = await project.save();
-  const effects = saved.background?.filter((effect) => effect.slug.startsWith('Панель и рамка'));
+  const effects = saved.background?.filter((effect) => effect.name.startsWith('Панель и рамка'));
   expect(effects).toHaveLength(2);
   expect(effects?.[0].id).not.toBe(effects?.[1].id);
   for (const effect of effects ?? []) {
@@ -454,9 +455,9 @@ test('the frame form persists author autoplay independently from canvas playback
   await mode.selectOptions('onPageEnter');
   await project.save();
   const saved = await project.readDocument();
-  const frame = pageVisualEffects(saved.pages[0].document).find(({ effect }) => {
-    return effect.definitionId === 'builtin.frame';
-  });
-  expect(frame?.effect.autoPlay).toBe('onPageEnter');
-  expect(frame?.effect.params.shadow).not.toHaveProperty('animation.playState');
+  const frame = saved.effects
+    .filter((effect) => effect.kind === 'visual')
+    .find((effect) => effect.options.params.kind === 'shadow');
+  expect(frame?.options.autoPlay).toBe('onPageEnter');
+  expect(frame?.options.params.shadow).not.toHaveProperty('animation.playState');
 });

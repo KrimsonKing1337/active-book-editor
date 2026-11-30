@@ -10,6 +10,7 @@ import type { EffectCategory, GroupingMode } from './catalog';
 import { getCategoryDefinition } from './catalog';
 
 import { getModalContent } from './content';
+import { EffectScope } from './EffectScope';
 import { usePanelGeometry } from './hooks';
 
 import { Header, PanelBody } from './components';
@@ -21,6 +22,9 @@ export const EffectsModal = ({
   effects,
   project,
   selectedEffect,
+  showAllEffects,
+  onShowAllEffects,
+  onUpdateScope,
   isSavingStyles,
   styleSaveError,
   onClose,
@@ -97,24 +101,35 @@ export const EffectsModal = ({
   } = usePanelGeometry();
 
   const browserContent = (
-    <EffectsBrowser
-      effects={effects}
-      category={category}
-      group={group}
-      grouping={grouping}
-      search={search}
+    <>
+      <label>
+        <input
+          type="checkbox"
+          checked={showAllEffects}
+          onChange={(event) => onShowAllEffects(event.currentTarget.checked)}
+        />
+        Все эффекты книги
+      </label>
 
-      onAddAudio={onAddAudio}
-      onAddVibration={onAddVibration}
-      onAddFlashlight={onAddFlashlight}
-      onAddBackground={onAddBackground}
-      onAddFrame={onAddFrame}
-      onSelectEffect={onSelectEffect}
-      onCategoryChange={handleCategoryChange}
-      onGroupChange={handleGroupChange}
-      onGroupingChange={handleGroupingChange}
-      onSearchChange={setSearch}
-    />
+      <EffectsBrowser
+        effects={effects}
+        category={category}
+        group={group}
+        grouping={grouping}
+        search={search}
+
+        onAddAudio={onAddAudio}
+        onAddVibration={onAddVibration}
+        onAddFlashlight={onAddFlashlight}
+        onAddBackground={onAddBackground}
+        onAddFrame={onAddFrame}
+        onSelectEffect={onSelectEffect}
+        onCategoryChange={handleCategoryChange}
+        onGroupChange={handleGroupChange}
+        onGroupingChange={handleGroupingChange}
+        onSearchChange={setSearch}
+      />
+    </>
   );
 
   const {
@@ -123,7 +138,6 @@ export const EffectsModal = ({
     notice,
     content,
   } = getModalContent({
-    effects,
     project,
     selectedEffect,
 
@@ -133,6 +147,60 @@ export const EffectsModal = ({
     onLoadingChange: handleLoadingChange,
     browserContent,
   });
+
+  let panel = content;
+
+  if (selectedEffect) {
+    const {
+      id,
+      type,
+      options,
+    } = selectedEffect;
+    let missingAsset = false;
+
+    if (type === 'audio') {
+      missingAsset = options.src === '';
+    } else if (type === 'background') {
+      if (selectedEffect.kind === 'image') {
+        missingAsset = !options.image?.src;
+      } else if (selectedEffect.kind === 'video') {
+        missingAsset = !options.video?.src;
+      } else if (selectedEffect.kind === 'component') {
+        missingAsset = !options.component;
+      }
+    } else if (type === 'frame' && selectedEffect.kind === 'component') {
+      missingAsset = !options.component;
+    }
+
+    panel = (
+      <>
+        <EffectScope effect={selectedEffect} onChange={onUpdateScope} />
+
+        <details>
+          <summary>
+            Дополнительные настройки
+          </summary>
+
+          <label>
+            UUID эффекта
+            <input readOnly={true} value={id} />
+          </label>
+
+          <button type="button" onClick={() => void navigator.clipboard.writeText(id)}>
+            Скопировать UUID
+          </button>
+        </details>
+
+        {missingAsset && (
+          <p role="status">
+            Ассет не выбран
+          </p>
+        )}
+
+        {content}
+      </>
+    );
+  }
 
   let browserTitle = 'Эффекты страницы';
   let browserDescription = 'Эффекты текущей страницы';
@@ -199,7 +267,7 @@ export const EffectsModal = ({
 
       {!isCollapsed && (
         <PanelBody
-          content={content}
+          content={panel}
           notice={notice}
           isLoading={Boolean(activeLoadingMessage)}
         />
@@ -214,7 +282,6 @@ export const EffectsModal = ({
       {activeLoadingMessage && (
         <div className={styles.LoadingOverlay} role="status" aria-live="polite">
           <span className={styles.LoadingSpinner} aria-hidden="true" />
-
           {activeLoadingMessage}
         </div>
       )}

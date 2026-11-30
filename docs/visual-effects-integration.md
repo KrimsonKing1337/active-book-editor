@@ -1,26 +1,11 @@
-# Stage 6: canonical visual descriptions and book ownership
+# Visual effects in authored and built books
 
-Decision recorded before changing the book format.
-
-An authored visual description contains `{ effect, lifetime, slug }`. `effect`
-contains the common id, definitionId, serializable params, placement, visibility
-and depth fields. Page lifetime references a permanent `pageId`; range lifetime
-contains inclusive positional `{ from, to }` intervals. One shared compiler maps
-page IDs to their current positions and resolves the existing artistic style /
-filter options into VisualEffectRegistration. The editor preview and builder use
-this compiler; the reader consumes its output directly.
-
-Page descriptions live only in `page.document.attrs.visualEffects`, so the existing
-TipTap transaction history remains authoritative for page editing and undo/redo.
-Book-owned range descriptions live only in `book.visualEffects`. No description
-appears in both collections. Specialized audio/vibration/flashlight data stays in
-pageEffects. Background/frame groups are no longer saved there. Old book formats
-are rejected; fixtures/examples are authored in the new format directly.
-
-Panels use reversible view adapters for their existing controls. A panel write
-creates a TipTap transaction containing canonical descriptions. Temporary CSS
-previews override a derived preview only, and are flushed through the same write
-path before save/navigation. They are not another persisted or playback store.
+A visual entry in `book.effects` has `kind: "visual"`, a stable UUID, a name,
+`pageIds` and `options`. Options contain the existing visual definition,
+parameters, placement, visibility, depth and optional autoplay mode. Background
+and frame forms derive their values from the entry. The Builder and Editor
+use the same projection of page IDs onto inclusive positional intervals.
+Preview styles are transient and are flushed into the book revision before saving.
 
 AppWrapper owns a session for its bookKey. Page changes and structural edits keep
 that key; opening/New changes it. The owned session reconciles compiled descriptions
@@ -36,33 +21,10 @@ Background/Frame shell and native VisualRendererProps, including optional playba
 Serialized custom params and an optional componentKey reach the native renderer;
 React handles type/key identity. No ReactNode instance map is retained in a session.
 
-Only positive integer ordered range boundaries are structurally validated. Endpoints
-beyond a shortened book remain unchanged, including across save/reopen/build.
-Activation additionally requires a valid current book page. Page lifetimes still
-require an existing page. No range UI, migrations, new package loader or artistic
-features are introduced.
-
-## Stored and compiled shape
-
-```ts
-type AuthoredVisualEffect = {
-  effect: VisualEffectInstance; // id, definitionId, params, placement, visibility, depth
-  lifetime: { type: 'page'; pageId: string } | { type: 'range'; range: PageRange[] };
-  slug: string; // panel label, stripped from compiled registrations
-};
-```
-
-The shared compiler resolves existing styleFilters into CSS while preserving the
-source options. depth.order is the single saved z-index; frame layer/mask panel
-controls project depth/visibility rather than persisting duplicate fields. Panel
-updates preserve independent coordinates, visibility, masks and manual planes.
-
-The built book has a flattened `visualEffects: VisualEffectRegistration[]` and
-page documents containing only specialized pageEffects and text. It includes no
-authored visual collections in the pages. Runtime loads definitions once, passes
-registrations to AppWrapper once, and renders routes without per-page visual
-adapters. Page 0 activates no authored visual effects. Unavailable definitions
-are diagnosed; missing libraries do not silently delete saved descriptions.
+The Builder resolves style filters to CSS and emits only the runtime registration
+and its scope. `depth.order` is the saved order. Unassigned visual effects stay
+in the authored book. Assigned custom definitions and their TGZ entry and style
+files are checked before publication. Renderer execution is handled by Reader.
 
 Native TGZ manifest example:
 

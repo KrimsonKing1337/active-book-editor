@@ -5,137 +5,6 @@
       "id": "stable-alpha",
       "document": {
         "type": "doc",
-        "attrs": {
-          "pageEffects": {
-            "vibration": [
-              {
-                "id": "vibration-alpha",
-                "type": "vibration",
-                "slug": "Импульс на альфе",
-                "options": {
-                  "duration": 2000,
-                  "autoPlay": "never"
-                }
-              }
-            ],
-            "flashlight": [
-              {
-                "id": "flashlight-alpha",
-                "type": "flashlight",
-                "slug": "Вспышка на альфе",
-                "options": {
-                  "duration": 2000,
-                  "withFrameShadow": true,
-                  "autoPlay": "never"
-                }
-              }
-            ]
-          },
-          "visualEffects": [
-            {
-              "effect": {
-                "id": "bg-alpha",
-                "definitionId": "builtin.background",
-                "params": {
-                  "style": {
-                    "backgroundColor": "#203040"
-                  },
-                  "kind": "background"
-                },
-                "placement": {
-                  "anchor": "top-left",
-                  "origin": "top-left",
-                  "offset": {
-                    "x": {
-                      "value": 0,
-                      "unit": "px"
-                    },
-                    "y": {
-                      "value": 0,
-                      "unit": "px"
-                    }
-                  },
-                  "size": {
-                    "width": {
-                      "value": 100,
-                      "unit": "%"
-                    },
-                    "height": {
-                      "value": 100,
-                      "unit": "%"
-                    }
-                  },
-                  "region": "storyViewport"
-                },
-                "visibility": {},
-                "depth": {
-                  "plane": "background",
-                  "order": 0
-                }
-              },
-              "slug": "Фон",
-              "lifetime": {
-                "type": "page",
-                "pageId": "stable-alpha"
-              }
-            },
-            {
-              "effect": {
-                "id": "frame-alpha",
-                "definitionId": "builtin.frame",
-                "params": {
-                  "shadow": {
-                    "id": "shadow-alpha",
-                    "sides": [
-                      "left",
-                      "right"
-                    ],
-                    "thickness": 20,
-                    "style": {
-                      "color": "#ff0000"
-                    }
-                  },
-                  "kind": "shadow"
-                },
-                "placement": {
-                  "anchor": "top-left",
-                  "origin": "top-left",
-                  "offset": {
-                    "x": {
-                      "value": 0,
-                      "unit": "px"
-                    },
-                    "y": {
-                      "value": 0,
-                      "unit": "px"
-                    }
-                  },
-                  "size": {
-                    "width": {
-                      "value": 100,
-                      "unit": "%"
-                    },
-                    "height": {
-                      "value": 100,
-                      "unit": "%"
-                    }
-                  },
-                  "region": "narrativeFrame"
-                },
-                "visibility": {},
-                "depth": {
-                  "plane": "aboveNarrative",
-                  "order": 0
-                }
-              },
-              "slug": "Тень",
-              "lifetime": {
-                "type": "page",
-                "pageId": "stable-alpha"
-              }
-            }
-          ]
-        },
         "content": [
           {
             "type": "paragraph",
@@ -228,116 +97,6 @@
       "id": "stable-beta",
       "document": {
         "type": "doc",
-        "attrs": {
-          "pageEffects": {
-            "vibration": [],
-            "flashlight": []
-          },
-          "visualEffects": [
-            {
-              "effect": {
-                "id": "bg-beta",
-                "definitionId": "builtin.background",
-                "params": {
-                  "style": {
-                    "backgroundColor": "#304020"
-                  },
-                  "kind": "background"
-                },
-                "placement": {
-                  "anchor": "top-left",
-                  "origin": "top-left",
-                  "offset": {
-                    "x": {
-                      "value": 0,
-                      "unit": "px"
-                    },
-                    "y": {
-                      "value": 0,
-                      "unit": "px"
-                    }
-                  },
-                  "size": {
-                    "width": {
-                      "value": 100,
-                      "unit": "%"
-                    },
-                    "height": {
-                      "value": 100,
-                      "unit": "%"
-                    }
-                  },
-                  "region": "storyViewport"
-                },
-                "visibility": {},
-                "depth": {
-                  "plane": "background",
-                  "order": 0
-                }
-              },
-              "slug": "Фон",
-              "lifetime": {
-                "type": "page",
-                "pageId": "stable-beta"
-              }
-            },
-            {
-              "effect": {
-                "id": "frame-beta",
-                "definitionId": "builtin.frame",
-                "params": {
-                  "shadow": {
-                    "id": "shadow-beta",
-                    "sides": [
-                      "left",
-                      "right"
-                    ],
-                    "thickness": 20,
-                    "style": {
-                      "color": "#0000ff"
-                    }
-                  },
-                  "kind": "shadow"
-                },
-                "placement": {
-                  "anchor": "top-left",
-                  "origin": "top-left",
-                  "offset": {
-                    "x": {
-                      "value": 0,
-                      "unit": "px"
-                    },
-                    "y": {
-                      "value": 0,
-                      "unit": "px"
-                    }
-                  },
-                  "size": {
-                    "width": {
-                      "value": 100,
-                      "unit": "%"
-                    },
-                    "height": {
-                      "value": 100,
-                      "unit": "%"
-                    }
-                  },
-                  "region": "narrativeFrame"
-                },
-                "visibility": {},
-                "depth": {
-                  "plane": "aboveNarrative",
-                  "order": 0
-                }
-              },
-              "slug": "Тень",
-              "lifetime": {
-                "type": "page",
-                "pageId": "stable-beta"
-              }
-            }
-          ]
-        },
         "content": [
           {
             "type": "paragraph",
@@ -362,160 +121,6 @@
       "id": "stable-gamma",
       "document": {
         "type": "doc",
-        "attrs": {
-          "pageEffects": {
-            "vibration": [],
-            "flashlight": []
-          },
-          "visualEffects": [
-            {
-              "effect": {
-                "id": "bg-gamma",
-                "definitionId": "builtin.background",
-                "params": {
-                  "style": {
-                    "backgroundColor": "#402030"
-                  },
-                  "kind": "background"
-                },
-                "placement": {
-                  "anchor": "top-left",
-                  "origin": "top-left",
-                  "offset": {
-                    "x": {
-                      "value": 0,
-                      "unit": "px"
-                    },
-                    "y": {
-                      "value": 0,
-                      "unit": "px"
-                    }
-                  },
-                  "size": {
-                    "width": {
-                      "value": 100,
-                      "unit": "%"
-                    },
-                    "height": {
-                      "value": 100,
-                      "unit": "%"
-                    }
-                  },
-                  "region": "storyViewport"
-                },
-                "visibility": {},
-                "depth": {
-                  "plane": "background",
-                  "order": 0
-                }
-              },
-              "slug": "Фон",
-              "lifetime": {
-                "type": "page",
-                "pageId": "stable-gamma"
-              }
-            },
-            {
-              "effect": {
-                "id": "bg-custom-gamma",
-                "definitionId": "custom.background/fixture-parts/Overlay",
-                "params": {
-                  "kind": "component"
-                },
-                "placement": {
-                  "anchor": "top-left",
-                  "origin": "top-left",
-                  "offset": {
-                    "x": {
-                      "value": 0,
-                      "unit": "px"
-                    },
-                    "y": {
-                      "value": 0,
-                      "unit": "px"
-                    }
-                  },
-                  "size": {
-                    "width": {
-                      "value": 100,
-                      "unit": "%"
-                    },
-                    "height": {
-                      "value": 100,
-                      "unit": "%"
-                    }
-                  },
-                  "region": "storyViewport"
-                },
-                "visibility": {},
-                "depth": {
-                  "plane": "background",
-                  "order": 0
-                }
-              },
-              "slug": "Кастомный эффект",
-              "lifetime": {
-                "type": "page",
-                "pageId": "stable-gamma"
-              }
-            },
-            {
-              "effect": {
-                "id": "frame-gamma",
-                "definitionId": "builtin.frame",
-                "params": {
-                  "shadow": {
-                    "id": "shadow-gamma",
-                    "sides": [
-                      "left",
-                      "right"
-                    ],
-                    "thickness": 20,
-                    "style": {
-                      "color": "#00ff00"
-                    }
-                  },
-                  "kind": "shadow"
-                },
-                "placement": {
-                  "anchor": "top-left",
-                  "origin": "top-left",
-                  "offset": {
-                    "x": {
-                      "value": 0,
-                      "unit": "px"
-                    },
-                    "y": {
-                      "value": 0,
-                      "unit": "px"
-                    }
-                  },
-                  "size": {
-                    "width": {
-                      "value": 100,
-                      "unit": "%"
-                    },
-                    "height": {
-                      "value": 100,
-                      "unit": "%"
-                    }
-                  },
-                  "region": "narrativeFrame"
-                },
-                "visibility": {},
-                "depth": {
-                  "plane": "aboveNarrative",
-                  "order": 0
-                }
-              },
-              "slug": "Тень",
-              "lifetime": {
-                "type": "page",
-                "pageId": "stable-gamma"
-              }
-            }
-          ]
-        },
         "content": [
           {
             "type": "paragraph",
@@ -537,10 +142,16 @@
       }
     }
   ],
-  "visualEffects": [
+  "effects": [
     {
-      "effect": {
-        "id": "range-image",
+      "id": "fa348f7c-26d6-594d-95fa-fb1b5daf6844",
+      "name": "Range image",
+      "pageIds": [
+        "stable-alpha",
+        "stable-gamma"
+      ],
+      "kind": "visual",
+      "options": {
         "definitionId": "builtin.background",
         "params": {
           "image": {
@@ -589,25 +200,17 @@
           "plane": "background",
           "order": 0
         }
-      },
-      "slug": "Range image",
-      "lifetime": {
-        "type": "range",
-        "range": [
-          {
-            "from": 1,
-            "to": 1
-          },
-          {
-            "from": 3,
-            "to": 5
-          }
-        ]
       }
     },
     {
-      "effect": {
-        "id": "range-video",
+      "id": "eb5b5894-9f1d-5e52-a2cb-51dd49e8f44d",
+      "name": "Range video",
+      "pageIds": [
+        "stable-alpha",
+        "stable-gamma"
+      ],
+      "kind": "visual",
+      "options": {
         "definitionId": "builtin.background",
         "autoPlay": "onRangeEnter",
         "params": {
@@ -652,25 +255,17 @@
           "plane": "background",
           "order": 0
         }
-      },
-      "slug": "Range video",
-      "lifetime": {
-        "type": "range",
-        "range": [
-          {
-            "from": 1,
-            "to": 1
-          },
-          {
-            "from": 3,
-            "to": 5
-          }
-        ]
       }
     },
     {
-      "effect": {
-        "id": "range-animation",
+      "id": "21a29b72-7812-579e-b9a3-e9dfed9416cb",
+      "name": "Range pulse",
+      "pageIds": [
+        "stable-alpha",
+        "stable-gamma"
+      ],
+      "kind": "visual",
+      "options": {
         "definitionId": "builtin.frame",
         "params": {
           "shadow": {
@@ -721,25 +316,17 @@
           "plane": "belowNarrative",
           "order": 0
         }
-      },
-      "slug": "Range pulse",
-      "lifetime": {
-        "type": "range",
-        "range": [
-          {
-            "from": 1,
-            "to": 1
-          },
-          {
-            "from": 3,
-            "to": 5
-          }
-        ]
       }
     },
     {
-      "effect": {
-        "id": "range-native",
+      "id": "2e10843a-6d94-5c62-9a74-ad0cbfc3d836",
+      "name": "TGZ range",
+      "pageIds": [
+        "stable-alpha",
+        "stable-gamma"
+      ],
+      "kind": "visual",
+      "options": {
         "definitionId": "custom.frame/fixture-parts/Native",
         "params": {
           "custom": {
@@ -781,48 +368,439 @@
           "plane": "aboveNarrative",
           "order": 0
         }
-      },
-      "slug": "TGZ range",
-      "lifetime": {
-        "type": "range",
-        "range": [
-          {
-            "from": 1,
-            "to": 1
-          },
-          {
-            "from": 3,
-            "to": 5
-          }
-        ]
       }
-    }
-  ],
-  "audioEffects": [
-    {
-      "id": "audio-alpha",
-      "delay": 10000,
-      "slug": "Звук",
-      "lifetime": {
-        "type": "page",
-        "page": "stable-alpha"
-      },
-      "src": "assets/tone.wav",
-      "type": "sfx",
-      "autoPlay": "never",
-      "fadeOut": false
     },
     {
-      "id": "audio-beta",
-      "slug": "Звук",
-      "lifetime": {
-        "type": "page",
-        "page": "stable-beta"
-      },
-      "src": "assets/tone.wav",
-      "type": "sfx",
-      "autoPlay": "never",
-      "fadeOut": false
+      "id": "8ba7dbdc-aee4-52c5-bda4-b51417b35074",
+      "name": "Звук",
+      "pageIds": [
+        "stable-alpha",
+        "stable-gamma"
+      ],
+      "kind": "audio",
+      "options": {
+        "delay": 10000,
+        "src": "assets/tone.wav",
+        "type": "sfx",
+        "autoPlay": "never",
+        "fadeOut": false
+      }
+    },
+    {
+      "id": "89761dc2-d9e4-504c-b376-360f342963ad",
+      "name": "Звук",
+      "pageIds": [
+        "stable-beta"
+      ],
+      "kind": "audio",
+      "options": {
+        "src": "assets/tone.wav",
+        "type": "sfx",
+        "autoPlay": "never",
+        "fadeOut": false
+      }
+    },
+    {
+      "id": "2bc6bc04-e035-5dfa-8f9e-ef2bf5246580",
+      "name": "Фон",
+      "pageIds": [
+        "stable-alpha"
+      ],
+      "kind": "visual",
+      "options": {
+        "definitionId": "builtin.background",
+        "params": {
+          "style": {
+            "backgroundColor": "#203040"
+          },
+          "kind": "background"
+        },
+        "placement": {
+          "anchor": "top-left",
+          "origin": "top-left",
+          "offset": {
+            "x": {
+              "value": 0,
+              "unit": "px"
+            },
+            "y": {
+              "value": 0,
+              "unit": "px"
+            }
+          },
+          "size": {
+            "width": {
+              "value": 100,
+              "unit": "%"
+            },
+            "height": {
+              "value": 100,
+              "unit": "%"
+            }
+          },
+          "region": "storyViewport"
+        },
+        "visibility": {},
+        "depth": {
+          "plane": "background",
+          "order": 0
+        }
+      }
+    },
+    {
+      "id": "b68e3484-bdcb-5576-9236-8c04e573b665",
+      "name": "Тень",
+      "pageIds": [
+        "stable-alpha"
+      ],
+      "kind": "visual",
+      "options": {
+        "definitionId": "builtin.frame",
+        "params": {
+          "shadow": {
+            "id": "shadow-alpha",
+            "sides": [
+              "left",
+              "right"
+            ],
+            "thickness": 20,
+            "style": {
+              "color": "#ff0000"
+            }
+          },
+          "kind": "shadow"
+        },
+        "placement": {
+          "anchor": "top-left",
+          "origin": "top-left",
+          "offset": {
+            "x": {
+              "value": 0,
+              "unit": "px"
+            },
+            "y": {
+              "value": 0,
+              "unit": "px"
+            }
+          },
+          "size": {
+            "width": {
+              "value": 100,
+              "unit": "%"
+            },
+            "height": {
+              "value": 100,
+              "unit": "%"
+            }
+          },
+          "region": "narrativeFrame"
+        },
+        "visibility": {},
+        "depth": {
+          "plane": "aboveNarrative",
+          "order": 0
+        }
+      }
+    },
+    {
+      "id": "93258056-9557-5b39-8844-5631940211a7",
+      "name": "Импульс на альфе",
+      "pageIds": [
+        "stable-alpha"
+      ],
+      "kind": "vibration",
+      "options": {
+        "duration": 2000,
+        "autoPlay": "never"
+      }
+    },
+    {
+      "id": "8a347a7a-de78-58c5-8b53-05d0c99ab0c6",
+      "name": "Вспышка на альфе",
+      "pageIds": [
+        "stable-alpha"
+      ],
+      "kind": "flashlight",
+      "options": {
+        "duration": 2000,
+        "withFrameShadow": true,
+        "autoPlay": "never"
+      }
+    },
+    {
+      "id": "a93ceb35-ccaa-51c0-abb6-dd28e2b87ca4",
+      "name": "Фон",
+      "pageIds": [
+        "stable-beta"
+      ],
+      "kind": "visual",
+      "options": {
+        "definitionId": "builtin.background",
+        "params": {
+          "style": {
+            "backgroundColor": "#304020"
+          },
+          "kind": "background"
+        },
+        "placement": {
+          "anchor": "top-left",
+          "origin": "top-left",
+          "offset": {
+            "x": {
+              "value": 0,
+              "unit": "px"
+            },
+            "y": {
+              "value": 0,
+              "unit": "px"
+            }
+          },
+          "size": {
+            "width": {
+              "value": 100,
+              "unit": "%"
+            },
+            "height": {
+              "value": 100,
+              "unit": "%"
+            }
+          },
+          "region": "storyViewport"
+        },
+        "visibility": {},
+        "depth": {
+          "plane": "background",
+          "order": 0
+        }
+      }
+    },
+    {
+      "id": "68fa1c03-776f-5c80-a221-07cdd1f2c245",
+      "name": "Тень",
+      "pageIds": [
+        "stable-beta"
+      ],
+      "kind": "visual",
+      "options": {
+        "definitionId": "builtin.frame",
+        "params": {
+          "shadow": {
+            "id": "shadow-beta",
+            "sides": [
+              "left",
+              "right"
+            ],
+            "thickness": 20,
+            "style": {
+              "color": "#0000ff"
+            }
+          },
+          "kind": "shadow"
+        },
+        "placement": {
+          "anchor": "top-left",
+          "origin": "top-left",
+          "offset": {
+            "x": {
+              "value": 0,
+              "unit": "px"
+            },
+            "y": {
+              "value": 0,
+              "unit": "px"
+            }
+          },
+          "size": {
+            "width": {
+              "value": 100,
+              "unit": "%"
+            },
+            "height": {
+              "value": 100,
+              "unit": "%"
+            }
+          },
+          "region": "narrativeFrame"
+        },
+        "visibility": {},
+        "depth": {
+          "plane": "aboveNarrative",
+          "order": 0
+        }
+      }
+    },
+    {
+      "id": "61ef6328-4017-5f08-b19b-d199d6aa411a",
+      "name": "Фон",
+      "pageIds": [
+        "stable-gamma"
+      ],
+      "kind": "visual",
+      "options": {
+        "definitionId": "builtin.background",
+        "params": {
+          "style": {
+            "backgroundColor": "#402030"
+          },
+          "kind": "background"
+        },
+        "placement": {
+          "anchor": "top-left",
+          "origin": "top-left",
+          "offset": {
+            "x": {
+              "value": 0,
+              "unit": "px"
+            },
+            "y": {
+              "value": 0,
+              "unit": "px"
+            }
+          },
+          "size": {
+            "width": {
+              "value": 100,
+              "unit": "%"
+            },
+            "height": {
+              "value": 100,
+              "unit": "%"
+            }
+          },
+          "region": "storyViewport"
+        },
+        "visibility": {},
+        "depth": {
+          "plane": "background",
+          "order": 0
+        }
+      }
+    },
+    {
+      "id": "bfb8a2c2-41ec-5681-a3ec-4d993666d5b0",
+      "name": "Кастомный эффект",
+      "pageIds": [
+        "stable-gamma"
+      ],
+      "kind": "visual",
+      "options": {
+        "definitionId": "custom.background/fixture-parts/Overlay",
+        "params": {
+          "kind": "component"
+        },
+        "placement": {
+          "anchor": "top-left",
+          "origin": "top-left",
+          "offset": {
+            "x": {
+              "value": 0,
+              "unit": "px"
+            },
+            "y": {
+              "value": 0,
+              "unit": "px"
+            }
+          },
+          "size": {
+            "width": {
+              "value": 100,
+              "unit": "%"
+            },
+            "height": {
+              "value": 100,
+              "unit": "%"
+            }
+          },
+          "region": "storyViewport"
+        },
+        "visibility": {},
+        "depth": {
+          "plane": "background",
+          "order": 0
+        }
+      }
+    },
+    {
+      "id": "0a18ec22-61e7-5395-ae0a-df7fd42f080e",
+      "name": "Тень",
+      "pageIds": [
+        "stable-gamma"
+      ],
+      "kind": "visual",
+      "options": {
+        "definitionId": "builtin.frame",
+        "params": {
+          "shadow": {
+            "id": "shadow-gamma",
+            "sides": [
+              "left",
+              "right"
+            ],
+            "thickness": 20,
+            "style": {
+              "color": "#00ff00"
+            }
+          },
+          "kind": "shadow"
+        },
+        "placement": {
+          "anchor": "top-left",
+          "origin": "top-left",
+          "offset": {
+            "x": {
+              "value": 0,
+              "unit": "px"
+            },
+            "y": {
+              "value": 0,
+              "unit": "px"
+            }
+          },
+          "size": {
+            "width": {
+              "value": 100,
+              "unit": "%"
+            },
+            "height": {
+              "value": 100,
+              "unit": "%"
+            }
+          },
+          "region": "narrativeFrame"
+        },
+        "visibility": {},
+        "depth": {
+          "plane": "aboveNarrative",
+          "order": 0
+        }
+      }
+    },
+    {
+      "id": "96f6566e-b80b-5283-98d5-05b80845efd2",
+      "name": "Без выбранного файла",
+      "pageIds": [
+        "stable-alpha"
+      ],
+      "kind": "audio",
+      "options": {
+        "src": ""
+      }
+    },
+    {
+      "id": "4abb8cf8-b11a-5fb7-9329-f11cb7684213",
+      "name": "Неназначенный эффект",
+      "pageIds": [],
+      "kind": "visual",
+      "options": {
+        "definitionId": "custom.frame/not-installed/Unassigned",
+        "params": {},
+        "placement": {
+          "region": "storyViewportFrame"
+        },
+        "depth": {
+          "plane": "aboveNarrative"
+        }
+      }
     }
   ]
 }

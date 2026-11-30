@@ -1,7 +1,5 @@
 import type { ReactNode } from 'react';
 
-import type { BackgroundEffectDraft } from '../../@types';
-
 import type { EffectsModalProps } from './@types';
 
 import {
@@ -14,7 +12,6 @@ import {
 
 type ContentParamsEffectsModalPicked = Pick<
   EffectsModalProps,
-  | 'effects'
   | 'project'
   | 'selectedEffect'
   | 'onUpdateEffect'
@@ -35,7 +32,6 @@ type ModalContent = {
 };
 
 export const getModalContent = ({
-  effects,
   project,
   selectedEffect,
   onUpdateEffect,
@@ -44,8 +40,6 @@ export const getModalContent = ({
   onLoadingChange,
   browserContent,
 }: ContentParams): ModalContent => {
-  const existingIds = effects.map((cur) => cur.id);
-
   let modalTitle = 'Эффекты страницы';
   let modalDescription = 'Эффекты текущей страницы';
   let notice = 'Эффекты с автозапуском срабатывают при чтении собранной книги';
@@ -61,7 +55,6 @@ export const getModalContent = ({
         key={selectedEffect.id}
         effect={selectedEffect}
         project={project}
-        existingIds={existingIds}
         onLoadingChange={onLoadingChange}
         onUpdate={onUpdateEffect}
         onDuplicate={onDuplicateEffect}
@@ -77,7 +70,6 @@ export const getModalContent = ({
       <VibrationSettings
         key={selectedEffect.id}
         effect={selectedEffect}
-        existingIds={existingIds}
         onUpdate={onUpdateEffect}
         onDuplicate={onDuplicateEffect}
         onDelete={onDeleteEffect}
@@ -92,7 +84,6 @@ export const getModalContent = ({
       <FlashlightSettings
         key={selectedEffect.id}
         effect={selectedEffect}
-        existingIds={existingIds}
         onUpdate={onUpdateEffect}
         onDuplicate={onDuplicateEffect}
         onDelete={onDeleteEffect}
@@ -101,10 +92,6 @@ export const getModalContent = ({
   }
 
   if (selectedEffect?.type === 'background') {
-    const backgrounds = effects.filter((effectCur): effectCur is BackgroundEffectDraft => {
-      return effectCur.type === 'background';
-    });
-
     const kindLabel = {
       background: 'фона',
       image: 'изображения',
@@ -121,7 +108,6 @@ export const getModalContent = ({
       <BackgroundSettings
         key={selectedEffect.id}
         effect={selectedEffect}
-        effects={backgrounds}
         project={project}
         onLoadingChange={onLoadingChange}
         onUpdate={onUpdateEffect}

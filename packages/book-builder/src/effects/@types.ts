@@ -24,10 +24,3 @@ export type EditorEffect =
   | FlashlightEffect
   | BackgroundEffect
   | FrameEffect;
-
-export type PageEffects = {
-  vibration?: VibrationEffect[];
-  flashlight?: FlashlightEffect[];
-  background?: BackgroundEffect[];
-  frame?: FrameEffect[];
-};

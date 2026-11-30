@@ -247,7 +247,10 @@ export const useProjectActions = ({
         return;
       }
 
-      await buildProject(savedProject.storage);
+      const { warnings } = await buildProject(savedProject.storage);
+      const messages = warnings.map(({ message }) => message);
+
+      setProjectMessage(messages.join('\n'));
 
       setBuildState('success');
     } catch (error) {
@@ -260,6 +263,7 @@ export const useProjectActions = ({
       console.error('[book-builder]', error);
 
       setBuildState('error');
+      setProjectMessage(error instanceof Error ? error.message : String(error));
     } finally {
       setIsProjectBusy(false);
     }
@@ -269,6 +273,7 @@ export const useProjectActions = ({
     saveCurrentProject,
     setIsProjectBusy,
     setBuildState,
+    setProjectMessage,
   ]);
 
   return {

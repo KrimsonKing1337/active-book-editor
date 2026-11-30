@@ -8,7 +8,7 @@ const effect: FrameEffectDraft = {
   id: 'frame',
   type: 'frame',
   kind: 'shadow',
-  slug: 'Frame preview',
+  name: 'Frame preview',
   options: {
     shadow: {
       id: 'shadow',

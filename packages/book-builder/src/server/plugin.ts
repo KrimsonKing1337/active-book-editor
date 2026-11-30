@@ -200,10 +200,10 @@ const handleCompleteRequest = async ({
     return;
   }
 
-  let outDir: string;
+  let result: Awaited<ReturnType<typeof completeBuildSession>>;
 
   try {
-    outDir = await completeBuildSession(repoRoot, sessionId);
+    result = await completeBuildSession(repoRoot, sessionId);
   } finally {
     await removeBuildSession(repoRoot, sessionId);
   }
@@ -213,7 +213,7 @@ const handleCompleteRequest = async ({
     statusCode: 200,
     payload: {
       ok: true,
-      outDir,
+      ...result,
     },
   });
 };

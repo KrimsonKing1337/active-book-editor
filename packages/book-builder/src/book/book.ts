@@ -1,165 +1,98 @@
 import type { JSONContent } from '@tiptap/core';
 
-import type { AuthoredAudioEffect } from '../audioEffects';
-import type { AuthoredVisualEffect } from '../visualEffects';
+import type { AuthoredEffect } from '@active-book/types';
 
-import { hasPageAudio, validateAudioEffects } from '../audioEffects';
-import { isAuthoredVisualEffect } from '../visualEffects';
+import { validateAuthoredEffects } from '../authoredEffects/validation';
 import { isRecord } from '../effects/utils';
-import { compileHardwareEffects } from '../bookPreparation/compileHardwareEffects';
 
 export type BookPage = {
   id: string;
   document: JSONContent;
 };
 
-/** Page position is its array index + 1. Page 0 is not an authored page. */
 export type BookDocument = {
   type: 'book';
   pages: BookPage[];
-  visualEffects: AuthoredVisualEffect[];
-  audioEffects?: readonly AuthoredAudioEffect[];
+  effects: AuthoredEffect[];
 };
 
-type BookStructure = Omit<BookDocument, 'audioEffects'> & {
-  audioEffects?: unknown;
+export const assertPageEffectAttributes = (attrs: Record<string, unknown>, path: string) => {
+  for (const key of [
+    'pageEffects',
+    'visualEffects',
+    'audioEffects',
+    'hardwareEffects',
+    'effects',
+  ]) {
+    if (Object.hasOwn(attrs, key)) {
+      throw new Error(`${path}.${key}: declare effects in book.effects`);
+    }
+  }
 };
 
-export const isBookStructure = (value: unknown): value is BookStructure => {
-  if (!isRecord(value)) {
-    return false;
+export const readBookDocument = (value: unknown): BookDocument => {
+  if (!isRecord(value) || value.type !== 'book') {
+    throw new Error('book.json: expected an Active Book document');
   }
 
-  if (value.type !== 'book') {
-    return false;
+  for (const key of [
+    'audioEffects',
+    'visualEffects',
+    'hardwareEffects',
+  ]) {
+    if (Object.hasOwn(value, key)) {
+      throw new Error(`book.${key}: declare effects in book.effects`);
+    }
   }
 
-  const { pages, visualEffects: visualRanges } = value;
-
-  if (!Array.isArray(pages) || pages.length === 0) {
-    return false;
+  if (!Array.isArray(value.pages) || value.pages.length === 0) {
+    throw new Error('pages: expected at least one page');
   }
 
-  if (!Array.isArray(visualRanges)) {
-    return false;
-  }
-
+  const pages: BookPage[] = [];
   const pageIds = new Set<string>();
-  const visualIds = new Set<string>();
 
-  for (const rangeCur of visualRanges) {
-    if (!isAuthoredVisualEffect(rangeCur)) {
-      return false;
+  for (const [index, page] of value.pages.entries()) {
+    const path = `pages[${index}]`;
+
+    if (!isRecord(page) || typeof page.id !== 'string' || !page.id.trim()) {
+      throw new Error(`${path}.id: expected a nonempty page ID`);
     }
 
-    if (rangeCur.lifetime.type !== 'range') {
-      return false;
+    if (pageIds.has(page.id)) {
+      throw new Error(`${path}.id: duplicate page ID "${page.id}"`);
     }
 
-    const { id } = rangeCur.effect;
+    const { document } = page;
 
-    if (visualIds.has(id)) {
-      return false;
+    if (!isRecord(document) || document.type !== 'doc' || !Array.isArray(document.content)) {
+      throw new Error(`${path}.document: expected a page document`);
     }
 
-    visualIds.add(id);
+    if (document.attrs !== undefined) {
+      if (!isRecord(document.attrs)) {
+        throw new Error(`${path}.document.attrs: expected an object`);
+      }
+
+      assertPageEffectAttributes(document.attrs, `${path}.document.attrs`);
+    }
+
+    pageIds.add(page.id);
+    pages.push({ id: page.id, document });
   }
 
-  for (const pageCur of pages) {
-    if (!isRecord(pageCur)) {
-      return false;
-    }
+  const effects = validateAuthoredEffects(value.effects, [...pageIds]);
 
-    const { id, document } = pageCur;
-
-    if (typeof id !== 'string' || !id.trim()) {
-      return false;
-    }
-
-    if (pageIds.has(id)) {
-      return false;
-    }
-
-    if (!isRecord(document)) {
-      return false;
-    }
-
-    if (document.type !== 'doc') {
-      return false;
-    }
-
-    if (!Array.isArray(document.content)) {
-      return false;
-    }
-
-    const { attrs } = document;
-
-    if (attrs !== undefined && !isRecord(attrs)) {
-      return false;
-    }
-
-    if (attrs && hasPageAudio(attrs)) {
-      return false;
-    }
-
-    const pageEffects = attrs?.pageEffects;
-
-    if (isRecord(pageEffects)) {
-      const hasObsoletePageEffects = 'background' in pageEffects || 'frame' in pageEffects;
-
-      if (hasObsoletePageEffects) {
-        return false;
-      }
-    }
-
-    const visualEffects = attrs?.visualEffects ?? [];
-
-    if (!Array.isArray(visualEffects)) {
-      return false;
-    }
-
-    for (const visualCur of visualEffects) {
-      if (!isAuthoredVisualEffect(visualCur)) {
-        return false;
-      }
-
-      const { effect, lifetime } = visualCur;
-
-      if (lifetime.type !== 'page') {
-        return false;
-      }
-
-      if (lifetime.pageId !== id) {
-        return false;
-      }
-
-      if (visualIds.has(effect.id)) {
-        return false;
-      }
-
-      visualIds.add(effect.id);
-    }
-
-    pageIds.add(id);
-  }
-
-  return true;
+  return {
+    type: 'book',
+    pages,
+    effects,
+  };
 };
 
 export const isBookDocument = (value: unknown): value is BookDocument => {
-  if (!isBookStructure(value)) {
-    return false;
-  }
-
   try {
-    const pageIds = value.pages.map(({ id }) => id);
-
-    validateAudioEffects(value.audioEffects, {
-      pageIds,
-      allowSourceDraft: true,
-    });
-
-    compileHardwareEffects(value.pages);
+    readBookDocument(value);
 
     return true;
   } catch {

@@ -5,8 +5,6 @@ import {
   useState,
 } from 'react';
 
-import type { Editor } from '@tiptap/core';
-
 import { markStylePreviewsCommitted, setHasPendingStyles } from '@project/pendingOperations';
 
 import type { EditorEffectDraft } from '../../@types';
@@ -21,19 +19,18 @@ import type {
 import {
   applyPendingStylePreviews,
   getBackgroundPreviewKey,
-  getPageEffects,
   getFrameStylePreviewKey,
 } from '../utils';
 
 type UseStylePreviewsParams = {
-  editor: Editor | null;
-  pageId: string;
-  writeEffects: (effects: EditorEffectDraft[]) => void;
+  getCurrentEffects: () => EditorEffectDraft[];
+  session: number;
+  writeEffects: (effects: EditorEffectDraft[]) => boolean;
 };
 
 export const useStylePreviews = ({
-  editor,
-  pageId,
+  getCurrentEffects,
+  session,
   writeEffects,
 }: UseStylePreviewsParams) => {
   const [backgroundStylePreviews, setBackgroundStylePreviews] = useState<BackgroundStylePreviews>({});
@@ -44,10 +41,10 @@ export const useStylePreviews = ({
   const framePreviewRafRef = useRef<number | null>(null);
   const backgroundFrameRef = useRef<number | null>(null);
   const hasUnsavedStylesRef = useRef(false);
-  const previewPageRef = useRef(pageId);
+  const previewSessionRef = useRef(session);
 
   useEffect(() => {
-    previewPageRef.current = pageId;
+    previewSessionRef.current = session;
     backgroundStylesRef.current = {};
     frameStylesRef.current = {};
     hasUnsavedStylesRef.current = false;
@@ -55,10 +52,10 @@ export const useStylePreviews = ({
     setBackgroundStylePreviews({});
     setFrameStylePreviews({});
     setHasPendingStyles(false);
-  }, [pageId]);
+  }, [session]);
 
   const updateBackgroundStylePreview = useCallback<BackgroundStylePreviewUpdater>((update) => {
-    if (previewPageRef.current !== pageId) {
+    if (previewSessionRef.current !== session) {
       return;
     }
 
@@ -82,10 +79,10 @@ export const useStylePreviews = ({
 
       backgroundFrameRef.current = null;
     });
-  }, [pageId]);
+  }, [session]);
 
   const updateFrameStylePreview = useCallback((update: FrameStylePreviewUpdate) => {
-    if (previewPageRef.current !== pageId) {
+    if (previewSessionRef.current !== session) {
       return;
     }
 
@@ -109,7 +106,7 @@ export const useStylePreviews = ({
 
       framePreviewRafRef.current = null;
     });
-  }, [pageId]);
+  }, [session]);
 
   useEffect(() => {
     return () => {
@@ -137,18 +134,16 @@ export const useStylePreviews = ({
       return true;
     }
 
-    if (!editor || editor.isDestroyed) {
-      return false;
-    }
-
     const nextEffects = applyPendingStylePreviews({
-      effects: getPageEffects(editor),
+      effects: getCurrentEffects(),
       backgroundPreviews: pending,
       framePreviews: pendingFrame,
     });
 
     try {
-      writeEffects(nextEffects);
+      if (!writeEffects(nextEffects)) {
+        return false;
+      }
     } catch (error) {
       console.error('[background] Failed to commit style changes', error);
 
@@ -175,24 +170,29 @@ export const useStylePreviews = ({
     }
 
     return true;
-  }, [editor, writeEffects]);
+  }, [getCurrentEffects, writeEffects]);
 
   const hasUnsavedStyleChanges = useCallback(() => {
     return hasUnsavedStylesRef.current;
   }, []);
 
   const markStylesSaved = useCallback(() => {
-    if (previewPageRef.current !== pageId) {
+    if (previewSessionRef.current !== session) {
       return;
     }
 
     hasUnsavedStylesRef.current = false;
 
     setHasPendingStyles(false);
-  }, [pageId]);
+  }, [session]);
 
-  const currentBackgroundStylePreviews = previewPageRef.current === pageId ? backgroundStylePreviews : {};
-  const currentFrameStylePreviews = previewPageRef.current === pageId ? frameStylePreviews : {};
+  let currentBackgroundStylePreviews: BackgroundStylePreviews = {};
+  let currentFrameStylePreviews: FrameStylePreviews = {};
+
+  if (previewSessionRef.current === session) {
+    currentBackgroundStylePreviews = backgroundStylePreviews;
+    currentFrameStylePreviews = frameStylePreviews;
+  }
 
   return {
     backgroundStylePreviews: currentBackgroundStylePreviews,

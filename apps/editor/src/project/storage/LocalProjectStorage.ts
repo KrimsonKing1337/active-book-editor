@@ -1,5 +1,5 @@
 import type { BookDocument } from '@active-book/book-builder/book';
-import { isBookDocument } from '@active-book/book-builder/book';
+import { readBookDocument } from '@active-book/book-builder/book';
 import { assertContentDocument } from '@active-book/book-builder/content';
 
 import type {
@@ -144,14 +144,14 @@ export class LocalProjectStorage implements ProjectStorage {
       throw new InvalidProjectError('book.json содержит некорректный JSON.');
     }
 
-    if (!isBookDocument(document)) {
-      throw new InvalidProjectError('book.json должен содержать книгу с непустым списком страниц и уникальными id');
-    }
-
     try {
-      for (const [index, page] of document.pages.entries()) {
+      const book = readBookDocument(document);
+
+      for (const [index, page] of book.pages.entries()) {
         assertContentDocument(page.document, `pages[${index}].document`);
       }
+
+      return book;
     } catch (error) {
       if (error instanceof Error) {
         throw new InvalidProjectError(error.message, { cause: error });
@@ -160,7 +160,6 @@ export class LocalProjectStorage implements ProjectStorage {
       throw error;
     }
 
-    return document;
   }
 
   async writeBook(document: BookDocument): Promise<void> {

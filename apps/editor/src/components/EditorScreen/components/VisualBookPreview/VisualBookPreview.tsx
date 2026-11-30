@@ -7,10 +7,8 @@ import type { Config } from '@active-book/core/@types';
 import { AppWrapper } from '@active-book/core/components';
 
 import {
-  type VisualDraft,
   compileVisualEffects,
   draftToVisual,
-  pageVisualEffects,
   getVisualCategory,
 } from '@active-book/book-builder/visualEffects';
 
@@ -49,73 +47,47 @@ export const VisualBookPreview = ({
     effects,
     frameItemPreviews,
     frameStylePreviews,
-    selectedVisualEffectId,
+    activeEffectId,
   } = usePageEffects();
   const backgroundStyles = useBackgroundStylePreviews();
 
-  const page = book.pages.find((cur) => cur.id === pageId);
-  const previous = page ? pageVisualEffects(page.document) : [];
+  const visualDrafts = new Map(effects.map((effect) => [effect.id, effect]));
 
-  const visualEffects = effects.filter((effectCur) => {
-    return effectCur.type === 'background' || effectCur.type === 'frame';
-  });
+  const previewEffects = book.effects.map((effect) => {
+    if (effect.kind !== 'visual') {
+      return effect;
+    }
 
-  const visuals = visualEffects.map((effectCur) => {
-    let options;
+    const draft = visualDrafts.get(effect.id);
 
-    if (effectCur.type === 'frame') {
-      options = resolveFramePreview({
-        effect: effectCur,
+    if (draft?.type === 'frame') {
+      const options = resolveFramePreview({
+        effect: draft,
         previews: frameItemPreviews,
         stylePreviews: frameStylePreviews,
       });
-    } else {
-      options = resolveBackgroundPreview({
-        effect: effectCur,
-        stylePreviews: backgroundStyles,
+
+      return draftToVisual({
+        draft: { ...draft, options },
+        pageIds: effect.pageIds,
+        previous: effect,
       });
     }
 
-    const draft = {
-      ...effectCur,
-      options,
-    };
+    if (draft?.type === 'background') {
+      const options = resolveBackgroundPreview({ effect: draft, stylePreviews: backgroundStyles });
 
-    const previousRegistration = previous.find((registrationCur) => {
-      return registrationCur.effect.id === draft.id;
-    });
-
-    return draftToVisual({
-      draft: draft as VisualDraft,
-      pageId,
-      previous: previousRegistration,
-    });
-  });
-
-  const previewPages = book.pages.map((pageCur) => {
-    if (pageCur.id !== pageId) {
-      return pageCur;
+      return draftToVisual({
+        draft: { ...draft, options },
+        pageIds: effect.pageIds,
+        previous: effect,
+      });
     }
 
-    const attrs = {
-      ...pageCur.document.attrs,
-      visualEffects: visuals,
-    };
-
-    const document = {
-      ...pageCur.document,
-      attrs,
-    };
-
-    return {
-      ...pageCur,
-      document,
-    };
+    return effect;
   });
-  const previewBook = {
-    ...book,
-    pages: previewPages,
-  };
+
+  const previewBook = { ...book, effects: previewEffects };
 
   const registrations = useVisualAssets(compileVisualEffects(previewBook));
 
@@ -152,7 +124,7 @@ export const VisualBookPreview = ({
       registrations={registrations}
       definitions={definitions}
       hiddenVisualEffects={hidden}
-      selectedVisualEffectId={selectedVisualEffectId}
+      selectedVisualEffectId={activeEffectId}
       editorTools={editorTools}
     />
   );

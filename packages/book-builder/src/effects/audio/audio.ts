@@ -9,6 +9,6 @@ export type AudioOptions = Required<AudioDescriptionOptions> & OptionalAudioForm
 export type AudioEffect = {
   id: string;
   type: 'audio';
-  slug: string;
+  name: string;
   options: AudioOptions;
 };

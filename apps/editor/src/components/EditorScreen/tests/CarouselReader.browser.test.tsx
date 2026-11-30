@@ -65,7 +65,7 @@ test('saves, opens, compiles and recursively renders slide blocks and components
     await createLocalProject({
       type: 'book',
       pages: [{ id: 'carousel-page', document: { type: 'doc', content: [carousel] } }],
-      visualEffects: [],
+      effects: [],
     });
     const opened = await openLocalProject();
     const built = compileBookDocument(opened.document);

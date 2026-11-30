@@ -243,11 +243,11 @@ test('page effects keep their settings and pending autosaves cannot overwrite la
   await setColor('#0000ffff');
   const secondEffects = await project.save();
   const saved = await project.readDocument();
-  expect(savedPageEffects(saved.pages[0].document).frame).toEqual(firstEffects.frame);
+  expect(savedPageEffects(saved, saved.pages[0].id).frame).toEqual(firstEffects.frame);
   const secondId = saved.pages[1].id;
-  expect(savedPageEffects(saved.pages[0].document).frame?.[0].options.shadow?.style?.color).toBe('#ff0000ff');
-  expect(savedPageEffects(saved.pages[1].document).frame?.[0].options.shadow?.style?.color).toBe('#0000ffff');
-  expect(savedPageEffects(saved.pages[1].document).frame?.[0].id).not.toBe(firstEffects.frame?.[0].id);
+  expect(savedPageEffects(saved, saved.pages[0].id).frame?.[0].options.shadow?.style?.color).toBe('#ff0000ff');
+  expect(savedPageEffects(saved, saved.pages[1].id).frame?.[0].options.shadow?.style?.color).toBe('#0000ffff');
+  expect(savedPageEffects(saved, saved.pages[1].id).frame?.[0].id).not.toBe(firstEffects.frame?.[0].id);
   await selectPage(1);
   const frameId = firstEffects.frame?.[0].id;
   await expect.poll(() => document.querySelector(`[data-effect-id="${frameId}"]`)).not.toBeNull();
@@ -278,7 +278,7 @@ test('page effects keep their settings and pending autosaves cannot overwrite la
   expect(JSON.stringify(result.pages[0].document)).toContain('финальная версия');
 }, 60_000);
 
-test('opens a complete book with page-owned media and a real custom TGZ, preserving positional ranges', async () => {
+test('opens a complete book with page content and a real custom TGZ, preserving effect membership', async () => {
   const { default: fixture } = await import('@root/tests/fixtures/multipage-book/book.json');
   const { default: packageMeta } = await import('@root/tests/fixtures/multipage-book/package.json');
   const { default: archiveUrl } = await import(
@@ -361,18 +361,21 @@ test('opens a complete book with page-owned media and a real custom TGZ, preserv
   await expect.element(page.getByTestId('custom-badge')).toHaveTextContent('Кастомная вставка: 0');
   await expect.element(page.getByTestId('custom-badge')).toHaveAttribute('data-audio-alpha', 'false');
   await expect.element(page.getByTestId('custom-badge')).toHaveAttribute('data-audio-beta', 'true');
-  expect(document.querySelector('[data-effect-id="bg-alpha"]')).toBeNull();
-  await expect.poll(() => document.querySelector('[data-effect-id="bg-beta"]')).not.toBeNull();
+  expect(document.querySelector('[data-effect-id="2bc6bc04-e035-5dfa-8f9e-ef2bf5246580"]')).toBeNull();
+  const betaBackground = '[data-effect-id="a93ceb35-ccaa-51c0-abb6-dd28e2b87ca4"]';
+  await expect.poll(() => document.querySelector(betaBackground)).not.toBeNull();
   await selectPage(3);
   await expect.element(editorText()).toHaveTextContent('Гамма: третья страница');
   await expect.poll(() => document.querySelector('[data-testid="custom-effect"]')).not.toBeNull();
   await expect.element(page.getByTestId('custom-badge')).toHaveAttribute('data-audio-beta', 'false');
   const beforeMove = await saveBook();
-  expect(beforeMove.audioEffects).toHaveLength(2);
-  expect(beforeMove.audioEffects).toEqual(expect.arrayContaining([
-    expect.objectContaining({ id: 'audio-alpha', autoPlay: 'onPageEnter' }),
-    expect.objectContaining({ id: 'audio-beta', autoPlay: 'never' }),
-  ]));
+  const audio = beforeMove.effects
+    .filter((effect) => effect.kind === 'audio')
+    .filter((effect) => effect.options.src);
+  expect(audio.map(({ id, options }) => [id, options.autoPlay])).toEqual([
+    ['8ba7dbdc-aee4-52c5-bda4-b51417b35074', 'onPageEnter'],
+    ['89761dc2-d9e4-504c-b376-360f342963ad', 'never'],
+  ]);
   await page.getByRole('button', {
     name: 'Переместить страницу 3 вверх',
     exact: true,
@@ -383,8 +386,7 @@ test('opens a complete book with page-owned media and a real custom TGZ, preserv
     'stable-gamma',
     'stable-beta',
   ]);
-  expect(saved.visualEffects).toEqual(fixture.visualEffects);
-  expect(saved.audioEffects).toEqual(beforeMove.audioEffects);
+  expect(saved.effects).toEqual(beforeMove.effects);
   expect(saved.pages[1].document.content).toEqual(fixture.pages[2].document.content);
   expect(saved.pages[1]).toEqual(beforeMove.pages[2]);
 }, 60_000);
@@ -465,7 +467,7 @@ test('switching projects during a real TGZ import disposes resources and isolate
   await expect.poll(allOldUrlsRevoked).toBe(true);
   expect(document.querySelector('[data-testid="custom-badge"]')).toBeNull();
   expect(document.querySelector('[data-testid="native-visual"]')).toBeNull();
-  expect(document.querySelector('[data-effect-id="bg-alpha"]')).toBeNull();
+  expect(document.querySelector('[data-effect-id="2bc6bc04-e035-5dfa-8f9e-ef2bf5246580"]')).toBeNull();
   await page.getByRole('button', {
     name: 'Открыть проект',
     exact: true,
@@ -488,14 +490,16 @@ test('changes and saves the gain of a playing audio preview without replacing it
         },
       },
     ],
-    visualEffects: [],
-    audioEffects: [
+    effects: [
       {
-        id: 'amplified-preview',
-        slug: 'Усиленный звук',
-        src: new URL(soundUrl, location.href).href,
-        relativeVolume: 150,
-        lifetime: { type: 'page', page: 'preview' },
+        id: 'e44671fd-859b-57ef-8647-95af1e1d14a5',
+        kind: 'audio',
+        name: 'Усиленный звук',
+        pageIds: ['preview'],
+        options: {
+          src: new URL(soundUrl, location.href).href,
+          relativeVolume: 150,
+        },
       },
     ],
   });
@@ -506,7 +510,7 @@ test('changes and saves the gain of a playing audio preview without replacing it
   const settings = page.getByRole('dialog', { name: 'Эффекты страницы' });
   const audition = settings.getByRole('button', { name: 'Прослушать', exact: true });
   await expect.element(audition).toBeEnabled();
-  const getAudio = () => store.getState().audioEffects.audioInstances['amplified-preview'];
+  const getAudio = () => store.getState().audioEffects.audioInstances['e44671fd-859b-57ef-8647-95af1e1d14a5'];
   const audio = getAudio();
 
   expect(audio?.relativeVolume).toBe(150);
@@ -526,7 +530,7 @@ test('changes and saves the gain of a playing audio preview without replacing it
 
   await settings.getByRole('button', { name: 'Закрыть', exact: true }).click();
   const saved = await saveBook();
-  expect(saved.audioEffects?.[0].relativeVolume).toBe(151);
+  expect(saved.effects.find((effect) => effect.kind === 'audio')?.options.relativeVolume).toBe(151);
   await openProject.click();
   await selectEffect('Усиленный звук');
   await expect.element(volume).toHaveAttribute('aria-valuenow', '151');
@@ -558,13 +562,15 @@ test.each([
         },
       },
     ],
-    visualEffects: [],
-    audioEffects: [
+    effects: [
       {
-        id: 'preview',
-        slug: 'Проверка звука',
-        src,
-        lifetime: { type: 'page', page: 'preview' },
+        id: 'fbf0311d-96cc-59e6-bb28-491dc3fa7e21',
+        kind: 'audio',
+        name: 'Проверка звука',
+        pageIds: ['preview'],
+        options: {
+          src,
+        },
       },
     ],
   });
@@ -621,23 +627,30 @@ test('discarded preview loads cannot change playback status on another page or i
   await writeBookFixture(project.directory, {
     type: 'book',
     pages: [opening, next],
-    visualEffects: [],
-    audioEffects: [
+    effects: [
       {
-        id: 'preview',
-        src: 'assets/slow-preview.wav',
-        lifetime: { type: 'page', page: opening.id },
+        id: 'fbf0311d-96cc-59e6-bb28-491dc3fa7e21',
+        kind: 'audio',
+        name: 'Звук',
+        pageIds: [opening.id],
+        options: {
+          src: 'assets/slow-preview.wav',
+        },
       },
       {
-        id: 'next-preview',
-        src: goodSource,
-        lifetime: { type: 'page', page: next.id },
+        id: 'e7103aea-efe3-52b5-aa39-49abba97a01e',
+        kind: 'audio',
+        name: 'Звук',
+        pageIds: [next.id],
+        options: {
+          src: goodSource,
+        },
       },
     ],
   });
   const openProject = page.getByRole('button', { name: 'Открыть проект', exact: true });
   const assertPreviewReady = async () => {
-    await selectEffect('Новый звук');
+    await selectEffect('Звук');
     const settings = page.getByRole('dialog', { name: 'Эффекты страницы' });
     await expect.element(settings.getByRole('button', { name: 'Прослушать', exact: true })).toBeEnabled();
     await expect.element(settings.getByRole('alert')).not.toBeInTheDocument();
@@ -657,12 +670,15 @@ test('discarded preview loads cannot change playback status on another page or i
   await writeBookFixture(nextDirectory, {
     type: 'book',
     pages: [next],
-    visualEffects: [],
-    audioEffects: [
+    effects: [
       {
-        id: 'preview',
-        src: goodSource,
-        lifetime: { type: 'page', page: next.id },
+        id: 'fbf0311d-96cc-59e6-bb28-491dc3fa7e21',
+        kind: 'audio',
+        name: 'Звук',
+        pageIds: [next.id],
+        options: {
+          src: goodSource,
+        },
       },
     ],
   });
@@ -672,3 +688,52 @@ test('discarded preview loads cannot change playback status on another page or i
   pending.splice(0).forEach((fail) => fail());
   await assertPreviewReady();
 }, 45_000);
+
+test('book effect edits follow its UUID across pages and survive an empty scope', async () => {
+  await saveBook();
+  await page.getByRole('button', { name: 'Добавить страницу', exact: true }).click();
+  await selectPage(1);
+  await page.getByRole('button', { name: 'Эффекты страницы', exact: true }).click();
+  await page.getByRole('button', { name: /Категория Vibration/ }).click();
+  await page.getByRole('button', { name: 'Добавить вибрацию', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Эффекты страницы' });
+  const effectName = dialog.getByRole('textbox', { name: 'Название эффекта' });
+  await effectName.fill('Межстраничный импульс');
+  await dialog.getByText(/Область действия/).click();
+  await expect.element(dialog.getByRole('checkbox', { name: 'Страница 1', exact: true })).toBeChecked();
+  await dialog.getByRole('checkbox', { name: 'Страница 2', exact: true }).click();
+  await dialog.getByText('Дополнительные настройки', { exact: true }).click();
+  const uuid = dialog.getByRole('textbox', { name: 'UUID эффекта' });
+  await expect.element(uuid).toHaveAttribute('readonly');
+  const id = (uuid.element() as HTMLInputElement).value;
+  expect(id).toMatch(/^[0-9a-f-]{36}$/);
+  await dialog.getByRole('button', { name: 'Закрыть', exact: true }).click();
+  const assigned = await saveBook();
+
+  expect(assigned.effects[0].pageIds).toEqual(assigned.pages.map(({ id }) => id));
+  await selectPage(2);
+  await selectEffect('Межстраничный импульс');
+  await effectName.fill('Общий импульс');
+  await expect.poll(async () => (await project.readDocument()).effects[0]?.name, { timeout: 8000 })
+    .toBe('Общий импульс');
+  await dialog.getByText(/Область действия/).click();
+  await dialog.getByRole('checkbox', { name: 'Страница 2', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Дублировать', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Закрыть', exact: true }).click();
+  const saved = await saveBook();
+
+  expect(saved.effects).toHaveLength(2);
+  expect(saved.effects[0].id).toBe(id);
+  expect(saved.effects[1].id).not.toBe(id);
+  expect(saved.effects[1].pageIds).toEqual(saved.effects[0].pageIds);
+  expect(saved.effects[1].options).toEqual(saved.effects[0].options);
+  await page.getByRole('button', { name: 'Удалить страницу 1', exact: true }).click();
+  const deleted = await saveBook();
+  expect(deleted.effects.map(({ pageIds }) => pageIds)).toEqual([[], []]);
+  expect(deleted.pages[0].document.attrs?.pageEffects).toBeUndefined();
+  await page.getByRole('button', { name: 'Эффекты страницы', exact: true }).click();
+  await dialog.getByRole('checkbox', { name: 'Все эффекты книги' }).click();
+  await dialog.getByRole('searchbox', { name: 'Поиск эффектов' }).fill('копия');
+  await dialog.getByRole('button', { name: /Общий импульс \(копия\)/ }).click();
+  await expect.element(dialog.getByText(/Область действия — Без страниц/)).toBeVisible();
+}, 60_000);

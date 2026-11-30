@@ -16,7 +16,7 @@ const effects = [
   {
     id: 'rain',
     type: 'audio',
-    slug: 'Шум дождя',
+    name: 'Шум дождя',
     options: {
       type: 'sfx',
       src: 'assets/rain.mp3',
@@ -25,7 +25,7 @@ const effects = [
   {
     id: 'soundtrack',
     type: 'audio',
-    slug: 'Саундтрек',
+    name: 'Саундтрек',
     options: {
       type: 'music',
       src: 'assets/music.ogg',
@@ -35,7 +35,7 @@ const effects = [
     id: 'forest',
     type: 'background',
     kind: 'image',
-    slug: 'Лес',
+    name: 'Лес',
     options: {
       image: {
         id: 'image-1',
@@ -47,7 +47,7 @@ const effects = [
     id: 'shadow',
     type: 'frame',
     kind: 'shadow',
-    slug: 'Затемнение',
+    name: 'Затемнение',
     options: {
       shadow: {
         id: 'shadow-1',

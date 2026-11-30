@@ -6,9 +6,9 @@ import {
   useState,
 } from 'react';
 
-import type { Editor } from '@tiptap/core';
+import type { BookPage } from '@active-book/book-builder/book';
 
-import type { PageAudioAccess } from '../../../book/pageAudio';
+import type { BookEffectsAccess } from '../../../book/useBookPages';
 
 import {
   usePageEffectsState,
@@ -25,36 +25,36 @@ import {
 type StylesFlusher = (() => boolean) | null;
 
 type PageEffectsProviderProps = PropsWithChildren & {
-  editor: Editor | null;
-  pageId?: string;
-  ownerPageId?: string;
-  pageAudio?: PageAudioAccess;
+  pageId: string;
+  ownerPageId: string;
+  bookEffects: BookEffectsAccess;
+  pages: readonly BookPage[];
+  session: number;
   onStylesFlusher?: (flush: StylesFlusher) => void;
 };
 
 export const PageEffectsProvider = ({
   children,
-  editor,
-  pageId = 'page',
-  ownerPageId = pageId,
-  pageAudio,
+  pageId,
+  ownerPageId,
+  bookEffects,
+  pages,
+  session,
   onStylesFlusher,
 }: PageEffectsProviderProps) => {
-  const [selectedVisualEffectId, setSelectedVisualEffectId] = useState<string | null>(null);
-
-  const bookAudioIds = pageAudio?.ids;
+  const [activeEffectId, setActiveEffectId] = useState<string | null>(null);
 
   const {
     effects,
+    allEffects,
     writeEffects,
     getCurrentEffects,
     audioPreviewStatuses,
     setAudioPreviewStatus,
   } = usePageEffectsState({
-    editor,
     pageId,
     ownerPageId,
-    pageAudio,
+    bookEffects,
   });
 
   const {
@@ -66,8 +66,8 @@ export const PageEffectsProvider = ({
     hasUnsavedStyleChanges,
     markStylesSaved,
   } = useStylePreviews({
-    editor,
-    pageId,
+    getCurrentEffects,
+    session,
     writeEffects,
   });
 
@@ -82,12 +82,13 @@ export const PageEffectsProvider = ({
   }, [flushStylePreviews, onStylesFlusher]);
 
   const value = useMemo(() => ({
-    selectedVisualEffectId,
-    setSelectedVisualEffectId,
+    activeEffectId,
+    setActiveEffectId,
     effects,
+    allEffects,
     writeEffects,
     getCurrentEffects,
-    bookAudioIds,
+    pages,
     audioPreviewStatuses,
     setAudioPreviewStatus,
     flushStylePreviews,
@@ -98,11 +99,12 @@ export const PageEffectsProvider = ({
     updateFrameItemPreview,
     updateFrameStylePreview,
   }), [
-    selectedVisualEffectId,
+    activeEffectId,
     effects,
+    allEffects,
     writeEffects,
     getCurrentEffects,
-    bookAudioIds,
+    pages,
     audioPreviewStatuses,
     setAudioPreviewStatus,
     flushStylePreviews,

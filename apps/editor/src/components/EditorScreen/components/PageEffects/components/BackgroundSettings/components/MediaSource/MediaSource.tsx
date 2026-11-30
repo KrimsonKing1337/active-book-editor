@@ -6,6 +6,11 @@ import {
   useState,
 } from 'react';
 
+import { isVisualMediaSource } from '@active-book/book-builder/authoredEffects';
+import { isContentAssetPath } from '@active-book/book-builder/content';
+
+import { useProjectAssetUrls } from '@project/assets';
+
 import type { FilePickerWindow, ProjectFileHandle } from '@project/@types/fileSystemAccess';
 
 import { isAbortError } from '@project/errors';
@@ -67,6 +72,26 @@ export const MediaSource = ({
 
   const [isImporting, setIsImporting] = useState(false);
   const [importError, setImportError] = useState('');
+  const [sourceDraft, setSourceDraft] = useState<string | null>(null);
+  const localPaths: string[] = [];
+
+  if (isContentAssetPath(src)) {
+    localPaths.push(src);
+  }
+
+  const { errors } = useProjectAssetUrls(localPaths);
+  const assetError = errors.get(src);
+
+  const handleSourceChange = (value: string) => {
+    if (!isVisualMediaSource(value, kind)) {
+      setSourceDraft(value);
+
+      return;
+    }
+
+    setSourceDraft(null);
+    onChange(value);
+  };
 
   const {
     label,
@@ -83,6 +108,7 @@ export const MediaSource = ({
     try {
       const path = await onImportAsset(file, fileHandle);
 
+      setSourceDraft(null);
       onChangeRef.current(path);
     } catch (error) {
       setImportError(error instanceof Error ? error.message : 'Не удалось импортировать файл');
@@ -159,19 +185,31 @@ export const MediaSource = ({
       <FileChooser
         inputId={sourceInputId}
         fileInputRef={fileInputRef}
-        value={src}
+        value={sourceDraft ?? src}
         placeholder={placeholder}
         disabled={chooseFileButtonDisabled}
         onFileChange={handleFileInputChange}
         accept={accept}
         buttonLabel={chooseFileButtonLabel}
         onChoose={handleChooseFile}
-        onChange={onChange}
+        onChange={handleSourceChange}
       />
 
       <small className={styles.SourceNote}>
         Файлы из assets/ используются без копирования. Внешние файлы копируются в корень assets/
       </small>
+
+      {sourceDraft !== null && (
+        <small className={styles.ImportError} role="alert">
+          Укажите путь внутри assets/ или корректный URL
+        </small>
+      )}
+
+      {assetError && (
+        <small className={styles.ImportError} role="alert">
+          {assetError}
+        </small>
+      )}
 
       {importError && (
         <small className={styles.ImportError} role="alert">

@@ -7,11 +7,16 @@ import type {
 import type { BookProject } from '@project/@types';
 
 import type { EditorEffectDraft } from '../../@types';
+import type { EditableEffect } from '../../context/drafts';
 
 export type EffectsModalProps = {
   effects: EditorEffectDraft[];
   project: BookProject | null;
-  selectedEffect: EditorEffectDraft | null;
+  selectedEffect: EditableEffect | null;
+  showAllEffects: boolean;
+
+  onShowAllEffects: (show: boolean) => void;
+  onUpdateScope: (pageIds: string[]) => void;
 
   onClose: () => void;
   onBack: () => void;

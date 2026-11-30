@@ -11,9 +11,13 @@ const projectRoot = process.argv[2]
   ? path.resolve(process.cwd(), process.argv[2])
   : path.join(repoRoot, 'example-book');
 
-const outDir = await buildBook({
+const { outDir, warnings } = await buildBook({
   projectRoot,
   repoRoot,
 });
+
+for (const warning of warnings) {
+  console.warn(warning.message);
+}
 
 console.log(`Active Book built to ${outDir}`);

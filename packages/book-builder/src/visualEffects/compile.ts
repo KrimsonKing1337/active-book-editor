@@ -1,74 +1,60 @@
-import type { JSONContent } from '@tiptap/core';
+import type {
+  AuthoredVisualEffect,
+  EffectLifetime,
+  VisualEffectRegistration,
+} from '@active-book/types';
 
-import type { VisualEffectRegistration } from '@active-book/types';
+import type { BookDocument } from '../book';
 
-import type { AuthoredVisualEffect } from './@types';
+import { projectPageIds } from '../authoredEffects/scope';
+import { readVisualSource } from '../authoredEffects/resources';
+
 import { resolveVisualParams } from './drafts';
+import { getVisualComponentId } from './definitions';
 
-export const pageVisualEffects = (document: JSONContent): AuthoredVisualEffect[] => {
-  return document.attrs?.visualEffects ?? [];
-};
+export const visualNeedsAsset = (options: AuthoredVisualEffect['options']): boolean => {
+  const source = readVisualSource(options, 'options');
 
-type BookPage = {
-  id: string;
-  document: JSONContent;
-};
-
-type Book = {
-  pages: BookPage[];
-  visualEffects: AuthoredVisualEffect[];
-};
-
-export const compileVisualEffects = (book: Book): VisualEffectRegistration[] => {
-  const pagePositions = new Map<string, number>();
-
-  for (const [index, pageCur] of book.pages.entries()) {
-    const pageNumber = index + 1;
-
-    pagePositions.set(pageCur.id, pageNumber);
+  if (source) {
+    return source.src === '';
   }
 
-  const pageDescriptions = book.pages.flatMap((pageCur) => {
-    return pageVisualEffects(pageCur.document);
-  });
+  return options.params.kind === 'component' && !getVisualComponentId(options.definitionId);
+};
 
-  const descriptions = [
-    ...book.visualEffects,
-    ...pageDescriptions,
-  ];
+export const compileVisualEffect = (
+  description: AuthoredVisualEffect,
+  lifetime: EffectLifetime,
+): VisualEffectRegistration => {
+  const { id, options } = description;
 
-  return descriptions.map((descriptionCur) => {
-    const { lifetime } = descriptionCur;
+  return {
+    effect: {
+      ...options,
+      id,
+      params: resolveVisualParams(description),
+    },
+    lifetime,
+  };
+};
 
-    let resolvedLifetime: VisualEffectRegistration['lifetime'];
+/** Editor preview uses original asset paths and the same scope projection as the Builder. */
+export const compileVisualEffects = (book: BookDocument): VisualEffectRegistration[] => {
+  const orderedPageIds = book.pages.map(({ id }) => id);
+  const registrations: VisualEffectRegistration[] = [];
 
-    if (lifetime.type === 'page') {
-      const pageNumber = pagePositions.get(lifetime.pageId);
-
-      if (pageNumber === undefined) {
-        throw new Error(`Unknown visual page: ${lifetime.pageId}`);
-      }
-
-      resolvedLifetime = {
-        type: 'page',
-        page: pageNumber,
-      };
-    } else {
-      resolvedLifetime = lifetime;
+  for (const description of book.effects) {
+    if (description.kind !== 'visual' || description.pageIds.length === 0) {
+      continue;
     }
 
-    const params = resolveVisualParams(descriptionCur);
+    if (visualNeedsAsset(description.options)) {
+      continue;
+    }
 
-    const effect = {
-      ...descriptionCur.effect,
-      params,
-    };
+    const range = projectPageIds(orderedPageIds, description.pageIds);
+    registrations.push(compileVisualEffect(description, { type: 'range', range }));
+  }
 
-    const registration: VisualEffectRegistration = {
-      effect,
-      lifetime: resolvedLifetime,
-    };
-
-    return registration;
-  });
+  return registrations;
 };

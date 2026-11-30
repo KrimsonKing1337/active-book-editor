@@ -4,7 +4,8 @@ import path from 'node:path';
 import { build } from 'vite';
 
 import { createViteConfig } from './vite.config';
-import { compileBookDocument } from '../bookPreparation';
+import { type BuildWarning, compileBook } from '../bookPreparation';
+import { prepareLibraries } from './libraries';
 import { contentAssetPaths } from '../bookPreparation/contentAssets';
 
 type BuildBookParams = {
@@ -23,10 +24,6 @@ const getPathExists = async (targetPath: string): Promise<boolean> => {
   }
 };
 
-type PackageJsonDependencies = {
-  dependencies?: Record<string, string>
-};
-
 type PrepareRuntimeParams = {
   projectRoot: string;
   runtimeRoot: string;
@@ -37,7 +34,7 @@ const prepareRuntime = async ({
   projectRoot,
   runtimeRoot,
   tempRoot,
-}: PrepareRuntimeParams): Promise<void> => {
+}: PrepareRuntimeParams): Promise<BuildWarning[]> => {
   await fs.cp(runtimeRoot, tempRoot, { recursive: true });
 
   const bookJsonSource = path.join(projectRoot, 'book.json');
@@ -46,75 +43,65 @@ const prepareRuntime = async ({
   const bookJsonContent = await fs.readFile(bookJsonSource, 'utf8');
   const projectDocument: unknown = JSON.parse(bookJsonContent);
 
-  const assets = new Set<string>();
-  const builtDocument = compileBookDocument(projectDocument, assets);
+  const compilation = compileBook(projectDocument);
+  const {
+    document,
+    warnings,
+    assets,
+  } = compilation;
 
-  for (const assetCur of contentAssetPaths(builtDocument)) {
-    assets.add(assetCur);
+  for (const assetPath of contentAssetPaths(document)) {
+    if (!assets.has(assetPath)) {
+      assets.set(assetPath, 'page content');
+    }
   }
 
-  for (const assetPathCur of assets) {
+  for (const [assetPath, field] of assets) {
     try {
-      const file = await fs.stat(path.join(projectRoot, assetPathCur));
+      const file = await fs.stat(path.join(projectRoot, assetPath));
 
       if (!file.isFile()) {
         throw new Error('expected a file');
       }
     } catch (cause) {
-      throw new Error(`Медиафайл отсутствует или недоступен: ${assetPathCur}`, { cause });
+      throw new Error(`${field}: Медиафайл отсутствует или недоступен: ${assetPath}`, { cause });
     }
   }
 
-  const buildDocumentJsonString = JSON.stringify(builtDocument, null, 2);
+  const buildDocumentJsonString = JSON.stringify(document, null, 2);
   await fs.writeFile(bookJsonTarget, `${buildDocumentJsonString}\n`);
 
-  let dependencies: Record<string, string> = {};
-
-  try {
-    const packageRaw = await fs.readFile(path.join(projectRoot, 'package.json'), 'utf8');
-    const packageJson = JSON.parse(packageRaw) as PackageJsonDependencies;
-
-    dependencies = packageJson.dependencies ?? {};
-  } catch (error) {
-    if (!(error instanceof Error) || !('code' in error) || error.code !== 'ENOENT') {
-      throw error;
-    }
-  }
-
-  const dependenciesJsonString = JSON.stringify({ dependencies }, null, 2);
-  await fs.writeFile(path.join(tempRoot, 'custom-components.json'),`${dependenciesJsonString}\n`);
-
-  const dependenciesSource = path.join(projectRoot, 'dependencies');
-
-  if (Object.keys(dependencies).length > 0 && !await getPathExists(dependenciesSource)) {
-    throw new Error('Книга с кастомными компонентами должна содержать папку dependencies/');
-  }
-
-  if (await getPathExists(dependenciesSource)) {
-    const dependenciesTarget = path.join(tempRoot, 'public', 'dependencies');
-
-    await fs.mkdir(path.dirname(dependenciesTarget), { recursive: true });
-    await fs.cp(dependenciesSource, dependenciesTarget, { recursive: true });
-  }
+  await prepareLibraries({
+    projectRoot,
+    tempRoot,
+    compilation,
+  });
 
   const assetsSource = path.join(projectRoot, 'assets');
   const hasAssets = await getPathExists(assetsSource);
 
   if (!hasAssets) {
-    return;
+    return warnings;
   }
 
   const assetsTarget = path.join(tempRoot, 'public', 'assets');
 
   await fs.mkdir(path.dirname(assetsTarget), { recursive: true });
   await fs.cp(assetsSource, assetsTarget, { recursive: true });
+
+  return warnings;
+};
+
+export type BuildResult = {
+  outDir: string;
+  warnings: BuildWarning[];
 };
 
 export const buildBook = async ({
   projectRoot,
   repoRoot,
   outDir,
-}: BuildBookParams): Promise<string> => {
+}: BuildBookParams): Promise<BuildResult> => {
   const tempRoot = path.resolve(repoRoot, 'apps/.active-book-temp');
   const runtimeRoot = path.resolve(repoRoot, 'apps/book-runtime');
   const outDirSafe = outDir ?? path.join(repoRoot, 'dist-book');
@@ -125,7 +112,7 @@ export const buildBook = async ({
       force: true,
     });
 
-    await prepareRuntime({
+    const warnings = await prepareRuntime({
       projectRoot,
       runtimeRoot,
       tempRoot,
@@ -138,6 +125,8 @@ export const buildBook = async ({
     };
 
     await build(createViteConfig(viteConfig));
+
+    return { outDir: outDirSafe, warnings };
   } finally {
     await fs.rm(tempRoot, {
       recursive: true,
@@ -145,5 +134,4 @@ export const buildBook = async ({
     });
   }
 
-  return outDirSafe;
 };

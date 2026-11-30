@@ -15,7 +15,7 @@ export const EffectTile = ({
   path,
   onSelect,
 }: EffectTileProps) => {
-  const effectSlug = effect.slug.trim() || 'Без названия';
+  const effectSlug = effect.name.trim() || 'Без названия';
 
   const { effectType, effectDetails } = getEffectTileContent(effect);
 

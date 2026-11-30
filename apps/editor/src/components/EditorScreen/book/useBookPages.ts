@@ -8,6 +8,8 @@ import {
 
 import type { Editor } from '@tiptap/core';
 
+import type { AuthoredEffect } from '@active-book/types';
+
 import { useDispatch, useSelector } from '@active-book/core/store';
 import { mainActions, mainSelectors } from '@active-book/core/store/main';
 
@@ -21,24 +23,20 @@ import {
   replaceEditorDocument,
 } from './documents';
 
-import type { PageAudioChange } from './pageAudio';
-
-import {
-  belongsToPage,
-  getPageAudio,
-  toPageAudio,
-} from './pageAudio';
+export type BookEffectsAccess = {
+  effects: readonly AuthoredEffect[];
+  read: () => readonly AuthoredEffect[];
+  write: (effects: AuthoredEffect[]) => boolean;
+};
 
 type BookPagesOptions = {
   editor: Editor | null;
   flushStyles: () => boolean;
-  onError: (message: string) => void;
 };
 
 export const useBookPages = ({
   editor,
   flushStyles,
-  onError,
 }: BookPagesOptions) => {
   const dispatch = useDispatch();
 
@@ -47,6 +45,7 @@ export const useBookPages = ({
   const [session, setSession] = useState(0);
 
   const bookRef = useRef(book);
+  const sessionRef = useRef(0);
   const revisionRef = useRef(0);
   const activeIdRef = useRef<string | null>(null);
 
@@ -66,46 +65,6 @@ export const useBookPages = ({
 
     setRevision(revisionRef.current);
   }, []);
-
-  const readPageAudio = useCallback((pageId: string) => {
-    const audioEffects = bookRef.current.audioEffects ?? [];
-
-    return getPageAudio(audioEffects, pageId);
-  }, []);
-
-  const writePageAudio = useCallback((change: PageAudioChange) => {
-    const { pageId, effects } = change;
-
-    const current = bookRef.current;
-
-    const hasPage = current.pages.some((pageCur) => {
-      return pageCur.id === pageId;
-    });
-
-    if (!hasPage) {
-      return;
-    }
-
-    const previous = readPageAudio(pageId);
-
-    if (JSON.stringify(previous) === JSON.stringify(effects)) {
-      return;
-    }
-
-    const currentAudioEffects = current.audioEffects ?? [];
-
-    const retainedAudioEffects = currentAudioEffects.filter((effectCur) => {
-      return !belongsToPage(effectCur, pageId);
-    });
-
-    const pageAudioEffects = toPageAudio(change);
-    const audioEffects = [...retainedAudioEffects, ...pageAudioEffects];
-
-    publish({
-      ...current,
-      audioEffects,
-    });
-  }, [publish, readPageAudio]);
 
   const captureCurrentPage = useCallback(() => {
     if (!editor || !activeIdRef.current) {
@@ -159,7 +118,8 @@ export const useBookPages = ({
 
     replaceEditorDocument(editor, next.pages[0].document);
 
-    setSession((previousSession) => previousSession + 1);
+    sessionRef.current += 1;
+    setSession(sessionRef.current);
 
     activeIdRef.current = next.pages[0].id;
 
@@ -194,23 +154,32 @@ export const useBookPages = ({
   const activePosition = Math.min(Math.max(position, 1), book.pages.length);
   const activePage = book.pages[activePosition - 1];
 
-  const pageAudio = useMemo(() => {
-    const descriptions = book.audioEffects ?? [];
+  const bookEffects = useMemo<BookEffectsAccess>(() => ({
+    effects: book.effects,
+    read: () => {
+      if (sessionRef.current !== session) {
+        return [];
+      }
 
-    const effects = getPageAudio(descriptions, activePage.id);
-    const ids = descriptions.map(({ id }) => id);
+      return bookRef.current.effects;
+    },
+    write: (effects) => {
+      if (sessionRef.current !== session) {
+        return false;
+      }
 
-    return {
-      effects,
-      ids,
-      read: readPageAudio,
-      write: writePageAudio,
-    };
-  }, [
-    book.audioEffects,
-    activePage.id,
-    readPageAudio,
-    writePageAudio,
+      const current = bookRef.current;
+
+      if (JSON.stringify(effects) !== JSON.stringify(current.effects)) {
+        publish({ ...current, effects });
+      }
+
+      return true;
+    },
+  }), [
+    book.effects,
+    session,
+    publish,
   ]);
 
   useLayoutEffect(() => {
@@ -323,35 +292,25 @@ export const useBookPages = ({
 
     const pages = current.pages.filter((pageCur) => pageCur.id !== id);
 
-    const currentAudioEffects = current.audioEffects ?? [];
-
-    const audioEffects = currentAudioEffects.filter((effectCur) => {
-      return !belongsToPage(effectCur, id);
-    });
-
-    const hasOutOfBoundsAudio = audioEffects.some(({ lifetime }) => {
-      if (lifetime.type !== 'range') {
-        return false;
+    const effects = current.effects.map((effect) => {
+      if (!effect.pageIds.includes(id)) {
+        return effect;
       }
 
-      return lifetime.range.some((rangeCur) => {
-        return rangeCur.to > pages.length;
-      });
+      return { ...effect, pageIds: effect.pageIds.filter((pageId) => pageId !== id) };
     });
 
-    if (hasOutOfBoundsAudio) {
-      onError('Удаление страницы нарушит границы диапазона аудиоэффекта');
-
-      return;
-    }
-
     const selected = pages.findIndex((pageCur) => pageCur.id === activeIdRef.current);
-    const nextPosition = selected >= 0 ? selected + 1 : Math.min(index + 1, pages.length);
+    let nextPosition = Math.min(index + 1, pages.length);
+
+    if (selected >= 0) {
+      nextPosition = selected + 1;
+    }
 
     publish({
       ...current,
       pages,
-      audioEffects,
+      effects,
     });
 
     const pageIds = pages.map((cur) => cur.id);
@@ -363,7 +322,6 @@ export const useBookPages = ({
     getSnapshot,
     publish,
     dispatch,
-    onError,
   ]);
 
   const movePage = useCallback((id: string, direction: -1 | 1) => {
@@ -410,7 +368,7 @@ export const useBookPages = ({
     revision,
     activePage,
     activePosition,
-    pageAudio,
+    bookEffects,
     getSnapshot,
     getRevision,
     replaceBook,

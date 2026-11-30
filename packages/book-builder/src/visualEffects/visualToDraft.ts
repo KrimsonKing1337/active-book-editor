@@ -17,7 +17,11 @@ type PanelOptions = BackgroundOptions & FrameOptions & {
 
 /** A transient panel view. Depth and visibility remain authoritative in the description. */
 export const visualToDraft = (description: AuthoredVisualEffect): VisualDraft => {
-  const { effect, slug } = description;
+  const {
+    id,
+    options: effect,
+    name,
+  } = description;
 
   const type = getVisualCategory(effect.definitionId);
   const componentId = getVisualComponentId(effect.definitionId);
@@ -47,10 +51,10 @@ export const visualToDraft = (description: AuthoredVisualEffect): VisualDraft =>
   const visibility = structuredClone(effect.visibility ?? {});
 
   const draft = {
-    id: effect.id,
+    id,
     type,
     kind,
-    slug,
+    name,
     options,
     placement,
     depth,

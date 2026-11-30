@@ -228,11 +228,21 @@ const AudioInstance = ({
 };
 
 export const AudioInstances = ({ project, page }: AudioInstancesProps) => {
-  const { effects } = usePageEffects();
+  const {
+    effects,
+    allEffects,
+    activeEffectId,
+  } = usePageEffects();
 
-  const audioEffects = effects.filter((effectCur): effectCur is AudioEffectDraft => {
-    return effectCur.type === 'audio';
-  });
+  const eligibleIds = new Set(effects.map(({ id }) => id));
+
+  if (activeEffectId) {
+    eligibleIds.add(activeEffectId);
+  }
+
+  const audioEffects = allEffects
+    .filter((effect) => effect.type === 'audio')
+    .filter(({ id }) => eligibleIds.has(id));
 
   return (
     <>

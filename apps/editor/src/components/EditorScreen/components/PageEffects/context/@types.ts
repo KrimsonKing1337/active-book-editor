@@ -1,6 +1,8 @@
 import type { CSSProperties } from 'react';
 
-import type { EditorEffectDraft } from '../@types';
+import type { BookPage } from '@active-book/book-builder/book';
+
+import type { EditableEffect, EffectEdit } from './drafts';
 
 export type AudioPreviewStatus = {
   state: 'empty' | 'loading' | 'ready' | 'error';
@@ -48,12 +50,13 @@ export type BackgroundStylePreviewUpdate = BackgroundPreviewKeyParams & {
 export type BackgroundStylePreviewUpdater = (update: BackgroundStylePreviewUpdate) => void;
 
 export type PageEffectsContextValue = {
-  selectedVisualEffectId: string | null;
-  setSelectedVisualEffectId: (id: string | null) => void;
-  effects: EditorEffectDraft[];
-  writeEffects: (effects: EditorEffectDraft[]) => void;
-  getCurrentEffects: () => EditorEffectDraft[];
-  bookAudioIds?: readonly string[];
+  activeEffectId: string | null;
+  setActiveEffectId: (id: string | null) => void;
+  effects: EditableEffect[];
+  allEffects: EditableEffect[];
+  pages: readonly BookPage[];
+  writeEffects: (effects: EffectEdit[]) => boolean;
+  getCurrentEffects: () => EditableEffect[];
   audioPreviewStatuses: Record<string, AudioPreviewStatus>;
   setAudioPreviewStatus: (id: string, status: AudioPreviewStatus | null) => void;
   flushStylePreviews: () => boolean;

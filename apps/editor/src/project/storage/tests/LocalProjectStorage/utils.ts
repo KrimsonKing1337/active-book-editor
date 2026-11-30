@@ -13,7 +13,7 @@ import { LocalProjectStorage } from '../../LocalProjectStorage';
 export const book: BookDocument = {
   type: 'book',
   pages: [{ id: 'page', document: { type: 'doc', content: [] } }],
-  visualEffects: [],
+  effects: [],
 };
 
 export const createFile = (name: string) => {

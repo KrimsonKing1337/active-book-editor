@@ -1,7 +1,6 @@
 import {
   type ChangeEvent,
   useRef,
-  useState,
 } from 'react';
 
 import type { EffectAutoPlay } from '@active-book/types';
@@ -39,7 +38,6 @@ import styles from './BackgroundSettings.module.scss';
 
 export type BackgroundSettingsProps = {
   effect: BackgroundEffectDraft;
-  effects: BackgroundEffectDraft[];
   project: BookProject | null;
 
   onLoadingChange: (loading: boolean, message?: string) => void;
@@ -56,7 +54,6 @@ type ImportAssetOptions = {
 
 export const BackgroundSettings = ({
   effect,
-  effects,
   project,
 
   onLoadingChange,
@@ -67,7 +64,6 @@ export const BackgroundSettings = ({
   const updateStylePreview = useBackgroundStylePreviewUpdater();
   const { flushStylePreviews, getCurrentEffects } = usePageEffects();
 
-  const [idDraft, setIdDraft] = useState(effect.id);
 
   const importsInProgressRef = useRef(0);
 
@@ -80,33 +76,20 @@ export const BackgroundSettings = ({
   };
 
   const updateOptions = (updates: Partial<BackgroundOptions>) => {
+    const current = getCurrentEffects().find(({ id }) => id === effect.id);
+
+    if (current?.type !== 'background') {
+      return;
+    }
+
     const options = {
-      ...effect.options,
+      ...current.options,
       ...updates,
     };
 
     const updatedEffect = {
-      ...effect,
+      ...current,
       options,
-    };
-
-    onUpdate(effect.id, updatedEffect);
-  };
-
-  const updateId = () => {
-    const normalized = idDraft.trim();
-
-    const alreadyExists = effects.some((effectCur) => {
-      return effectCur.id === normalized && effectCur.id !== effect.id;
-    });
-
-    if (!normalized || alreadyExists) {
-      return;
-    }
-
-    const updatedEffect = {
-      ...effect,
-      id: normalized,
     };
 
     onUpdate(effect.id, updatedEffect);
@@ -168,11 +151,11 @@ export const BackgroundSettings = ({
 
     const currentEffects = getCurrentEffects();
 
-    const currentEffect = currentEffects.find((effectCur): effectCur is BackgroundEffectDraft => {
+    const currentEffect = currentEffects.find((effectCur) => {
       return effectCur.type === 'background' && effectCur.id === effect.id;
     });
 
-    if (!currentEffect) {
+    if (currentEffect?.type !== 'background') {
       return;
     }
 
@@ -207,14 +190,10 @@ export const BackgroundSettings = ({
     onUpdate(effect.id, updatedEffect);
   };
 
-  const handleIdDraftChange = (e: ChangeEvent<HTMLInputElement>) => {
-    setIdDraft(e.target.value);
-  };
-
   const handleNameInputChange = (e: ChangeEvent<HTMLInputElement>) => {
     const updatedEffect = {
       ...effect,
-      slug: e.target.value,
+      name: e.target.value,
     };
 
     onUpdate(effect.id, updatedEffect);
@@ -271,22 +250,9 @@ export const BackgroundSettings = ({
             Название эффекта
           </span>
 
-          <TextInput maxLength={120} value={effect.slug} onChange={handleNameInputChange} />
+          <TextInput maxLength={120} value={effect.name} onChange={handleNameInputChange} />
         </label>
 
-        <div className={styles.Field}>
-          <span>
-            ID эффекта
-          </span>
-
-          <div className={styles.Row}>
-            <TextInput maxLength={80} value={idDraft} onChange={handleIdDraftChange} />
-
-            <Button variant="success" onClick={updateId}>
-              Применить
-            </Button>
-          </div>
-        </div>
 
         <VisualRegionSettings
           placement={effect.placement}

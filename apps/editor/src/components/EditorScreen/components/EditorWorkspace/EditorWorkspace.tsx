@@ -133,7 +133,7 @@ export const EditorWorkspace = () => {
     getRevision,
     getSnapshot,
     movePage,
-    pageAudio,
+    bookEffects,
     replaceBook,
     revision,
     selectPage,
@@ -141,7 +141,6 @@ export const EditorWorkspace = () => {
   } = useBookPages({
     editor,
     flushStyles,
-    onError: setProjectMessage,
   });
 
   const pageScope = `${session}:${activePage.id}`;
@@ -345,10 +344,11 @@ export const EditorWorkspace = () => {
     <ProjectAssetsProvider project={project}>
       <CustomComponentsContext value={libraries.registry}>
         <PageEffectsProvider
-          editor={editor}
           pageId={pageScope}
           ownerPageId={activePage.id}
-          pageAudio={pageAudio}
+          bookEffects={bookEffects}
+          pages={book.pages}
+          session={session}
           onStylesFlusher={registerStylesFlusher}
         >
           <div className={editorScreenClassNames}>

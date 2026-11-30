@@ -1,9 +1,11 @@
 
-import type { JsonObject, VisualLength } from '@active-book/types';
+import type {
+  AuthoredVisualOptions,
+  JsonObject,
+  VisualLength,
+} from '@active-book/types';
 
 import { copyVisualData } from '@active-book/core/controllers/visualEffects/utils';
-
-import type { AuthoredVisualEffect } from './@types';
 
 import { backgroundEffectKinds, frameEffectKinds } from '../effects';
 
@@ -14,7 +16,7 @@ import {
   VISUAL_REGIONS,
 } from './constants';
 
-import { getVisualCategory } from './definitions';
+import { getVisualCategory, getVisualComponentId } from './definitions';
 
 const regions = new Set<string>(VISUAL_REGIONS);
 const anchors = new Set<string>(VISUAL_ANCHORS);
@@ -209,49 +211,6 @@ const isValidVisibility = (value: unknown): boolean => {
   return value.sides.every((side) => sides.has(String(side)));
 };
 
-const isValidRange = (value: unknown): boolean => {
-  if (!isRecord(value)) {
-    return false;
-  }
-
-  const { from, to } = value;
-
-  if (typeof from !== 'number' || !Number.isInteger(from)) {
-    return false;
-  }
-
-  if (typeof to !== 'number' || !Number.isInteger(to)) {
-    return false;
-  }
-
-  const hasValidStart = from >= 1;
-  const hasValidEnd = to >= from;
-
-  return hasValidStart && hasValidEnd;
-};
-
-const isValidLifetime = (value: unknown): boolean => {
-  if (!isRecord(value)) {
-    return false;
-  }
-
-  if (value.type === 'page') {
-    const pageId = value.pageId;
-
-    return typeof pageId === 'string' && pageId.trim().length > 0;
-  }
-
-  if (value.type !== 'range') {
-    return false;
-  }
-
-  if (!Array.isArray(value.range)) {
-    return false;
-  }
-
-  return value.range.every(isValidRange);
-};
-
 const isValidDepth = (value: unknown): boolean => {
   if (!isRecord(value)) {
     return false;
@@ -294,79 +253,112 @@ const isValidAutoPlay = (value: unknown): boolean => {
   return value === 'onRangeEnter' || value === 'onPageEnter';
 };
 
-export const isAuthoredVisualEffect = (value: unknown): value is AuthoredVisualEffect => {
+const assertBuiltinItems = (params: Record<string, unknown>, address: string) => {
+  const { kind } = params;
+
+  if (kind !== 'image' && kind !== 'video' && kind !== 'shadow' && kind !== 'text') {
+    return;
+  }
+
+  const item = params[kind];
+  const field = `${address}.params.${kind}`;
+
+  if ((kind === 'image' || kind === 'video') && item === undefined) {
+    return;
+  }
+
+  if (!isRecord(item) || typeof item.id !== 'string' || !item.id.trim()) {
+    throw new Error(`${field}.id: expected a nonempty internal item ID`);
+  }
+
+  if (kind === 'text') {
+    for (const side of ['leftText', 'rightText']) {
+      if (typeof item[side] !== 'string') {
+        throw new Error(`${field}.${side}: expected text`);
+      }
+    }
+  }
+};
+
+export function assertVisualOptions(value: unknown, address: string): asserts value is AuthoredVisualOptions {
   if (!isRecord(value)) {
-    return false;
+    throw new Error(`${address}: expected visual options`);
+  }
+
+  const fields = new Set([
+    'definitionId',
+    'autoPlay',
+    'params',
+    'placement',
+    'visibility',
+    'depth',
+  ]);
+
+  for (const key of Object.keys(value)) {
+    if (!fields.has(key)) {
+      throw new Error(`${address}.${key}: unknown visual field`);
+    }
   }
 
   const {
-    effect,
-    slug,
-    lifetime,
-  } = value;
-
-  if (!isRecord(effect) || typeof slug !== 'string') {
-    return false;
-  }
-
-  const {
-    id,
     definitionId,
     autoPlay,
     params,
     placement,
     visibility,
     depth,
-  } = effect;
+  } = value;
 
-  const hasValidId = typeof id === 'string' && id.trim().length > 0;
-  const hasValidDefinitionId = typeof definitionId === 'string';
-
-  if (!hasValidId || !hasValidDefinitionId) {
-    return false;
-  }
-
-  if (!isRecord(params)) {
-    return false;
-  }
-
-  if (!isValidAutoPlay(autoPlay)) {
-    return false;
-  }
-
-  const isBackgroundVideo = definitionId === 'builtin.background' && params.kind === 'video';
-
-  if (isBackgroundVideo && isRecord(params.video)) {
-    const hasNestedAutoPlay = Object.hasOwn(params.video, 'autoPlay');
-
-    if (hasNestedAutoPlay) {
-      return false;
-    }
-  }
-
-  const hasValidPlacement = isValidPlacement(placement);
-  const hasValidVisibility = isValidVisibility(visibility);
-  const hasValidDepth = isValidDepth(depth);
-  const hasValidLifetime = isValidLifetime(lifetime);
-
-  const hasValidLayout = hasValidPlacement && hasValidVisibility;
-
-  if (!hasValidLayout || !hasValidDepth || !hasValidLifetime) {
-    return false;
+  if (typeof definitionId !== 'string') {
+    throw new Error(`${address}.definitionId: expected a definition ID`);
   }
 
   try {
-    const hasValidKind = isValidEffectKind(definitionId, params.kind);
-
-    if (!hasValidKind) {
-      return false;
-    }
-
-    // Проверяем JSON-совместимость всего описания эффекта.
-    copyVisualData(value as JsonObject);
-  } catch {
-    return false;
+    getVisualCategory(definitionId);
+  } catch (cause) {
+    throw new Error(`${address}.definitionId: unknown definition "${definitionId}"`, { cause });
   }
 
-  return true;
-};
+  if (!isRecord(params) || !isValidEffectKind(definitionId, params.kind)) {
+    throw new Error(`${address}.params: invalid parameters for "${definitionId}"`);
+  }
+
+  if (definitionId.startsWith('custom.')) {
+    const component = getVisualComponentId(definitionId);
+    const separator = component?.lastIndexOf('/') ?? -1;
+
+    if (!component || separator < 1 || separator === component.length - 1) {
+      throw new Error(`${address}.definitionId: expected a custom package and component name`);
+    }
+  } else if (definitionId === 'builtin.frame' || params.kind !== 'shadow') {
+    assertBuiltinItems(params, address);
+  }
+
+  if (!isValidAutoPlay(autoPlay)) {
+    throw new Error(`${address}.autoPlay: invalid playback mode`);
+  }
+
+  if (!isValidPlacement(placement)) {
+    throw new Error(`${address}.placement: invalid visual placement`);
+  }
+
+  if (!isValidVisibility(visibility)) {
+    throw new Error(`${address}.visibility: invalid visual visibility`);
+  }
+
+  if (!isValidDepth(depth)) {
+    throw new Error(`${address}.depth: invalid visual depth`);
+  }
+
+  if (definitionId === 'builtin.background' && params.kind === 'video' && isRecord(params.video)) {
+    if (Object.hasOwn(params.video, 'autoPlay')) {
+      throw new Error(`${address}.params.video.autoPlay: use options.autoPlay`);
+    }
+  }
+
+  try {
+    copyVisualData(params as JsonObject);
+  } catch (cause) {
+    throw new Error(`${address}.params: expected serializable JSON`, { cause });
+  }
+}

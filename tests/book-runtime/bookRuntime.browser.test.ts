@@ -105,28 +105,37 @@ test('production book selects stable page IDs in a persistent viewport with page
     return readSaved();
   };
   const initial = await readSaved();
-  const originalIds = initial.pages.flatMap((cur) => cur.document.attrs?.visualEffects.map((visual: { effect: { id: string } }) => visual.effect.id) ?? []);
+  const originalIds = initial.effects.map(({ id }) => id);
   await editor.getByTestId('native-visual').waitFor();
   const native = await editor.getByTestId('native-visual').elementHandle();
-  const image = await editor.locator('[data-effect-id="range-image"] img').elementHandle();
-  const video = await editor.locator('[data-effect-id="range-video"] video').elementHandle();
+  const rangeImageSelector = '[data-effect-id="fa348f7c-26d6-594d-95fa-fb1b5daf6844"] img';
+  const rangeVideoSelector = '[data-effect-id="eb5b5894-9f1d-5e52-a2cb-51dd49e8f44d"] video';
+  const rangeSurface = editor.locator('[data-visual-surface="eb5b5894-9f1d-5e52-a2cb-51dd49e8f44d"]');
+  const image = await editor.locator(rangeImageSelector).elementHandle();
+  const video = await editor.locator(rangeVideoSelector).elementHandle();
   assert(native && image && video);
   const editorViewport = await editor.locator('[data-story-region="storyViewport"]').elementHandle();
   const editorNarrative = await editor.locator('#narrative').elementHandle();
   const editorToolbar = await editor.locator('#Toolbar').elementHandle();
   assert(editorViewport && editorNarrative && editorToolbar);
   const editorUrl = editor.url();
-  await editor.waitForFunction(() => (document.querySelector<HTMLVideoElement>('[data-effect-id="range-video"] video')?.currentTime ?? 0) > 0.2);
+  await editor.waitForFunction((selector) => {
+    const current = document.querySelector<HTMLVideoElement>(selector);
+    return (current?.currentTime ?? 0) > 0.2;
+  }, rangeVideoSelector);
   await editor.getByRole('button', { name: 'Скрыть фон', exact: true }).click();
-  assert(await video.evaluate((element) => element === document.querySelector('[data-effect-id="range-video"] video') && element instanceof HTMLVideoElement && !element.paused));
-  assert.equal(await editor.locator('[data-visual-surface="range-video"]').evaluate((element) => getComputedStyle(element).visibility), 'hidden');
+  assert(await video.evaluate((element, selector) => {
+    return element === document.querySelector(selector) && element instanceof HTMLVideoElement && !element.paused;
+  }, rangeVideoSelector));
+  const visibility = await rangeSurface.evaluate((element) => getComputedStyle(element).visibility);
+  assert.equal(visibility, 'hidden');
   await editor.getByRole('button', { name: 'Показать фон', exact: true }).click();
   await editor.evaluate(() => window.dispatchEvent(new Event('increment-native')));
   await editor.getByTestId('native-visual').filter({ hasText: '1' }).waitFor();
   await editor.getByRole('button', { name: 'Страница 3', exact: true }).click();
   assert(await native.evaluate((element) => element === document.querySelector('[data-testid="native-visual"]')));
-  assert(await image.evaluate((element) => element === document.querySelector('[data-effect-id="range-image"] img')));
-  assert(await video.evaluate((element) => element === document.querySelector('[data-effect-id="range-video"] video')));
+  assert(await image.evaluate((element, selector) => element === document.querySelector(selector), rangeImageSelector));
+  assert(await video.evaluate((element, selector) => element === document.querySelector(selector), rangeVideoSelector));
   assert(await editorViewport.evaluate((element) => element === document.querySelector('[data-story-region="storyViewport"]')));
   assert(await editorNarrative.evaluate((element) => element === document.querySelector('#narrative')));
   assert(await editorToolbar.evaluate((element) => element === document.querySelector('#Toolbar')));
@@ -212,13 +221,14 @@ test('production book selects stable page IDs in a persistent viewport with page
     await editor.locator('[data-visual-selection]').waitFor({ state: 'detached' });
   }
   const authored = await save();
-  assert.equal(authored.pages[0].document.attrs?.visualEffects.length, 4);
-  assert.equal(authored.pages[0].document.attrs?.pageEffects.background, undefined);
-  assert.equal(authored.pages[0].document.attrs?.pageEffects.frame, undefined);
-  const newFrame = authored.pages[0].document.attrs?.visualEffects.find((cur: { slug: string }) => cur.slug === 'Создано в редакторе Frame');
-  assert.equal(newFrame.effect.params.shadow.thickness, 45);
-  assert.equal(newFrame.effect.placement.region, 'toolbarFrame');
-  assert.deepEqual(newFrame.effect.visibility, {
+  assert(authored.pages.every(({ document }) => !document.attrs?.visualEffects && !document.attrs?.pageEffects));
+  const newFrame = authored.effects.find(({ name }) => name === 'Создано в редакторе Frame');
+  assert(newFrame?.kind === 'visual');
+  const compiledShadow = newFrame.options.params.shadow;
+  assert(compiledShadow && typeof compiledShadow === 'object' && 'thickness' in compiledShadow);
+  assert.equal(compiledShadow.thickness, 45);
+  assert.equal(newFrame.options.placement.region, 'toolbarFrame');
+  assert.deepEqual(newFrame.options.visibility, {
     sides: ['top', 'right', 'left'],
     frameWidth: {
       top: {
@@ -239,17 +249,17 @@ test('production book selects stable page IDs in a persistent viewport with page
       },
     },
   });
-  const frameElement = await editor.locator(`[data-effect-id="${newFrame.effect.id}"]`).elementHandle();
+  const frameElement = await editor.locator(`[data-effect-id="${newFrame.id}"]`).elementHandle();
   assert(frameElement);
   await editor.getByRole('button', { name: 'Добавить страницу', exact: true }).click();
   await editor.getByRole('button', { name: 'Удалить страницу 4', exact: true }).click();
   const afterDelete = await save();
-  assert.deepEqual(afterDelete.visualEffects, initial.visualEffects);
+  assert.deepEqual(afterDelete.effects, authored.effects);
   await editor.reload();
   await editor.getByText('Альфа: первая страница', { exact: true }).waitFor();
   const reopened = await readSaved();
   assert.deepEqual(reopened, afterDelete);
-  const allIds = reopened.pages.flatMap((cur) => cur.document.attrs?.visualEffects.map((visual: { effect: { id: string } }) => visual.effect.id) ?? []);
+  const allIds = reopened.effects.map(({ id }) => id);
   assert(originalIds.every((id: string) => allIds.includes(id)));
   await editor.getByRole('textbox', { name: 'Текст страницы', exact: true }).click();
   await editor.keyboard.press('Control+End');
@@ -277,10 +287,12 @@ test('production book selects stable page IDs in a persistent viewport with page
   await editor.getByText('Готово: результат в dist-book/', { exact: true }).waitFor({ timeout: 60000 });
   assert.deepEqual(editorErrors, []);
 
-  assert.deepEqual(compiled.visualEffects.map((cur) => cur.effect.id).sort(), [
-    ...finalSaved.visualEffects.map((cur) => cur.effect.id),
-    ...finalSaved.pages.flatMap((cur) => cur.document.attrs?.visualEffects.map((visual: { effect: { id: string } }) => visual.effect.id) ?? []),
-  ].sort());
+  const assignedVisualIds = finalSaved.effects
+    .filter(({ kind, pageIds }) => kind === 'visual' && pageIds.length > 0)
+    .map(({ id }) => id).sort();
+  assert.deepEqual(compiled.visualEffects.map((cur) => cur.effect.id).sort(), assignedVisualIds);
+  assert(!('effects' in compiled));
+  await editor.getByText(/Без выбранного файла.*Ассет не выбран/).waitFor();
   assert(compiled.pages.every((cur) => !cur.document.attrs?.visualEffects && !cur.document.attrs?.pageEffects));
 
   const hardware = compiled.hardwareEffects.map(({ type, autoPlay, lifetime }) => ({
@@ -292,12 +304,12 @@ test('production book selects stable page IDs in a persistent viewport with page
     {
       type: 'vibration',
       autoPlay: 'onPageEnter',
-      lifetime: { type: 'page', page: 1 },
+      lifetime: { type: 'range', range: [{ from: 1, to: 1 }] },
     },
     {
       type: 'flashlight',
       autoPlay: 'onRangeEnter',
-      lifetime: { type: 'page', page: 1 },
+      lifetime: { type: 'range', range: [{ from: 1, to: 1 }] },
     },
   ]);
 
@@ -415,15 +427,23 @@ test('production book selects stable page IDs in a persistent viewport with page
     .evaluate((element) => getComputedStyle(element).fontStyle), 'italic');
   await page.getByTestId('native-visual').waitFor();
   const nativeParams = JSON.parse(await page.getByTestId('native-visual').getAttribute('data-params') ?? '{}');
-  assert.deepEqual(nativeParams, compiled.visualEffects.find((cur) => cur.effect.id === 'range-native')?.effect.params);
-  assert.equal(await page.locator(`[data-effect-id="${newFrame.effect.id}"]`).count(), 1);
-  assert.equal(await page.locator('[data-effect-id="range-image"] img').evaluate((element) => getComputedStyle(element).filter), 'brightness(1.2)');
+  const nativeEffectId = '2e10843a-6d94-5c62-9a74-ad0cbfc3d836';
+  const nativeEffect = compiled.visualEffects.find(({ effect }) => effect.id === nativeEffectId);
+  assert.deepEqual(nativeParams, nativeEffect?.effect.params);
+  assert.equal(await page.locator(`[data-effect-id="${newFrame.id}"]`).count(), 1);
+  const imageFilter = await page.locator(rangeImageSelector).evaluate((element) => getComputedStyle(element).filter);
+  assert.equal(imageFilter, 'brightness(1.2)');
 
   await page.waitForFunction(() => document.querySelector('[data-testid="custom-badge"]')
     ?.getAttribute('data-audio-alpha') === 'true');
   await page.getByTestId('custom-badge').click();
   assert.equal(await page.getByTestId('custom-badge').textContent(), 'Кастомная вставка: 1');
 
+  const pageVisualIds = {
+    alpha: ['2bc6bc04-e035-5dfa-8f9e-ef2bf5246580', 'b68e3484-bdcb-5576-9236-8c04e573b665'],
+    gamma: ['61ef6328-4017-5f08-b19b-d199d6aa411a', '0a18ec22-61e7-5395-ae0a-df7fd42f080e'],
+    beta: ['a93ceb35-ccaa-51c0-abb6-dd28e2b87ca4', '68fa1c03-776f-5c80-a221-07cdd1f2c245'],
+  };
   for (const [number, id, title] of [
     [1, 'alpha', 'Из редактора. Альфа: первая страница'],
     [2, 'gamma', 'Гамма: третья страница'],
@@ -433,16 +453,17 @@ test('production book selects stable page IDs in a persistent viewport with page
     await page.getByText(title, { exact: true }).waitFor();
     await page.getByText(`${number} из 3`, { exact: true }).waitFor();
     assert.equal(await page.locator('#story-shell').getAttribute('data-page-id'), `stable-${id}`);
-    await page.locator(`[data-effect-id="bg-${id}"]`).waitFor({ state: 'attached' });
-    await page.locator(`[data-effect-id="frame-${id}"]`).waitFor({ state: 'attached' });
+    for (const effectId of pageVisualIds[id]) {
+      await page.locator(`[data-effect-id="${effectId}"]`).waitFor({ state: 'attached' });
+    }
     await page.waitForFunction((id) => {
       const badge = document.querySelector('[data-testid="custom-badge"]');
-      return badge?.getAttribute('data-audio-alpha') === String(id === 'alpha')
+      return badge?.getAttribute('data-audio-alpha') === String(id === 'alpha' || id === 'gamma')
         && badge?.getAttribute('data-audio-beta') === String(id === 'beta');
     }, id);
     if (id === 'gamma') await page.getByTestId('custom-effect').waitFor({ state: 'attached' });
     if (id === 'alpha') {
-      const surface = page.locator(`[data-visual-surface="${newFrame.effect.id}"]`);
+      const surface = page.locator(`[data-visual-surface="${newFrame.id}"]`);
       await surface.waitFor();
       assert.equal(await surface.evaluate((node) => node.parentElement?.dataset.visualHost), 'toolbarFrame');
       assert.deepEqual(await surface.boundingBox(), await page.locator('[data-story-region="toolbarFrame"]').boundingBox());
@@ -451,7 +472,7 @@ test('production book selects stable page IDs in a persistent viewport with page
       assert(!mask.includes('11px'), 'the disabled bottom side does not contribute a gradient');
     }
     if (number > 1) {
-      assert.equal(await page.locator('[data-effect-id="bg-alpha"]').count(), 0);
+      assert.equal(await page.locator('[data-effect-id="2bc6bc04-e035-5dfa-8f9e-ef2bf5246580"]').count(), 0);
       assert.equal(await page.getByTestId('custom-badge').textContent(), 'Кастомная вставка: 0');
     }
     assert.equal(await book.evaluate((element) => element === document.querySelector('[data-story-region="story"]')), true);

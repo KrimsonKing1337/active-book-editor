@@ -1,4 +1,4 @@
-import { type ChangeEvent, useState } from 'react';
+import { type ChangeEvent } from 'react';
 
 import type { EffectAutoPlay } from '@active-book/types';
 
@@ -29,7 +29,6 @@ type NumericVibrationOptionName = keyof Pick<VibrationOptions, 'duration' | 'del
 
 export type VibrationSettingsProps = {
   effect: VibrationEffectDraft;
-  existingIds: string[];
   onUpdate: (previousId: string, effect: VibrationEffectDraft) => void;
   onDuplicate: () => void;
   onDelete: () => void;
@@ -37,54 +36,24 @@ export type VibrationSettingsProps = {
 
 export const VibrationSettings = ({
   effect,
-  existingIds,
   onUpdate,
   onDuplicate,
   onDelete,
 }: VibrationSettingsProps) => {
   const { options } = effect;
 
-  const [idDraft, setIdDraft] = useState(effect.id);
 
   const { vibrationOn, vibrationOff } = useVibration();
 
   const isVibrationAvailable = useSelector(mainSelectors.isVibrationAvailable);
   const vibrationIsEnabled = useSelector(configSelectors.vibration);
 
-  const normalizedId = idDraft.trim();
-  const idIsEmpty = normalizedId.length === 0;
-
-  let idError = '';
-
-  const idAlreadyExists = existingIds.some((idCur) => {
-    return idCur !== effect.id && idCur === normalizedId;
-  });
-
-  if (idIsEmpty) {
-    idError = 'ID не может быть пустым';
-  } else if (idAlreadyExists) {
-    idError = 'Такой ID уже существует';
-  }
-
   const canPreview = options.duration > 0;
 
-  const updateId = () => {
-    if (idError || idDraft === effect.id) {
-      return;
-    }
-
-    const updatedEffect = {
-      ...effect,
-      id: normalizedId,
-    };
-
-    onUpdate(effect.id, updatedEffect);
-  };
-
-  const updateSlug = (slug: string) => {
+  const updateName = (name: string) => {
     onUpdate(effect.id, {
       ...effect,
-      slug,
+      name,
     });
   };
 
@@ -117,12 +86,8 @@ export const VibrationSettings = ({
     updateOption(name, normalized);
   };
 
-  const handleIdChange = (event: ChangeEvent<HTMLInputElement>) => {
-    setIdDraft(event.target.value);
-  };
-
-  const handleSlugChange = (event: ChangeEvent<HTMLInputElement>) => {
-    updateSlug(event.target.value);
+  const handleNameChange = (event: ChangeEvent<HTMLInputElement>) => {
+    updateName(event.target.value);
   };
 
   const handleDurationChange = (value: number) => {
@@ -156,14 +121,6 @@ export const VibrationSettings = ({
     previewDescription = 'Устройство не поддерживает вибрацию. Будет показана экранная имитация';
   }
 
-  let idErrorDescription: string | undefined;
-
-  if (idError) {
-    idErrorDescription = 'vibration-effect-id-error';
-  }
-
-  const isIdUpdateDisabled = Boolean(idError) || idDraft === effect.id;
-
   return (
     <div className={styles.VibrationSettings}>
       <div className={styles.Fields}>
@@ -175,9 +132,9 @@ export const VibrationSettings = ({
           <TextInput
             type="text"
             maxLength={120}
-            value={effect.slug}
+            value={effect.name}
             placeholder="Например, лёгкий толчок"
-            onChange={handleSlugChange}
+            onChange={handleNameChange}
           />
 
           <small>
@@ -185,34 +142,6 @@ export const VibrationSettings = ({
           </small>
         </label>
 
-        <div className={styles.Field}>
-          <label htmlFor="vibration-effect-id">
-            ID эффекта
-          </label>
-
-          <div className={styles.IdRow}>
-            <TextInput
-              id="vibration-effect-id"
-              type="text"
-              maxLength={80}
-              value={idDraft}
-              aria-invalid={Boolean(idError)}
-              aria-describedby={idErrorDescription}
-              spellCheck={false}
-              onChange={handleIdChange}
-            />
-
-            <Button variant="success" disabled={isIdUpdateDisabled} onClick={updateId}>
-              Применить
-            </Button>
-          </div>
-
-          {idError && (
-            <small id="vibration-effect-id-error" className={styles.Error}>
-              {idError}
-            </small>
-          )}
-        </div>
 
         <label className={styles.Field}>
           <span>

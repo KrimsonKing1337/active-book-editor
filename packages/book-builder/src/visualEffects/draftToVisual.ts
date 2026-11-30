@@ -11,7 +11,7 @@ import { customVisualDefinitionId } from './definitions';
 
 type DraftToVisualOptions = {
   draft: VisualDraft;
-  pageId: string;
+  pageIds: string[];
   previous?: AuthoredVisualEffect;
 };
 
@@ -27,14 +27,14 @@ const Z_INDEX_STYLE_PROPERTIES = [
 
 export const draftToVisual = ({
   draft,
-  pageId,
+  pageIds,
   previous,
 }: DraftToVisualOptions): AuthoredVisualEffect => {
   const {
     id,
     kind,
     type,
-    slug,
+    name,
     options,
   } = draft;
 
@@ -94,12 +94,11 @@ export const draftToVisual = ({
   }
 
   // Placement and depth are authored metadata, shared by all visual implementations.
-  const placement = draft.placement ?? previous?.effect.placement ?? defaultEffect.placement;
-  const depth = draft.depth ?? previous?.effect.depth ?? defaultEffect.depth;
-  const visibility = draft.visibility ?? previous?.effect.visibility ?? defaultEffect.visibility;
+  const placement = draft.placement ?? previous?.options.placement ?? defaultEffect.placement;
+  const depth = draft.depth ?? previous?.options.depth ?? defaultEffect.depth;
+  const visibility = draft.visibility ?? previous?.options.visibility ?? defaultEffect.visibility;
 
-  const effect: AuthoredVisualEffect['effect'] = {
-    ...defaultEffect,
+  const effect: AuthoredVisualEffect['options'] = {
     definitionId,
     params,
     placement,
@@ -107,20 +106,17 @@ export const draftToVisual = ({
     depth,
   };
 
-  const autoPlay = draft.autoPlay ?? previous?.effect.autoPlay;
+  const autoPlay = draft.autoPlay ?? previous?.options.autoPlay;
 
   if (autoPlay !== undefined) {
     effect.autoPlay = autoPlay;
   }
 
-  const lifetime: AuthoredVisualEffect['lifetime'] = previous ? previous.lifetime : {
-    type: 'page',
-    pageId,
-  };
-
   return {
-    effect,
-    slug,
-    lifetime,
+    id,
+    name,
+    pageIds,
+    kind: 'visual',
+    options: effect,
   };
 };

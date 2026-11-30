@@ -4,7 +4,7 @@ import path from 'node:path';
 
 import { randomUUID } from 'node:crypto';
 
-import { buildBook } from '../build/build';
+import { type BuildResult, buildBook } from '../build/build';
 
 import { BUILD_ROOT_NAME } from './constants';
 
@@ -98,7 +98,7 @@ export const getBuildSessionFilePath = ({
 export const completeBuildSession = async (
   repoRoot: string,
   sessionId: string,
-): Promise<string> => {
+): Promise<BuildResult> => {
   const sessionRoot = getActiveSessionRoot(repoRoot, sessionId);
   const bookJsonPath = path.join(sessionRoot, 'book.json');
 

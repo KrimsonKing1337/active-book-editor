@@ -8,14 +8,7 @@ import type { BackgroundEffectKind, FrameEffectKind } from '@active-book/book-bu
 
 import type { BookProject } from '@project/@types';
 
-import type {
-  AudioEffectDraft,
-  BackgroundEffectDraft,
-  EditorEffectDraft,
-  VibrationEffectDraft,
-  FlashlightEffectDraft,
-  FrameEffectDraft,
-} from './@types';
+import type { AudioEffectDraft, EditorEffectDraft } from './@types';
 
 import { usePageEffects } from './context';
 import { EffectsModal } from './components';
@@ -38,15 +31,17 @@ export type PageEffectsProps = {
 export const PageEffects = ({ project, onSaveProject }: PageEffectsProps) => {
   const {
     effects,
+    allEffects,
     writeEffects,
     getCurrentEffects,
     flushStylePreviews,
     hasUnsavedStyleChanges,
     markStylesSaved,
-    setSelectedVisualEffectId,
+    setActiveEffectId,
   } = usePageEffects();
 
   const [isOpen, setIsOpen] = useState(false);
+  const [showAllEffects, setShowAllEffects] = useState(false);
   const [selectedEffectId, setSelectedEffectId] = useState<string | null>(null);
   const [isSavingStyles, setIsSavingStyles] = useState(false);
   const [styleSaveError, setStyleSaveError] = useState('');
@@ -117,21 +112,21 @@ export const PageEffects = ({ project, onSaveProject }: PageEffectsProps) => {
     });
   };
 
-  const selectedEffect = effects.find((cur) => cur.id === selectedEffectId);
-  const selectedEffectType = selectedEffect?.type;
-
+  const selectedEffect = allEffects.find((cur) => cur.id === selectedEffectId);
   useLayoutEffect(() => {
-    const isVisualEffect = selectedEffectType === 'background' || selectedEffectType === 'frame';
-    const effectId = (isOpen && isVisualEffect) ? selectedEffectId : null;
+    let activeId = null;
 
-    setSelectedVisualEffectId(effectId);
+    if (isOpen) {
+      activeId = selectedEffectId;
+    }
 
-    return () => setSelectedVisualEffectId(null);
+    setActiveEffectId(activeId);
+
+    return () => setActiveEffectId(null);
   }, [
     isOpen,
     selectedEffectId,
-    selectedEffectType,
-    setSelectedVisualEffectId,
+    setActiveEffectId,
   ]);
 
   const openEffects = () => {
@@ -198,147 +193,79 @@ export const PageEffects = ({ project, onSaveProject }: PageEffectsProps) => {
     setSelectedEffectId(effect.id);
   };
 
-  const updateEffect = (previousId: string, updatedEffect: EditorEffectDraft) => {
-    const nextId = updatedEffect.id.trim();
-
-    if (nextId !== previousId && !flushStylePreviews()) {
+  const updateEffect = (id: string, updated: EditorEffectDraft) => {
+    if (!mountedRef.current || updated.id !== id) {
       return;
     }
-
-    const idIsEmpty = nextId.length === 0;
 
     const currentEffects = getCurrentEffects();
-
-    const idAlreadyExists = currentEffects.some((effectCur) => {
-      if (effectCur.id === previousId) {
-        return false;
+    const next = currentEffects.map((effect) => {
+      if (effect.id === id) {
+        return { ...updated, pageIds: effect.pageIds };
       }
 
-      return effectCur.id === nextId;
+      return effect;
     });
 
-    if (idIsEmpty || idAlreadyExists) {
+    writeEffects(next);
+  };
+
+  const updateScope = (pageIds: string[]) => {
+    if (!flushStylePreviews()) {
       return;
     }
 
-    const currentEffect = currentEffects.find((cur) => cur.id === previousId);
+    const current = getCurrentEffects();
+    const next = current.map((effect) => {
+      if (effect.id === selectedEffectId) {
+        return { ...effect, pageIds };
+      }
 
-    let normalizedEffect: EditorEffectDraft = {
-      ...updatedEffect,
-      id: nextId,
-    };
-
-    if (nextId !== previousId && currentEffect) {
-      normalizedEffect = {
-        ...currentEffect,
-        id: nextId,
-        slug: updatedEffect.slug,
-      };
-    }
-
-    const nextEffects = currentEffects.map((effectCur) => {
-      return effectCur.id === previousId ? normalizedEffect : effectCur;
+      return effect;
     });
 
-    writeEffects(nextEffects);
-
-    if (nextId !== previousId) {
-      setSelectedEffectId(nextId);
-    }
+    writeEffects(next);
   };
 
   const duplicateEffect = () => {
     afterStylesSaved(() => {
-      const currentEffects = getCurrentEffects();
-      const selectedEffect = currentEffects.find((cur) => cur.id === selectedEffectId);
+      const current = getCurrentEffects();
+      const source = current.find((effect) => effect.id === selectedEffectId);
 
-      if (!selectedEffect) {
+      if (!source) {
         return;
       }
 
       const id = crypto.randomUUID();
-      const slug = `${selectedEffect.slug} (копия)`;
+      const duplicate = structuredClone({
+        ...source,
+        id,
+        name: `${source.name} (копия)`,
+      });
 
-      if (selectedEffect.type === 'audio') {
-        const options = {
-          ...selectedEffect.options,
-        };
-
-        const duplicate: AudioEffectDraft = {
-          ...selectedEffect,
-          id,
-          slug,
-          options,
-        };
-
-        writeEffects([...currentEffects, duplicate]);
-      } else if (selectedEffect.type === 'vibration') {
-        const options = {
-          ...selectedEffect.options,
-        };
-
-        const duplicate: VibrationEffectDraft = {
-          ...selectedEffect,
-          id,
-          slug,
-          options,
-        };
-
-        writeEffects([...currentEffects, duplicate]);
-      } else if (selectedEffect.type === 'background') {
-        const options = structuredClone(selectedEffect.options);
-
-        if (options.image) {
-          options.image.id = crypto.randomUUID();
+      if (duplicate.type === 'background') {
+        if (duplicate.options.image) {
+          duplicate.options.image.id = crypto.randomUUID();
         }
 
-        if (options.video) {
-          options.video.id = crypto.randomUUID();
+        if (duplicate.options.video) {
+          duplicate.options.video.id = crypto.randomUUID();
         }
-
-        const duplicate: BackgroundEffectDraft = {
-          ...selectedEffect,
-          id,
-          slug,
-          options,
-        };
-
-        writeEffects([...currentEffects, duplicate]);
-      } else if (selectedEffect.type === 'frame') {
-        const options = structuredClone(selectedEffect.options);
-
-        if (options.shadow) {
-          options.shadow.id = crypto.randomUUID();
-        }
-
-        if (options.text) {
-          options.text.id = crypto.randomUUID();
-        }
-
-        const duplicate: FrameEffectDraft = {
-          ...selectedEffect,
-          id,
-          slug,
-          options,
-        };
-
-        writeEffects([...currentEffects, duplicate]);
-      } else {
-        const options = {
-          ...selectedEffect.options,
-        };
-
-        const duplicate: FlashlightEffectDraft = {
-          ...selectedEffect,
-          id,
-          slug,
-          options,
-        };
-
-        writeEffects([...currentEffects, duplicate]);
       }
 
-      setSelectedEffectId(id);
+      if (duplicate.type === 'frame') {
+        if (duplicate.options.shadow) {
+          duplicate.options.shadow.id = crypto.randomUUID();
+        }
+
+        if (duplicate.options.text) {
+          duplicate.options.text.id = crypto.randomUUID();
+        }
+      }
+
+      if (writeEffects([...current, duplicate])) {
+        setSelectedEffectId(id);
+      }
     });
   };
 
@@ -351,7 +278,7 @@ export const PageEffects = ({ project, onSaveProject }: PageEffectsProps) => {
         return;
       }
 
-      const shouldDelete = window.confirm(`Удалить эффект «${selectedEffect.slug}»?`);
+      const shouldDelete = window.confirm(`Удалить эффект «${selectedEffect.name}»?`);
 
       if (!shouldDelete) {
         return;
@@ -366,6 +293,12 @@ export const PageEffects = ({ project, onSaveProject }: PageEffectsProps) => {
       setSelectedEffectId(null);
     });
   };
+
+  let visibleEffects = effects;
+
+  if (showAllEffects) {
+    visibleEffects = allEffects;
+  }
 
   return (
     <>
@@ -393,10 +326,13 @@ export const PageEffects = ({ project, onSaveProject }: PageEffectsProps) => {
 
       {isOpen && (
         <EffectsModal
-          effects={effects}
+          effects={visibleEffects}
+          showAllEffects={showAllEffects}
           project={project}
           selectedEffect={selectedEffect ?? null}
 
+          onShowAllEffects={setShowAllEffects}
+          onUpdateScope={updateScope}
           onClose={closeEffects}
           onBack={goBackToEffects}
           onAddAudio={addAudio}

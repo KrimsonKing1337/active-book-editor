@@ -12,8 +12,6 @@ import type { FilterOperation } from '../style';
 import type { VisualLayout } from '../@types';
 
 import { resolveStyle } from '../style';
-import { isRecord } from '../utils';
-
 export type BackgroundComponentReference = {
   package: string;
   name: string;
@@ -56,11 +54,9 @@ export type BackgroundEffect = VisualLayout & {
   id: string;
   type: 'background';
   kind: BackgroundEffectKind;
-  slug: string;
+  name: string;
   options: BackgroundOptions;
 };
-
-export type BuiltBackgroundEffect = Omit<BackgroundEffect, 'slug' | 'placement' | 'depth'>;
 
 type StyledLayer = {
   style?: CSSProperties;
@@ -104,78 +100,4 @@ export const resolveBackgroundOptions = (options: BackgroundOptions) => {
     video: resolvedVideo,
     shadow: resolvedShadow,
   };
-};
-
-export const normalizeBackgroundEffects = (value: unknown): BackgroundEffect[] => {
-  if (!isRecord(value)) {
-    return [];
-  }
-
-  if (!Array.isArray(value.background)) {
-    return [];
-  }
-
-  const result: BackgroundEffect[] = [];
-
-  for (const effectCur of value.background) {
-    if (!isRecord(effectCur)) {
-      continue;
-    }
-
-    const hasCorrectType = effectCur.type === 'background';
-
-    if (!hasCorrectType) {
-      continue;
-    }
-
-    const options = effectCur.options;
-
-    if (!isRecord(options)) {
-      continue;
-    }
-
-    const id = effectCur.id;
-
-    if (typeof id !== 'string' || !id.trim()) {
-      continue;
-    }
-
-    const kind = backgroundEffectKinds.find((kindCur) => {
-      return kindCur === effectCur.kind;
-    });
-
-    if (!kind) {
-      continue;
-    }
-
-    if (kind === 'image' || kind === 'video') {
-      const media = options[kind];
-
-      if (!isRecord(media)) {
-        continue;
-      }
-
-      const mediaId = media.id;
-      const mediaSource = media.src;
-
-      const hasValidMediaId = typeof mediaId === 'string' && Boolean(mediaId.trim());
-      const hasValidSource = typeof mediaSource === 'string';
-
-      if (!hasValidMediaId || !hasValidSource) {
-        continue;
-      }
-    }
-
-    const slug = typeof effectCur.slug === 'string' ? effectCur.slug : 'Новый фоновый эффект';
-
-    result.push({
-      id,
-      type: 'background',
-      kind,
-      slug,
-      options: options as BackgroundOptions,
-    });
-  }
-
-  return result;
 };
