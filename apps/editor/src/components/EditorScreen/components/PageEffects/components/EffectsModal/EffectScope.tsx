@@ -16,6 +16,7 @@ export const EffectScope = ({ effect, onChange }: EffectScopeProps) => {
 
   const orderedPageIds = pages.map(({ id }) => id);
   const range = projectPageIds(orderedPageIds, effect.pageIds);
+  const assignedPageIds = new Set(effect.pageIds);
 
   const labels = range.map(({ from, to }) => {
     if (from === to) {
@@ -37,7 +38,7 @@ export const EffectScope = ({ effect, onChange }: EffectScopeProps) => {
     onChange([...assigned]);
   };
 
-  const summaryLabel = labels.length ? labels.join(', ') : 'Без страниц';
+  const summaryLabel = labels.join(', ') || 'Без страниц';
 
   return (
     <details>
@@ -51,7 +52,7 @@ export const EffectScope = ({ effect, onChange }: EffectScopeProps) => {
         </legend>
 
         {pages.map(({ id }, index) => {
-          const checked = effect.pageIds.includes(id);
+          const checked = assignedPageIds.has(id);
           const label = `Страница ${index + 1}`;
 
           const handleChange = (e: ChangeEvent<HTMLInputElement>) => {

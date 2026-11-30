@@ -136,6 +136,62 @@ test('custom frame panel round trips retain native params and component identity
   expect(edited).toEqual(previous);
 });
 
+test('editing scope and layout does not rewrite native custom parameters', () => {
+  const previous = visuals(readFixture()).find((cur) => cur.id === '2e10843a-6d94-5c62-9a74-ad0cbfc3d836')!;
+  previous.options.params = {
+    kind: 'native-renderer-mode',
+    component: { native: true },
+    palette: ['red', 'blue'],
+  };
+
+  const panel = visualToDraft(previous);
+  panel.name = 'Renamed';
+  panel.depth = { plane: 'aboveNarrative', order: 4 };
+
+  const edited = draftToVisual({
+    draft: panel,
+    previous,
+    pageIds: [],
+  });
+
+  expect(edited.options.params).toEqual(previous.options.params);
+  expect(edited.name).toBe('Renamed');
+  expect(edited.pageIds).toEqual([]);
+  expect(edited.options.depth).toEqual(panel.depth);
+
+  panel.options.style = { opacity: 0.5 };
+
+  const restyled = draftToVisual({
+    draft: panel,
+    previous,
+    pageIds: [],
+  });
+
+  expect(restyled.options.params).toMatchObject({
+    ...previous.options.params,
+    style: { opacity: 0.5 },
+  });
+});
+
+test.each(['image', 'video'] as const)('incomplete %s has a stable editable media item', (kind) => {
+  const draft: VisualDraft = {
+    id: 'media-effect',
+    type: 'background',
+    name: 'Media',
+    kind,
+    options: {},
+  };
+  const description = draftToVisual({
+    draft,
+    pageIds: [],
+  });
+  const panel = visualToDraft(description);
+
+  expect(panel.options).toHaveProperty(kind, { id: description.id, src: '' });
+  expect(visualToDraft(description)).toEqual(panel);
+  expect(description.options.params).not.toHaveProperty(kind);
+});
+
 test('known custom definitions are not reported as missing', () => {
   const book = readFixture();
   const customRegistration = compileVisualEffects(book).find((registrationCur) => {

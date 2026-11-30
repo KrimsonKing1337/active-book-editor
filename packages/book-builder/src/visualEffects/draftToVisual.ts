@@ -5,7 +5,7 @@ import { createBuiltinRegistration } from '@active-book/core/controllers/visualE
 import { resolveBackgroundOptions, resolveFrameOptions } from '../effects';
 
 import type { AuthoredVisualEffect } from './@types';
-import type { VisualDraft } from './visualToDraft';
+import { type VisualDraft, visualToDraft } from './visualToDraft';
 
 import { customVisualDefinitionId } from './definitions';
 
@@ -75,7 +75,7 @@ export const draftToVisual = ({
   }
 
   // Подготавливаем сериализуемые параметры
-  const params: Record<string, JsonValue> = JSON.parse(JSON.stringify({
+  let params: Record<string, JsonValue> = JSON.parse(JSON.stringify({
     ...options,
     kind,
   }));
@@ -87,11 +87,38 @@ export const draftToVisual = ({
     type ItemStyle = Record<string, JsonValue> | undefined;
 
     const item = params[propertyCur] as ItemStyle;
+    let style = item;
 
-    const style = propertyCur === 'style' ? item : item?.style as ItemStyle;
+    if (propertyCur !== 'style') {
+      style = item?.style as ItemStyle;
+    }
 
     if (style) {
       delete style.zIndex;
+    }
+  }
+
+  if (previous?.options.definitionId === definitionId) {
+    const previousDraft = visualToDraft(previous);
+    const hasSameKind = previousDraft.kind === kind;
+    const hasSameOptions = JSON.stringify(previousDraft.options) === JSON.stringify(options);
+
+    if (hasSameKind && hasSameOptions) {
+      // Changes to name, scope or layout must not rewrite the renderer's native parameters.
+      params = structuredClone(previous.options.params);
+    } else if (definitionId.startsWith('custom.')) {
+      // The panel's kind and component reference are editor fields, not native parameters.
+      const nativeParams = previous.options.params;
+
+      delete params.kind;
+
+      if (Object.hasOwn(nativeParams, 'kind')) {
+        params.kind = nativeParams.kind;
+      }
+
+      if (Object.hasOwn(nativeParams, 'component')) {
+        params.component = nativeParams.component;
+      }
     }
   }
 

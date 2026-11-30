@@ -25,7 +25,7 @@ type PageEffectsStateOptions = {
 
 type Statuses = {
   pageId: string;
-  items: AudioPreviewStatuses
+  items: AudioPreviewStatuses;
 };
 
 export const usePageEffectsState = ({
@@ -99,10 +99,10 @@ export const usePageEffectsState = ({
       return [effectCur.id, effectCur] as const;
     });
 
-    const previousSet = new Map(previousEntries);
+    const previousMap = new Map(previousEntries);
 
     const next = edits.map((editCur) => {
-      const original = previousSet.get(editCur.id);
+      const original = previousMap.get(editCur.id);
       const pageIds = editCur.pageIds ?? original?.pageIds ?? [ownerPageId];
 
       return draftToEffect({ ...editCur, pageIds }, original);

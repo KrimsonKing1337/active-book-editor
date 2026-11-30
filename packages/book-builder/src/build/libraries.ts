@@ -5,7 +5,8 @@ import type { JSONContent } from '@tiptap/core';
 
 import type { CompileBookReturns } from '../bookPreparation';
 
-import { inspectBrowserArchive } from '../components/custom';
+// The server must not load the React runtime re-exported by components/custom.
+import { inspectBrowserArchive } from '../components/custom/browser';
 import { customVisualDefinitionId, getVisualComponentId } from '../visualEffects';
 
 const collectContentLibraries = (node: JSONContent, libraries: Map<string, string>) => {
@@ -20,15 +21,19 @@ const collectContentLibraries = (node: JSONContent, libraries: Map<string, strin
   }
 };
 
+type PrepareLibrariesOptions = {
+  projectRoot: string;
+  tempRoot: string;
+  compilation: CompileBookReturns;
+};
+
+const localArchivePattern = /^file:\.\/dependencies\/([^/\\]+\.tgz)$/i;
+
 export const prepareLibraries = async ({
   projectRoot,
   tempRoot,
   compilation,
-}: {
-  projectRoot: string;
-  tempRoot: string;
-  compilation: CompileBookReturns;
-}): Promise<void> => {
+}: PrepareLibrariesOptions): Promise<void> => {
   let declared: Record<string, string> = {};
 
   try {
@@ -37,7 +42,9 @@ export const prepareLibraries = async ({
 
     declared = JSON.parse(content).dependencies ?? {};
   } catch (error) {
-    if (!(error instanceof Error) || !('code' in error) || error.code !== 'ENOENT') {
+    const isMissingManifest = error instanceof Error && 'code' in error;
+
+    if (!isMissingManifest || error.code !== 'ENOENT') {
       throw error;
     }
   }
@@ -65,12 +72,17 @@ export const prepareLibraries = async ({
 
   for (const [packageNameCur, fieldCur] of libraries) {
     const specifier = Object.hasOwn(declared, packageNameCur) && declared[packageNameCur];
-    const re = /^file:\.\/dependencies\/([^/\\]+\.tgz)$/i;
+    const dependencyError = `${fieldCur}: missing local TGZ dependency "${packageNameCur}"`;
 
-    const match = typeof specifier === 'string' && re.exec(specifier);
+    if (typeof specifier !== 'string') {
+      throw new Error(dependencyError);
+    }
 
-    if (!match || !specifier.startsWith('file:./dependencies/')) {
-      throw new Error(`${fieldCur}: missing local TGZ dependency "${packageNameCur}"`);
+    const match = localArchivePattern.exec(specifier);
+    const hasLocalPrefix = specifier.startsWith('file:./dependencies/');
+
+    if (!match || !hasLocalPrefix) {
+      throw new Error(dependencyError);
     }
 
     const filename = match[1];

@@ -25,12 +25,12 @@ export const isVisualMediaSource = (src: string, media: Media): boolean => {
 
 export type ReadVisualSourceOptions = {
   definitionId: string;
-  params: Record<string, unknown>
+  params: Record<string, unknown>;
 };
 
 export type ReadVisualSourceReturns = {
-  media: 'image' | 'video';
-  src: string
+  media: Media;
+  src: string;
 };
 
 export const readVisualSource = (
@@ -39,9 +39,13 @@ export const readVisualSource = (
 ): ReadVisualSourceReturns | undefined => {
   const { definitionId, params } = options;
 
+  if (definitionId !== 'builtin.background') {
+    return;
+  }
+
   const media = params.kind;
 
-  if (definitionId !== 'builtin.background' || (media !== 'image' && media !== 'video')) {
+  if (media !== 'image' && media !== 'video') {
     return;
   }
 
@@ -56,11 +60,7 @@ export const readVisualSource = (
     throw new Error(`${field}: expected media options`);
   }
 
-  let src = item.src;
-
-  if (src === undefined) {
-    src = '';
-  }
+  const { src = '' } = item;
 
   if (typeof src !== 'string') {
     throw new Error(`${field}.src: expected a string`);

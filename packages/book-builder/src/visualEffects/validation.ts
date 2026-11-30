@@ -7,6 +7,7 @@ import type {
 import { copyVisualData } from '@active-book/core/controllers/visualEffects/utils';
 
 import { backgroundEffectKinds, frameEffectKinds } from '../effects';
+import { isRecord } from '../effects/utils';
 
 import {
   FRAME_SIDES,
@@ -26,8 +27,12 @@ const planes = new Set<string>(VISUAL_PLANES);
 const backgroundKinds = new Set<string>(backgroundEffectKinds);
 const frameKinds = new Set<string>(frameEffectKinds);
 
-const isRecord = (value: unknown): value is Record<string, unknown> => {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
+const isAllowedString = (value: unknown, allowed: ReadonlySet<string>): boolean => {
+  if (typeof value !== 'string') {
+    return false;
+  }
+
+  return allowed.has(value);
 };
 
 const isFiniteNumber = (value: unknown): value is number => {
@@ -118,15 +123,15 @@ const isValidPlacement = (value: unknown): boolean => {
     return false;
   }
 
-  if (!regions.has(String(region))) {
+  if (!isAllowedString(region, regions)) {
     return false;
   }
 
-  if (anchor !== undefined && !anchors.has(String(anchor))) {
+  if (anchor !== undefined && !isAllowedString(anchor, anchors)) {
     return false;
   }
 
-  if (origin !== undefined && !anchors.has(String(origin))) {
+  if (origin !== undefined && !isAllowedString(origin, anchors)) {
     return false;
   }
 
@@ -208,7 +213,7 @@ const isValidVisibility = (value: unknown): boolean => {
     return false;
   }
 
-  return value.sides.every((side) => sides.has(String(side)));
+  return value.sides.every((side) => isAllowedString(side, sides));
 };
 
 const isValidDepth = (value: unknown): boolean => {
@@ -216,7 +221,7 @@ const isValidDepth = (value: unknown): boolean => {
     return false;
   }
 
-  const hasValidPlane = planes.has(String(value.plane));
+  const hasValidPlane = isAllowedString(value.plane, planes);
 
   if (!hasValidPlane) {
     return false;
@@ -242,7 +247,7 @@ const isValidEffectKind = (definitionId: string, kind: unknown): boolean => {
     allowedKinds = backgroundKinds;
   }
 
-  return allowedKinds.has(String(kind));
+  return isAllowedString(kind, allowedKinds);
 };
 
 const isValidAutoPlay = (value: unknown): boolean => {
@@ -319,8 +324,14 @@ export function assertVisualOptions(value: unknown, address: string): asserts va
     throw new Error(`${address}.definitionId: unknown definition "${definitionId}"`, { cause });
   }
 
-  if (!isRecord(params) || !isValidEffectKind(definitionId, params.kind)) {
-    throw new Error(`${address}.params: invalid parameters for "${definitionId}"`);
+  const paramsError = `${address}.params: invalid parameters for "${definitionId}"`;
+
+  if (!isRecord(params)) {
+    throw new Error(paramsError);
+  }
+
+  if (!isValidEffectKind(definitionId, params.kind)) {
+    throw new Error(paramsError);
   }
 
   if (definitionId.startsWith('custom.')) {
@@ -350,7 +361,9 @@ export function assertVisualOptions(value: unknown, address: string): asserts va
     throw new Error(`${address}.depth: invalid visual depth`);
   }
 
-  if (definitionId === 'builtin.background' && params.kind === 'video' && isRecord(params.video)) {
+  const isBackgroundVideo = definitionId === 'builtin.background' && params.kind === 'video';
+
+  if (isBackgroundVideo && isRecord(params.video)) {
     if (Object.hasOwn(params.video, 'autoPlay')) {
       throw new Error(`${address}.params.video.autoPlay: use options.autoPlay`);
     }

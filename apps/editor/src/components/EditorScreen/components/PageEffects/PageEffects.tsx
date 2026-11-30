@@ -117,7 +117,7 @@ export const PageEffects = ({ project, onSaveProject }: PageEffectsProps) => {
   });
 
   useLayoutEffect(() => {
-    let activeId = null;
+    let activeId: string | null = null;
 
     if (isOpen) {
       activeId = selectedEffectId;
@@ -153,49 +153,43 @@ export const PageEffects = ({ project, onSaveProject }: PageEffectsProps) => {
     afterStylesSaved(() => setSelectedEffectId(id));
   };
 
+  const addEffect = (effect: EditorEffectDraft) => {
+    const currentEffects = getCurrentEffects();
+    const saved = writeEffects([...currentEffects, effect]);
+
+    if (saved) {
+      setSelectedEffectId(effect.id);
+    }
+  };
+
   const addAudio = (type: AudioEffectDraft['options']['type'] = 'sfx') => {
     const effect = createAudioEffect(type);
-    const currentEffects = getCurrentEffects();
 
-    writeEffects([...currentEffects, effect]);
-
-    setSelectedEffectId(effect.id);
+    addEffect(effect);
   };
 
   const addVibration = () => {
     const effect = createVibrationEffect();
-    const currentEffects = getCurrentEffects();
 
-    writeEffects([...currentEffects, effect]);
-
-    setSelectedEffectId(effect.id);
+    addEffect(effect);
   };
 
   const addBackground = (kind: BackgroundEffectKind) => {
     const effect = createBackgroundEffect(kind);
-    const currentEffects = getCurrentEffects();
 
-    writeEffects([...currentEffects, effect]);
-
-    setSelectedEffectId(effect.id);
+    addEffect(effect);
   };
 
   const addFrame = (kind: FrameEffectKind) => {
     const effect = createFrameEffect(kind);
-    const currentEffects = getCurrentEffects();
 
-    writeEffects([...currentEffects, effect]);
-
-    setSelectedEffectId(effect.id);
+    addEffect(effect);
   };
 
   const addFlashlight = () => {
     const effect = createFlashlightEffect();
-    const currentEffects = getCurrentEffects();
 
-    writeEffects([...currentEffects, effect]);
-
-    setSelectedEffectId(effect.id);
+    addEffect(effect);
   };
 
   const updateEffect = (id: string, updated: EditorEffectDraft) => {
@@ -309,9 +303,11 @@ export const PageEffects = ({ project, onSaveProject }: PageEffectsProps) => {
         return effectCur.id !== selectedEffect.id;
       });
 
-      writeEffects(filteredEffects);
+      const saved = writeEffects(filteredEffects);
 
-      setSelectedEffectId(null);
+      if (saved) {
+        setSelectedEffectId(null);
+      }
     });
   };
 

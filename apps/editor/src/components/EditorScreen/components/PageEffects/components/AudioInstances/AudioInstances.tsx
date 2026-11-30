@@ -241,9 +241,13 @@ export const AudioInstances = ({ project, page }: AudioInstancesProps) => {
     eligibleIdsSet.add(activeEffectId);
   }
 
-  const audioEffects = allEffects
-    .filter((effectCur) => effectCur.type === 'audio')
-    .filter(({ id }) => eligibleIdsSet.has(id));
+  const audioEffects = allEffects.filter((effectCur): effectCur is AudioEffectDraft & { pageIds: string[] } => {
+    if (effectCur.type !== 'audio') {
+      return false;
+    }
+
+    return eligibleIdsSet.has(effectCur.id);
+  });
 
   return (
     <>

@@ -39,7 +39,11 @@ const bookEffectsKeys = [
 ] as const;
 
 export const readBookDocument = (value: unknown): BookDocument => {
-  if (!isRecord(value) || value.type !== 'book') {
+  if (!isRecord(value)) {
+    throw new Error('book.json: expected an Active Book document');
+  }
+
+  if (value.type !== 'book') {
     throw new Error('book.json: expected an Active Book document');
   }
 
@@ -59,17 +63,27 @@ export const readBookDocument = (value: unknown): BookDocument => {
   for (const [index, pageCur] of value.pages.entries()) {
     const path = `pages[${index}]`;
 
-    if (!isRecord(pageCur) || typeof pageCur.id !== 'string' || !pageCur.id.trim()) {
+    if (!isRecord(pageCur)) {
+      throw new Error(`${path}: expected a page object`);
+    }
+
+    const { id, document } = pageCur;
+
+    if (typeof id !== 'string' || !id.trim()) {
       throw new Error(`${path}.id: expected a nonempty page ID`);
     }
 
-    if (pageIds.has(pageCur.id)) {
-      throw new Error(`${path}.id: duplicate page ID "${pageCur.id}"`);
+    if (pageIds.has(id)) {
+      throw new Error(`${path}.id: duplicate page ID "${id}"`);
     }
 
-    const { document } = pageCur;
+    if (!isRecord(document)) {
+      throw new Error(`${path}.document: expected a page document`);
+    }
 
-    if (!isRecord(document) || document.type !== 'doc' || !Array.isArray(document.content)) {
+    const isPageDocument = document.type === 'doc' && Array.isArray(document.content);
+
+    if (!isPageDocument) {
       throw new Error(`${path}.document: expected a page document`);
     }
 
@@ -81,9 +95,9 @@ export const readBookDocument = (value: unknown): BookDocument => {
       assertPageEffectAttributes(document.attrs, `${path}.document.attrs`);
     }
 
-    pageIds.add(pageCur.id);
+    pageIds.add(id);
 
-    pages.push({ id: pageCur.id, document });
+    pages.push({ id, document });
   }
 
   const effects = validateAuthoredEffects(value.effects, [...pageIds]);

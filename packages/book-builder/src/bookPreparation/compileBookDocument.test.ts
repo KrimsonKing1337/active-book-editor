@@ -127,6 +127,24 @@ test.each([
   expect(() => compileBook(input)).toThrow(message);
 });
 
+test.each([
+  { placement: { region: ['storyViewport'] } },
+  { depth: { plane: ['background'] } },
+  { visibility: { sides: [['left']] } },
+  { params: { kind: ['background'] } },
+])('rejects visual enum values disguised as arrays %#', (override) => {
+  const input = {
+    ...book,
+    effects: [{
+      ...visual,
+      options: { ...visual.options, ...override },
+    }],
+  };
+
+  expect(isBookDocument(input)).toBe(false);
+  expect(() => compileBook(input)).toThrow();
+});
+
 test('UUID uniqueness spans effect kinds and ignores UUID letter case', () => {
   const input = { ...book, effects: [vibration, { ...flashlight, id: vibration.id.toUpperCase() }] };
   expect(() => compileBook(input)).toThrow(/duplicate effect UUID/);

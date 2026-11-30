@@ -29,9 +29,24 @@ export const visualToDraft = (description: AuthoredVisualEffect): VisualDraft =>
   // Authored options have passed JSON validation at the book boundary.
   const options = structuredClone(effect.params) as PanelOptions;
 
-  const kind = componentId ? 'component' : options.kind;
+  let kind = options.kind;
+
+  if (componentId) {
+    kind = 'component';
+  }
 
   delete options.kind;
+
+  // An incomplete media effect is valid authoring data. Expose a stable empty item in the panel.
+  if (!componentId && kind === 'image') {
+    const image = options.image ?? { id, src: '' };
+    options.image = { ...image, src: image.src ?? '' };
+  }
+
+  if (!componentId && kind === 'video') {
+    const video = options.video ?? { id, src: '' };
+    options.video = { ...video, src: video.src ?? '' };
+  }
 
   // Восстанавливаем ссылку на пользовательский компонент
   if (componentId) {

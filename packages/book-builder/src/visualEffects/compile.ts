@@ -17,9 +17,13 @@ export const visualNeedsAsset = (options: AuthoredVisualEffect['options']): bool
     return source.src === '';
   }
 
-  const idIsNull = !getVisualComponentId(options.definitionId);
+  if (options.params.kind !== 'component') {
+    return false;
+  }
 
-  return options.params.kind === 'component' && idIsNull;
+  const componentId = getVisualComponentId(options.definitionId);
+
+  return !componentId;
 };
 
 export const compileVisualEffect = (

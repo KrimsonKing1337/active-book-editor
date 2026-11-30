@@ -144,13 +144,13 @@ export const compileBook = (source: unknown): CompileBookReturns => {
     }
 
     if (descriptionCur.kind === 'visual') {
-      const source = readVisualSource(descriptionCur.options, optionAddress);
+      const mediaSource = readVisualSource(descriptionCur.options, optionAddress);
 
       if (visualNeedsAsset(descriptionCur.options)) {
         let field = `${optionAddress}.definitionId`;
 
-        if (source) {
-          field = `${optionAddress}.params.${source.media}.src`;
+        if (mediaSource) {
+          field = `${optionAddress}.params.${mediaSource.media}.src`;
         }
 
         warn(field);
@@ -161,23 +161,27 @@ export const compileBook = (source: unknown): CompileBookReturns => {
       const registration = compileVisualEffect(descriptionCur, lifetime);
       const { definitionId } = registration.effect;
 
-      if (getVisualComponentId(definitionId)) {
+      const componentId = getVisualComponentId(definitionId);
+
+      if (componentId) {
         const field = `${optionAddress}.definitionId`;
 
         definitions.push({ definitionId, field });
       }
 
-      if (source && isContentAssetPath(source.src)) {
-        const { media, src } = source;
+      const hasLocalMedia = mediaSource && isContentAssetPath(mediaSource.src);
+
+      if (hasLocalMedia) {
+        const { media, src } = mediaSource;
 
         const item = registration.effect.params[media];
 
         if (isRecord(item)) {
-          const sources = contentAssetUrl(src);
+          const runtimeSource = contentAssetUrl(src);
 
           const mediaOptions = {
             ...item,
-            src: sources,
+            src: runtimeSource,
           };
 
           registration.effect.params = {

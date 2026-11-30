@@ -9,12 +9,20 @@ import { readVisualSource } from './resources';
 
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-type Params = {
+const authoredFields = new Set([
+  'id',
+  'name',
+  'pageIds',
+  'kind',
+  'options',
+]);
+
+type EffectAddressParams = {
   id?: unknown;
   name?: unknown;
 };
 
-export const getEffectAddress = (params: Params, index: number): string => {
+export const getEffectAddress = (params: EffectAddressParams, index: number): string => {
   const { id, name } = params;
 
   if (typeof id !== 'string') {
@@ -55,8 +63,14 @@ function assertEffect(effect: unknown, validation: EffectValidation): asserts ef
     options,
   } = effect;
 
-  if (typeof id !== 'string' || !uuidPattern.test(id)) {
-    throw new Error(`${address}.id: expected a UUID`);
+  const idError = `${address}.id: expected a UUID`;
+
+  if (typeof id !== 'string') {
+    throw new Error(idError);
+  }
+
+  if (!uuidPattern.test(id)) {
+    throw new Error(idError);
   }
 
   const canonicalId = id.toLowerCase();
@@ -78,8 +92,12 @@ function assertEffect(effect: unknown, validation: EffectValidation): asserts ef
   for (const [index, pageId] of pageIds.entries()) {
     const pageAddress = `${address}.pageIds[${index}]`;
 
-    if (typeof pageId !== 'string' || !knownPages.has(pageId)) {
+    if (typeof pageId !== 'string') {
       throw new Error(`${pageAddress}: unknown page ID "${String(pageId)}"`);
+    }
+
+    if (!knownPages.has(pageId)) {
+      throw new Error(`${pageAddress}: unknown page ID "${pageId}"`);
     }
 
     if (assigned.has(pageId)) {
@@ -89,9 +107,9 @@ function assertEffect(effect: unknown, validation: EffectValidation): asserts ef
     assigned.add(pageId);
   }
 
-  for (const key of Object.keys(effect)) {
-    if (key !== 'id' && key !== 'name' && key !== 'pageIds' && key !== 'kind' && key !== 'options') {
-      throw new Error(`${address}.${key}: unknown authored field`);
+  for (const keyCur of Object.keys(effect)) {
+    if (!authoredFields.has(keyCur)) {
+      throw new Error(`${address}.${keyCur}: unknown authored field`);
     }
   }
 

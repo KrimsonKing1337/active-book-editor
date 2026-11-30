@@ -92,7 +92,7 @@ export const EffectsModal = ({
   };
 
   const handleLoadingChange = useCallback((loading: boolean, message?: string) => {
-    let loadingMessage = null;
+    let loadingMessage: string | null = null;
 
     if (loading) {
       loadingMessage = message ?? 'Загружаем файл...';
@@ -238,8 +238,13 @@ export const EffectsModal = ({
     }
   }
 
-  const title = selectedEffect ? settingsTitle : browserTitle;
-  const description = selectedEffect ? settingsDescription : browserDescription;
+  let title = browserTitle;
+  let description = browserDescription;
+
+  if (selectedEffect) {
+    title = settingsTitle;
+    description = settingsDescription;
+  }
 
   const handleToggleCollapsed = () => {
     void onBeforeCollapse().then((saved) => {
