@@ -15,6 +15,10 @@ const repoRoot = fileURLToPath(new URL('../../', import.meta.url));
 const projectRoot = path.join(repoRoot, 'tests/fixtures/multipage-book');
 const outDir = path.join(repoRoot, 'dist-book');
 
+const cameraPermissionPending = `Object.defineProperty(navigator.mediaDevices, 'getUserMedia', {
+  value: () => new Promise(() => {}),
+});`;
+
 const mimeTypes: Record<string, string> = {
   '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml',
   '.webm': 'video/webm', '.tgz': 'application/gzip', '.wav': 'audio/wav', '.woff2': 'font/woff2', '.ttf': 'font/ttf',
@@ -62,9 +66,7 @@ test('production book selects stable page IDs in a persistent viewport with page
     })();
     Object.defineProperty(window, 'showDirectoryPicker', { value: () => prepared, configurable: true });
   })();`);
-  await editor.addInitScript(`Object.defineProperty(navigator.mediaDevices, 'getUserMedia', {
-    value: () => new Promise(() => {}),
-  });`);
+  await editor.addInitScript(cameraPermissionPending);
   const editorErrors: string[] = [];
   editor.on('pageerror', (error) => editorErrors.push(error.message));
   editor.on('console', (message) => {
@@ -321,9 +323,7 @@ test('production book selects stable page IDs in a persistent viewport with page
   const address = server.address();
   assert(address && typeof address !== 'string');
   const page = await browser.newPage({ viewport: { width: 1100, height: 800 } });
-  await page.addInitScript(`Object.defineProperty(navigator.mediaDevices, 'getUserMedia', {
-    value: () => new Promise(() => {}),
-  });`);
+  await page.addInitScript(cameraPermissionPending);
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   page.on('console', (message) => {
@@ -475,6 +475,7 @@ test('production book selects stable page IDs in a persistent viewport with page
     hasTouch: true,
   });
   context.after(() => mobileContext.close());
+  await mobileContext.addInitScript(cameraPermissionPending);
   const mobile = await mobileContext.newPage();
   mobile.on('pageerror', (error) => errors.push(error.message));
   mobile.on('console', (message) => {
