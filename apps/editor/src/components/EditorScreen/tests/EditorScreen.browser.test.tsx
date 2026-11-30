@@ -433,3 +433,30 @@ test('Toolbar region masks survive duplication, save and reopen and can be remov
   expect(unmasked.background?.find((effect) => effect.id === effects?.[0].id)?.visibility?.sides).toBeUndefined();
   expect(unmasked.background?.find((effect) => effect.id === effects?.[1].id)?.visibility?.sides).toHaveLength(3);
 });
+
+test('the frame form persists author autoplay independently from canvas playback', async () => {
+  await addEffect('Frame');
+  await page.getByRole('combobox', { name: 'Пресет' }).selectOptions('pulse');
+  const mode = page.getByRole('combobox', { name: 'Автозапуск в книге' });
+  await expect.element(mode).toHaveValue('onRangeEnter');
+  await mode.selectOptions('never');
+
+  const preview = () => document.querySelector<HTMLElement>('[data-effect-id] [data-frame-animation]');
+  await expect.poll(() => preview()?.getAnimations()[0]?.playState).toBe('running');
+
+  await page.getByRole('button', { name: 'Пауза', exact: true }).click();
+  await expect.poll(() => preview()?.getAnimations()[0]?.playState).toBe('paused');
+  await page.getByRole('button', { name: 'Стоп', exact: true }).click();
+  await expect.poll(() => preview()?.getAnimations().length).toBe(0);
+  await page.getByRole('button', { name: 'Старт', exact: true }).click();
+  await expect.poll(() => preview()?.getAnimations()[0]?.playState).toBe('running');
+
+  await mode.selectOptions('onPageEnter');
+  await project.save();
+  const saved = await project.readDocument();
+  const frame = pageVisualEffects(saved.pages[0].document).find(({ effect }) => {
+    return effect.definitionId === 'builtin.frame';
+  });
+  expect(frame?.effect.autoPlay).toBe('onPageEnter');
+  expect(frame?.effect.params.shadow).not.toHaveProperty('animation.playState');
+});

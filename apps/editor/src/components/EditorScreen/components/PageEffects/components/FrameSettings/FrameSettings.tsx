@@ -4,6 +4,8 @@ import type {
   FocusEvent,
 } from 'react';
 
+import type { EffectAutoPlay } from '@active-book/types';
+
 import type { FrameSide } from '@active-book/core/hooks/effects/frame';
 
 import type { VisualLayout } from '@active-book/book-builder/effects';
@@ -34,6 +36,9 @@ import {
   Select,
   Button,
 } from '../EffectControls';
+
+import { VisualPlaybackSettings } from '../VisualPlaybackSettings/VisualPlaybackSettings';
+
 import { VisualRegionSettings } from '../VisualRegionSettings';
 
 import { AnimationSettings } from './components';
@@ -87,6 +92,14 @@ export const FrameSettings = ({
   const preview = frameItemPreviews[previewKey] ?? {};
   const previewIsHidden = preview.hidden ?? item?.hidden ?? false;
 
+  const animatedShadow = effect.kind === 'shadow' && (shadow?.animation?.preset ?? 'none') !== 'none';
+  const animatedText = effect.kind === 'text' && text?.animation?.preset !== 'none';
+  const showPlayback = effect.kind === 'component' || animatedShadow || animatedText;
+
+  const updateAutoPlay = (autoPlay: EffectAutoPlay) => {
+    onUpdate(effect.id, { ...effect, autoPlay });
+  };
+
   const updateOptions = (updates: Partial<FrameOptions>) => {
     const options = {
       ...effect.options,
@@ -97,6 +110,12 @@ export const FrameSettings = ({
       ...effect,
       options,
     };
+
+    const preset = updates.shadow?.animation?.preset;
+
+    if (updatedEffect.autoPlay === undefined && preset && preset !== 'none') {
+      updatedEffect.autoPlay = 'onRangeEnter';
+    }
 
     onUpdate(effect.id, updatedEffect);
   };
@@ -191,18 +210,6 @@ export const FrameSettings = ({
       ...currentEffect,
       options,
     });
-  };
-
-  const handlePlaybackChange = (state: NonNullable<FrameAnimation['playState']>) => {
-    if (item) {
-      const update = {
-        effectId: effect.id,
-        itemId: item.id,
-        changes: { playState: state },
-      };
-
-      updateFrameItemPreview(update);
-    }
   };
 
   const handleHiddenChange = (hidden: boolean) => {
@@ -425,6 +432,14 @@ export const FrameSettings = ({
         onChange={handleLayoutChange}
       />
 
+      {showPlayback && (
+        <VisualPlaybackSettings
+          effectId={effect.id}
+          autoPlay={effect.autoPlay}
+          onChange={updateAutoPlay}
+        />
+      )}
+
       {effect.kind === 'shadow' && shadow && (
         <>
           <LayoutSettings
@@ -476,10 +491,8 @@ export const FrameSettings = ({
 
           <AnimationSettings
             animation={shadow.animation}
-            playState={preview.playState}
             presets={shadowPresets}
             defaultDuration={1000}
-            onPlaybackChange={handlePlaybackChange}
             onChange={handleShadowAnimationChange}
           />
         </>
@@ -549,10 +562,8 @@ export const FrameSettings = ({
 
           <AnimationSettings
             animation={text.animation}
-            playState={preview.playState}
             presets={textPresets}
             defaultDuration={60000}
-            onPlaybackChange={handlePlaybackChange}
             onChange={handleTextAnimationChange}
           />
         </>

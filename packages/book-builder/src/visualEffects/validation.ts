@@ -305,6 +305,7 @@ export const isAuthoredVisualEffect = (value: unknown): value is AuthoredVisualE
   const {
     id,
     definitionId,
+    autoPlay,
     params,
     placement,
     visibility,
@@ -319,6 +320,21 @@ export const isAuthoredVisualEffect = (value: unknown): value is AuthoredVisualE
   }
 
   if (!isRecord(params)) {
+    return false;
+  }
+
+  const hasValidAutoPlay = autoPlay === undefined
+    || autoPlay === 'never'
+    || autoPlay === 'onRangeEnter'
+    || autoPlay === 'onPageEnter';
+
+  if (!hasValidAutoPlay) {
+    return false;
+  }
+
+  const isBackgroundVideo = definitionId === 'builtin.background' && params.kind === 'video';
+
+  if (isBackgroundVideo && isRecord(params.video) && Object.hasOwn(params.video, 'autoPlay')) {
     return false;
   }
 

@@ -98,7 +98,7 @@ export const draftToVisual = ({
   const depth = draft.depth ?? previous?.effect.depth ?? defaultEffect.depth;
   const visibility = draft.visibility ?? previous?.effect.visibility ?? defaultEffect.visibility;
 
-  const effect = {
+  const effect: AuthoredVisualEffect['effect'] = {
     ...defaultEffect,
     definitionId,
     params,
@@ -106,6 +106,12 @@ export const draftToVisual = ({
     visibility,
     depth,
   };
+
+  const autoPlay = draft.autoPlay ?? previous?.effect.autoPlay;
+
+  if (autoPlay !== undefined) {
+    effect.autoPlay = autoPlay;
+  }
 
   const lifetime: AuthoredVisualEffect['lifetime'] = previous ? previous.lifetime : {
     type: 'page',

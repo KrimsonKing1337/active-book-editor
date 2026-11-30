@@ -1,4 +1,5 @@
 import type {
+  EffectAutoPlay,
   VisualDepth,
   VisualPlacement,
   VisualVisibility,
@@ -11,6 +12,7 @@ import type { BackgroundEffect, BuiltBackgroundEffect } from './background';
 import type { FrameEffect, BuiltFrameEffect } from './frame';
 
 export type VisualLayout = {
+  autoPlay?: EffectAutoPlay;
   placement?: VisualPlacement;
   depth?: VisualDepth;
   visibility?: VisualVisibility;

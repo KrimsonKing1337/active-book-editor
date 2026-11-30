@@ -29,6 +29,7 @@ export const createCustomVisualDefinitions = (
       }
 
       const Renderer = (props: VisualRendererProps) => {
+        const { ref, ...presentation } = props;
         const componentKey = props.params.componentKey;
 
         const hasValidComponentKey = typeof componentKey === 'string' || typeof componentKey === 'number';
@@ -40,7 +41,8 @@ export const createCustomVisualDefinitions = (
         }
 
         const implementationProps = {
-          ...props,
+          ...presentation,
+          ref,
           book,
           key,
         };
@@ -53,7 +55,7 @@ export const createCustomVisualDefinitions = (
         };
 
         const presentationProps = {
-          ...props,
+          ...presentation,
           params: presentationParams,
         };
 

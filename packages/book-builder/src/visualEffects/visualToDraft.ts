@@ -46,7 +46,7 @@ export const visualToDraft = (description: AuthoredVisualEffect): VisualDraft =>
   const depth = structuredClone(effect.depth);
   const visibility = structuredClone(effect.visibility ?? {});
 
-  return {
+  const draft = {
     id: effect.id,
     type,
     kind,
@@ -56,4 +56,10 @@ export const visualToDraft = (description: AuthoredVisualEffect): VisualDraft =>
     depth,
     visibility,
   } as VisualDraft;
+
+  if (effect.autoPlay !== undefined) {
+    draft.autoPlay = effect.autoPlay;
+  }
+
+  return draft;
 };
