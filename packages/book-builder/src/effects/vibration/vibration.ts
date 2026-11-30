@@ -1,9 +1,9 @@
 import type { EffectLifetime } from '@active-book/types';
 
 import {
+  type AuthoredHardwareTiming,
   isHardwareLifetime,
   readHardwareTiming,
-  type AuthoredHardwareTiming,
 } from '../hardware';
 
 import { isRecord } from '../utils';
@@ -19,38 +19,74 @@ export type VibrationEffect = {
 };
 
 export const normalizeVibrationEffects = (value: unknown): VibrationEffect[] => {
-  if (!isRecord(value) || !Array.isArray(value.vibration)) {
+  if (!isRecord(value)) {
+    return [];
+  }
+
+  const rawEffects = value.vibration;
+
+  if (!Array.isArray(rawEffects)) {
     return [];
   }
 
   const vibration: VibrationEffect[] = [];
 
-  for (const effectCur of value.vibration) {
-    if (!isRecord(effectCur) || effectCur.type !== 'vibration' || !isRecord(effectCur.options)) {
+  for (const effectCur of rawEffects) {
+    if (!isRecord(effectCur)) {
       continue;
     }
 
-    if (typeof effectCur.id !== 'string' || !effectCur.id.trim()) {
+    const {
+      id,
+      type,
+      options: rawOptions,
+      lifetime,
+    } = effectCur;
+
+    if (type !== 'vibration' || !isRecord(rawOptions)) {
       continue;
     }
 
-    const { lifetime } = effectCur;
-    const timing = readHardwareTiming(effectCur.options);
-
-    if (!timing || (lifetime !== undefined && !isHardwareLifetime(lifetime))) {
+    if (typeof id !== 'string' || !id.trim()) {
       continue;
     }
 
-    const slug = typeof effectCur.slug === 'string' ? effectCur.slug : 'Новая вибрация';
-    const effectLifetime = isRecord(lifetime) ? { lifetime } : {};
+    const timing = readHardwareTiming(rawOptions);
 
-    vibration.push({
-      id: effectCur.id,
+    if (!timing) {
+      continue;
+    }
+
+    let effectLifetime: EffectLifetime<string> | undefined;
+
+    if (lifetime !== undefined) {
+      const isValidLifetime = isHardwareLifetime(lifetime);
+
+      if (!isValidLifetime) {
+        continue;
+      }
+
+      effectLifetime = lifetime;
+    }
+
+    let slug = 'Новая вибрация';
+
+    if (typeof effectCur.slug === 'string') {
+      slug = effectCur.slug;
+    }
+
+    const normalizedEffect: VibrationEffect = {
+      id,
       type: 'vibration',
       slug,
-      ...effectLifetime,
       options: timing,
-    });
+    };
+
+    if (effectLifetime !== undefined) {
+      normalizedEffect.lifetime = effectLifetime;
+    }
+
+    vibration.push(normalizedEffect);
   }
 
   return vibration;

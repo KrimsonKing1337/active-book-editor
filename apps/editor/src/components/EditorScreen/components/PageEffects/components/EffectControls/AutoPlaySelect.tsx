@@ -10,15 +10,20 @@ type AutoPlaySelectProps = {
 };
 
 export const AutoPlaySelect = ({ value = 'never', onChange }: AutoPlaySelectProps) => {
-  const changeMode = (e: ChangeEvent<HTMLSelectElement>) => {
-    onChange(e.target.value as EffectAutoPlay);
+  const handleChange = (e: ChangeEvent<HTMLSelectElement>) => {
+    const mode = e.target.value;
+    const isValidMode = mode === 'never' || mode === 'onRangeEnter' || mode === 'onPageEnter';
+
+    if (isValidMode) {
+      onChange(mode);
+    }
   };
 
   return (
     <label>
       Автозапуск в книге
 
-      <Select value={value} onChange={changeMode}>
+      <Select value={value} onChange={handleChange}>
         <option value="never">
           Никогда
         </option>

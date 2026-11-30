@@ -19,41 +19,77 @@ export type FlashlightEffect = {
 };
 
 export const normalizeFlashlightEffects = (value: unknown): FlashlightEffect[] => {
-  if (!isRecord(value) || !Array.isArray(value.flashlight)) {
+  if (!isRecord(value)) {
+    return [];
+  }
+
+  const rawEffects = value.flashlight;
+
+  if (!Array.isArray(rawEffects)) {
     return [];
   }
 
   const flashlight: FlashlightEffect[] = [];
 
-  for (const effectCur of value.flashlight) {
-    if (!isRecord(effectCur) || effectCur.type !== 'flashlight' || !isRecord(effectCur.options)) {
+  for (const effectCur of rawEffects) {
+    if (!isRecord(effectCur)) {
       continue;
     }
 
-    if (typeof effectCur.id !== 'string' || !effectCur.id.trim()) {
+    const {
+      id,
+      type,
+      options: rawOptions,
+      lifetime,
+    } = effectCur;
+
+    if (type !== 'flashlight' || !isRecord(rawOptions)) {
       continue;
     }
 
-    const { lifetime } = effectCur;
-
-    const timing = readHardwareTiming(effectCur.options);
-
-    if (!timing || (lifetime !== undefined && !isHardwareLifetime(lifetime))) {
+    if (typeof id !== 'string' || !id.trim()) {
       continue;
     }
 
-    const { withFrameShadow = false, speed = 150 } = effectCur.options;
+    const timing = readHardwareTiming(rawOptions);
+
+    if (!timing) {
+      continue;
+    }
+
+    let effectLifetime: EffectLifetime<string> | undefined;
+
+    if (lifetime !== undefined) {
+      const isValidLifetime = isHardwareLifetime(lifetime);
+
+      if (!isValidLifetime) {
+        continue;
+      }
+
+      effectLifetime = lifetime;
+    }
+
+    const { withFrameShadow = false, speed = 150 } = rawOptions;
 
     if (typeof withFrameShadow !== 'boolean') {
       continue;
     }
 
-    if (typeof speed !== 'number' || !Number.isFinite(speed) || speed <= 0) {
+    if (typeof speed !== 'number') {
       continue;
     }
 
-    const slug = typeof effectCur.slug === 'string' ? effectCur.slug : 'Новая вспышка';
-    const effectLifetime = isRecord(lifetime) ? { lifetime } : {};
+    const hasValidSpeed = Number.isFinite(speed) && speed > 0;
+
+    if (!hasValidSpeed) {
+      continue;
+    }
+
+    let slug = 'Новая вспышка';
+
+    if (typeof effectCur.slug === 'string') {
+      slug = effectCur.slug;
+    }
 
     const options = {
       ...timing,
@@ -61,13 +97,18 @@ export const normalizeFlashlightEffects = (value: unknown): FlashlightEffect[] =
       speed,
     };
 
-    flashlight.push({
-      id: effectCur.id,
+    const normalizedEffect: FlashlightEffect = {
+      id,
       type: 'flashlight',
       slug,
-      ...effectLifetime,
       options,
-    });
+    };
+
+    if (effectLifetime !== undefined) {
+      normalizedEffect.lifetime = effectLifetime;
+    }
+
+    flashlight.push(normalizedEffect);
   }
 
   return flashlight;

@@ -1,6 +1,6 @@
 import { type ChangeEvent, useState } from 'react';
 
-import { type EffectAutoPlay } from '@active-book/types';
+import type { EffectAutoPlay } from '@active-book/types';
 
 import { useSelector } from '@active-book/core/store';
 
@@ -71,7 +71,8 @@ export const FlashlightSettings = ({
   }
 
   const canUseTorch = flashlightEnabled && isFlashlightAvailable !== false;
-  const canPreview = options.duration > 0 && (canUseTorch || options.withFrameShadow);
+  const hasPreviewOutput = canUseTorch || options.withFrameShadow;
+  const canPreview = options.duration > 0 && hasPreviewOutput;
 
   const updateId = () => {
     if (idError || idDraft === effect.id) {
@@ -163,11 +164,13 @@ export const FlashlightSettings = ({
     updateOption('autoPlay', mode);
   };
 
+  const mayRequestCamera = canUseTorch && isFlashlightAvailable === null;
+
   let previewDescription = 'Фонарик недоступен. Включите frameShadow для экранной имитации';
 
   if (!options.duration) {
     previewDescription = 'Установите длительность больше нуля для проверки';
-  } else if (canPreview && canUseTorch && isFlashlightAvailable === null) {
+  } else if (canPreview && mayRequestCamera) {
     previewDescription = 'Проверка запускается сразу. Браузер может запросить доступ к камере';
   } else if (canPreview) {
     previewDescription = 'Проверка запускается сразу, без задержки';
@@ -175,8 +178,13 @@ export const FlashlightSettings = ({
     previewDescription = 'Фонарик отключён в настройках. Можно использовать frameShadow';
   }
 
-  const flashLightEffectIdAriaDescribedBy = idError ? 'flashlight-effect-id-error' : undefined;
-  const flashLightEffectIdButtonIsDisabled = Boolean(idError) || idDraft === effect.id;
+  let idErrorDescription: string | undefined;
+
+  if (idError) {
+    idErrorDescription = 'flashlight-effect-id-error';
+  }
+
+  const isIdUpdateDisabled = Boolean(idError) || idDraft === effect.id;
 
   return (
     <div className={styles.FlashlightSettings}>
@@ -212,11 +220,11 @@ export const FlashlightSettings = ({
               value={idDraft}
               onChange={handleIdChange}
               aria-invalid={Boolean(idError)}
-              aria-describedby={flashLightEffectIdAriaDescribedBy}
+              aria-describedby={idErrorDescription}
               spellCheck={false}
             />
 
-            <Button variant="success" disabled={flashLightEffectIdButtonIsDisabled} onClick={updateId}>
+            <Button variant="success" disabled={isIdUpdateDisabled} onClick={updateId}>
               Применить
             </Button>
           </div>

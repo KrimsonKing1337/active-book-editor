@@ -104,6 +104,38 @@ test.each([
   assert.throws(() => compileBookDocument(book), error);
 });
 
+test.each([
+  'never',
+  'onRangeEnter',
+  'onPageEnter',
+])('preserves %s for both hardware effect types', (autoPlay) => {
+  const book = bookWithHardware({
+    vibration: [{ ...vibration, options: { ...vibration.options, autoPlay } }],
+    flashlight: [{ ...flashlight, options: { ...flashlight.options, autoPlay } }],
+  });
+
+  assert.equal(isBookDocument(book), true);
+
+  const built = compileBookDocument(book);
+
+  assert.deepEqual(built.hardwareEffects.map((effectCur) => effectCur.autoPlay), [autoPlay, autoPlay]);
+});
+
+test('rejects invalid flashlight autoplay and lifetime on load and build', () => {
+  const invalidEffects = [
+    { ...flashlight, options: { ...flashlight.options, autoPlay: null } },
+    { ...flashlight, options: { ...flashlight.options, playOnLoad: false } },
+    { ...flashlight, lifetime: null },
+  ];
+
+  for (const effectCur of invalidEffects) {
+    const book = bookWithHardware({ flashlight: [effectCur] });
+
+    assert.equal(isBookDocument(book), false);
+    assert.throws(() => compileBookDocument(book));
+  }
+});
+
 test('rejects a duplicate hardware ID shared by the two devices', () => {
   const book = bookWithHardware({ vibration: [vibration], flashlight: [{ ...flashlight, id: 'v' }] });
 

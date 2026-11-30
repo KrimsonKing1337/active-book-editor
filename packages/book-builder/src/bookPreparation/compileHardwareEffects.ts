@@ -38,7 +38,9 @@ const compileLifetime = ({
     return { type: 'page', page: position };
   }
 
-  if (lifetime.range.some(({ to }) => to > pageCount)) {
+  const hasOutOfBoundsRange = lifetime.range.some(({ to }) => to > pageCount);
+
+  if (hasOutOfBoundsRange) {
     throw new Error(`${path}.lifetime.range: page position exceeds the number of pages`);
   }
 
@@ -77,10 +79,13 @@ export const compileHardwareEffects = (pages: readonly BookPage[]): HardwareEffe
       for (let effectIndex = 0; effectIndex < group.length; effectIndex++) {
         const raw: unknown = group[effectIndex];
         const effectPath = `${path}.${kind}[${effectIndex}]`;
-        const options = isRecord(raw) && raw.options;
+        if (isRecord(raw)) {
+          const { options } = raw;
+          const hasObsoleteAutoPlay = isRecord(options) && 'playOnLoad' in options;
 
-        if (isRecord(options) && 'playOnLoad' in options) {
-          throw new Error(`${effectPath}.options.playOnLoad: use autoPlay`);
+          if (hasObsoleteAutoPlay) {
+            throw new Error(`${effectPath}.options.playOnLoad: use autoPlay`);
+          }
         }
 
         let effect: VibrationEffect | FlashlightEffect | undefined;

@@ -1,5 +1,7 @@
 import { type ChangeEvent, useState } from 'react';
 
+import type { EffectAutoPlay } from '@active-book/types';
+
 import { useSelector } from '@active-book/core/store';
 
 import { configSelectors } from '@active-book/core/store/config';
@@ -22,7 +24,6 @@ import {
 } from '../EffectControls';
 
 import styles from './VibrationSettings.module.scss';
-import { type EffectAutoPlay } from '../../../../../../../../../../active-book-types';
 
 type NumericVibrationOptionName = keyof Pick<VibrationOptions, 'duration' | 'delay'>;
 
@@ -151,12 +152,17 @@ export const VibrationSettings = ({
     previewDescription = 'Установите длительность больше нуля для проверки';
   } else if (!vibrationIsEnabled) {
     previewDescription = 'Аппаратная вибрация отключена. Будет показана экранная имитация';
-  } else if (!isVibrationAvailable) {
+  } else if (isVibrationAvailable === false) {
     previewDescription = 'Устройство не поддерживает вибрацию. Будет показана экранная имитация';
   }
 
-  const vibrationEffectIdAriaDescribedBy = idError ? 'vibration-effect-id-error' : undefined;
-  const vibrationEffectIdButtonIsDisabled = Boolean(idError) || idDraft === effect.id;
+  let idErrorDescription: string | undefined;
+
+  if (idError) {
+    idErrorDescription = 'vibration-effect-id-error';
+  }
+
+  const isIdUpdateDisabled = Boolean(idError) || idDraft === effect.id;
 
   return (
     <div className={styles.VibrationSettings}>
@@ -191,12 +197,12 @@ export const VibrationSettings = ({
               maxLength={80}
               value={idDraft}
               aria-invalid={Boolean(idError)}
-              aria-describedby={vibrationEffectIdAriaDescribedBy}
+              aria-describedby={idErrorDescription}
               spellCheck={false}
               onChange={handleIdChange}
             />
 
-            <Button variant="success" disabled={vibrationEffectIdButtonIsDisabled} onClick={updateId}>
+            <Button variant="success" disabled={isIdUpdateDisabled} onClick={updateId}>
               Применить
             </Button>
           </div>

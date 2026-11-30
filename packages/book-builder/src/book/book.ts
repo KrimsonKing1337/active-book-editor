@@ -3,8 +3,7 @@ import type { JSONContent } from '@tiptap/core';
 import type { AuthoredAudioEffect } from '../audioEffects';
 import type { AuthoredVisualEffect } from '../visualEffects';
 
-import { validateAudioEffects } from '../audioEffects';
-import { hasPageAudio } from '../audioEffects/validation';
+import { hasPageAudio, validateAudioEffects } from '../audioEffects';
 import { isAuthoredVisualEffect } from '../visualEffects';
 import { isRecord } from '../effects/utils';
 import { compileHardwareEffects } from '../bookPreparation/compileHardwareEffects';

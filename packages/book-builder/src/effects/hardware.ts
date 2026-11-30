@@ -10,6 +10,14 @@ export type AuthoredHardwareTiming = HardwareTiming & {
   delay: number;
 };
 
+const isNonnegativeNumber = (value: unknown): value is number => {
+  if (typeof value !== 'number') {
+    return false;
+  }
+
+  return Number.isFinite(value) && value >= 0;
+};
+
 export const readHardwareTiming = (
   value: Record<string, unknown>,
 ): AuthoredHardwareTiming | undefined => {
@@ -23,23 +31,24 @@ export const readHardwareTiming = (
     return;
   }
 
-  if (typeof duration !== 'number' || !Number.isFinite(duration) || duration < 0) {
+  const hasValidDuration = isNonnegativeNumber(duration);
+  const hasValidDelay = isNonnegativeNumber(delay);
+
+  if (!hasValidDuration || !hasValidDelay) {
     return;
   }
 
-  if (typeof delay !== 'number' || !Number.isFinite(delay) || delay < 0) {
+  const isValidMode = autoPlay === 'never' || autoPlay === 'onRangeEnter' || autoPlay === 'onPageEnter';
+
+  if (!isValidMode) {
     return;
   }
 
-  const validMode = autoPlay === 'never' || autoPlay === 'onRangeEnter' || autoPlay === 'onPageEnter';
-
-  if (validMode) {
-    return {
-      duration,
-      delay,
-      autoPlay,
-    };
-  }
+  return {
+    duration,
+    delay,
+    autoPlay,
+  };
 };
 
 const isPageRange = (value: unknown): value is PageRange => {
@@ -53,7 +62,13 @@ const isPageRange = (value: unknown): value is PageRange => {
     return false;
   }
 
-  return Number.isInteger(from) && Number.isInteger(to) && from >= 1 && to >= from;
+  const hasIntegerBounds = Number.isInteger(from) && Number.isInteger(to);
+
+  if (!hasIntegerBounds) {
+    return false;
+  }
+
+  return from >= 1 && to >= from;
 };
 
 export const isHardwareLifetime = (value: unknown): value is EffectLifetime<string> => {
@@ -62,14 +77,26 @@ export const isHardwareLifetime = (value: unknown): value is EffectLifetime<stri
   }
 
   if (value.type === 'page') {
-    return typeof value.page === 'string' && value.page.trim().length > 0;
+    const { page } = value;
+
+    if (typeof page !== 'string') {
+      return false;
+    }
+
+    return page.trim().length > 0;
   }
 
-  if (value.type !== 'range' || !Array.isArray(value.range) || value.range.length === 0) {
+  if (value.type !== 'range') {
     return false;
   }
 
-  for (const rangeCur of value.range) {
+  const { range } = value;
+
+  if (!Array.isArray(range) || range.length === 0) {
+    return false;
+  }
+
+  for (const rangeCur of range) {
     if (!isPageRange(rangeCur)) {
       return false;
     }
