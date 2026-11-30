@@ -607,6 +607,7 @@
       "effect": {
         "id": "range-video",
         "definitionId": "builtin.background",
+        "autoPlay": "onRangeEnter",
         "params": {
           "video": {
             "id": "range-movie",

@@ -32,7 +32,6 @@ export const Video = ({
     style,
     styleFilters,
     loop,
-    autoPlay,
     muted,
   } = video;
 
@@ -47,13 +46,6 @@ export const Video = ({
     onChange({
       ...video,
       loop: e.target.checked,
-    });
-  };
-
-  const handleAutoPlayChange = (e: ChangeEvent<HTMLInputElement>) => {
-    onChange({
-      ...video,
-      autoPlay: e.target.checked,
     });
   };
 
@@ -77,10 +69,6 @@ export const Video = ({
       <div className={styles.Checkboxes}>
         <Checkbox checked={loop ?? true} onChange={handleLoopChange}>
           Зациклить
-        </Checkbox>
-
-        <Checkbox checked={autoPlay ?? true} onChange={handleAutoPlayChange}>
-          Автозапуск
         </Checkbox>
 
         <Checkbox checked={muted ?? true} onChange={handleMutedChange}>

@@ -189,7 +189,7 @@ export const createBackgroundEffect = (kind: BackgroundEffectKind): BackgroundEf
     region: 'storyViewport',
   };
 
-  return {
+  const effect: BackgroundEffectDraft = {
     id,
     type: 'background',
     depth,
@@ -198,6 +198,12 @@ export const createBackgroundEffect = (kind: BackgroundEffectKind): BackgroundEf
     slug,
     options,
   };
+
+  if (kind === 'video') {
+    effect.autoPlay = 'onRangeEnter';
+  }
+
+  return effect;
 };
 
 const getFrameDefaults = (kind: FrameEffectKind): FrameDefaults => {
@@ -271,7 +277,7 @@ export const createFrameEffect = (kind: FrameEffectKind): FrameEffectDraft => {
     region: 'storyViewportFrame',
   };
 
-  return {
+  const effect: FrameEffectDraft = {
     id,
     type: 'frame',
     depth,
@@ -280,4 +286,10 @@ export const createFrameEffect = (kind: FrameEffectKind): FrameEffectDraft => {
     slug,
     options,
   };
+
+  if (kind === 'text') {
+    effect.autoPlay = 'onRangeEnter';
+  }
+
+  return effect;
 };

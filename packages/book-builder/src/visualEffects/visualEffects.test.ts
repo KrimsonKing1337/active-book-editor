@@ -12,6 +12,7 @@ import type { AuthoredVisualEffect } from './@types';
 import { compileVisualEffects } from './compile';
 import { missingVisualDefinitions } from './definitions';
 import { draftToVisual, visualToDraft } from './drafts';
+import { isAuthoredVisualEffect } from './validation';
 
 const readFixture = () => {
   const book: unknown = structuredClone(fixture);
@@ -397,4 +398,60 @@ test('asymmetric side widths survive editing, serialization and builder validati
   const missingSide = JSON.parse(JSON.stringify(book));
   delete missingSide.visualEffects[0].effect.visibility.frameWidth.bottom;
   expect(isBookDocument(missingSide)).toBe(false);
+});
+
+const autoplayModes = [
+  'never',
+  'onRangeEnter',
+  'onPageEnter',
+] as const;
+
+test('accepts a visual description without an explicit autoplay mode', () => {
+  const description = structuredClone(fixture.visualEffects[0]);
+  const { effect } = description;
+
+  Reflect.deleteProperty(effect, 'autoPlay');
+
+  expect(isAuthoredVisualEffect(description)).toBe(true);
+});
+
+test.each(autoplayModes)('preserves autoplay %s through editing and compilation', (autoPlay) => {
+  const book = readFixture();
+  const description = book.visualEffects.find(({ effect }) => effect.id === 'range-video')!;
+  description.effect.autoPlay = autoPlay;
+  expect(isAuthoredVisualEffect(description)).toBe(true);
+
+  const draft = visualToDraft(description);
+  expect(draft.autoPlay).toBe(autoPlay);
+  const edited = draftToVisual({
+    draft,
+    pageId: book.pages[0].id,
+    previous: description,
+  });
+  expect(edited.effect.autoPlay).toBe(autoPlay);
+  const built = compileBookDocument(book).visualEffects.find(({ effect }) => effect.id === 'range-video');
+  expect(built?.effect.autoPlay).toBe(autoPlay);
+});
+
+const invalidAutoplay = [
+  true,
+  false,
+  'always',
+  null,
+];
+
+test.each(invalidAutoplay)('rejects invalid visual autoplay %s', (autoPlay) => {
+  const book = readFixture();
+  const description = book.visualEffects.find(({ effect }) => effect.id === 'range-video')!;
+  Object.assign(description.effect, { autoPlay });
+  expect(isAuthoredVisualEffect(description)).toBe(false);
+  expect(() => compileBookDocument(book)).toThrow(/book\.json must contain a nonempty book/);
+});
+
+test('rejects the removed nested background-video autoPlay setting', () => {
+  const book = readFixture();
+  const description = book.visualEffects.find(({ effect }) => effect.id === 'range-video')!;
+  const video = description.effect.params.video as Record<string, unknown>;
+  video.autoPlay = true;
+  expect(() => compileBookDocument(book)).toThrow(/book\.json must contain a nonempty book/);
 });

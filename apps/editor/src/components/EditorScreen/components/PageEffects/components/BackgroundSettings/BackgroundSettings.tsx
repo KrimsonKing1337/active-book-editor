@@ -4,6 +4,8 @@ import {
   useState,
 } from 'react';
 
+import type { EffectAutoPlay } from '@active-book/types';
+
 import type { VisualLayout } from '@active-book/book-builder/effects';
 
 import type { BookProject } from '@project/@types';
@@ -29,6 +31,8 @@ import { DEFAULT_SHADOW_OPTIONS } from './constants';
 
 import { TextInput, Button } from '../EffectControls';
 import { StyleEditor } from '../StyleEditor';
+
+import { VisualPlaybackSettings } from '../VisualPlaybackSettings';
 import { VisualRegionSettings } from '../VisualRegionSettings';
 
 import styles from './BackgroundSettings.module.scss';
@@ -44,10 +48,17 @@ export type BackgroundSettingsProps = {
   onDelete: () => void;
 };
 
+type ImportAssetOptions = {
+  file: File;
+  fileHandle?: ProjectFileHandle;
+  kind: 'image' | 'video';
+};
+
 export const BackgroundSettings = ({
   effect,
   effects,
   project,
+
   onLoadingChange,
   onUpdate,
   onDuplicate,
@@ -61,6 +72,12 @@ export const BackgroundSettings = ({
   const importsInProgressRef = useRef(0);
 
   const options = effect.options;
+
+  const showPlayback = effect.kind === 'video' || effect.kind === 'component';
+
+  const updateAutoPlay = (autoPlay: EffectAutoPlay) => {
+    onUpdate(effect.id, { ...effect, autoPlay });
+  };
 
   const updateOptions = (updates: Partial<BackgroundOptions>) => {
     const options = {
@@ -99,11 +116,7 @@ export const BackgroundSettings = ({
     file,
     fileHandle,
     kind,
-  }: {
-    file: File;
-    fileHandle?: ProjectFileHandle;
-    kind: 'image' | 'video';
-  }): Promise<string> => {
+  }: ImportAssetOptions): Promise<string> => {
     if (!project) {
       throw new Error('Сначала создайте или откройте проект книги');
     }
@@ -282,6 +295,14 @@ export const BackgroundSettings = ({
           defaultPlane="background"
           onChange={handleLayoutChange}
         />
+
+        {showPlayback && (
+          <VisualPlaybackSettings
+            effectId={effect.id}
+            autoPlay={effect.autoPlay}
+            onChange={updateAutoPlay}
+          />
+        )}
 
         {effect.kind === 'background' && (
           <Background style={options.style ?? {}} styleFilters={options.styleFilters} />

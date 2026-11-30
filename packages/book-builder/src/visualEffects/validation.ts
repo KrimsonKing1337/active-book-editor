@@ -5,8 +5,7 @@ import { copyVisualData } from '@active-book/core/controllers/visualEffects/util
 
 import type { AuthoredVisualEffect } from './@types';
 
-import { backgroundEffectKinds } from '../effects/background';
-import { frameEffectKinds } from '../effects/frame';
+import { backgroundEffectKinds, frameEffectKinds } from '../effects';
 
 import {
   FRAME_SIDES,
@@ -287,6 +286,14 @@ const isValidEffectKind = (definitionId: string, kind: unknown): boolean => {
   return allowedKinds.has(String(kind));
 };
 
+const isValidAutoPlay = (value: unknown): boolean => {
+  if (value === undefined || value === 'never') {
+    return true;
+  }
+
+  return value === 'onRangeEnter' || value === 'onPageEnter';
+};
+
 export const isAuthoredVisualEffect = (value: unknown): value is AuthoredVisualEffect => {
   if (!isRecord(value)) {
     return false;
@@ -305,6 +312,7 @@ export const isAuthoredVisualEffect = (value: unknown): value is AuthoredVisualE
   const {
     id,
     definitionId,
+    autoPlay,
     params,
     placement,
     visibility,
@@ -322,12 +330,28 @@ export const isAuthoredVisualEffect = (value: unknown): value is AuthoredVisualE
     return false;
   }
 
+  if (!isValidAutoPlay(autoPlay)) {
+    return false;
+  }
+
+  const isBackgroundVideo = definitionId === 'builtin.background' && params.kind === 'video';
+
+  if (isBackgroundVideo && isRecord(params.video)) {
+    const hasNestedAutoPlay = Object.hasOwn(params.video, 'autoPlay');
+
+    if (hasNestedAutoPlay) {
+      return false;
+    }
+  }
+
   const hasValidPlacement = isValidPlacement(placement);
   const hasValidVisibility = isValidVisibility(visibility);
   const hasValidDepth = isValidDepth(depth);
   const hasValidLifetime = isValidLifetime(lifetime);
 
-  if (!hasValidPlacement || !hasValidVisibility || !hasValidDepth || !hasValidLifetime) {
+  const hasValidLayout = hasValidPlacement && hasValidVisibility;
+
+  if (!hasValidLayout || !hasValidDepth || !hasValidLifetime) {
     return false;
   }
 

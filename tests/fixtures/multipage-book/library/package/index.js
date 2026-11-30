@@ -29,10 +29,17 @@ export const Badge = ({ book }) => {
   }, `Кастомная вставка: ${count}`);
 };
 
-export const Overlay = () => React.createElement('div', {
-  'data-testid': 'custom-effect',
-  style: { position: 'absolute', inset: 0, border: '2px dotted white' },
-});
+export const Overlay = ({ ref }) => {
+  React.useImperativeHandle(ref, () => ({
+    play: () => {},
+    pause: () => {},
+    stop: () => {},
+  }), []);
+  return React.createElement('div', {
+    'data-testid': 'custom-effect',
+    style: { position: 'absolute', inset: 0, border: '2px dotted white' },
+  });
+};
 
 export const Native = ({ id, params, ref }) => {
   const [token] = React.useState(() => globalThis.crypto.randomUUID());

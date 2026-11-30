@@ -2,8 +2,8 @@ import type { ChangeEvent } from 'react';
 
 import type { FrameOptions } from '@active-book/book-builder/effects';
 
-import { IntegerInput } from '../../../IntegerInput';
-import { Select, Button } from '../../../EffectControls';
+import { IntegerInput } from '@components/EditorScreen/components/PageEffects/components/IntegerInput';
+import { Select } from '@components/EditorScreen/components/PageEffects/components/EffectControls';
 
 type ShadowItem = NonNullable<FrameOptions['shadow']>;
 type FrameAnimation = NonNullable<ShadowItem['animation']>;
@@ -14,15 +14,10 @@ type Preset = {
   label: string;
 };
 
-type PlaybackState = NonNullable<FrameAnimation['playState']>;
-
 export type AnimationSettingsProps = {
   animation?: FrameAnimation;
   presets: Preset[];
   defaultDuration: number;
-  playState?: FrameAnimation['playState'];
-
-  onPlaybackChange: (state: PlaybackState) => void;
   onChange: (animation: FrameAnimation) => void;
 };
 
@@ -30,9 +25,7 @@ export const AnimationSettings = ({
   animation = {},
   presets,
   defaultDuration,
-  playState,
   onChange,
-  onPlaybackChange,
 }: AnimationSettingsProps) => {
   const updateAnimation = (changes: Partial<FrameAnimation>) => {
     onChange({
@@ -64,28 +57,28 @@ export const AnimationSettings = ({
   };
 
   const handleIterationsModeChange = (e: ChangeEvent<HTMLSelectElement>) => {
-    const value = e.target.value === 'infinite' ? 'infinite' : 1;
+    let value: number | 'infinite' = 1;
+
+    if (e.target.value === 'infinite') {
+      value = 'infinite';
+    }
 
     updateAnimation({ iterations: value });
   };
 
-  const handleStart = () => {
-    onPlaybackChange('running');
-  };
-
-  const handlePause = () => {
-    onPlaybackChange('paused');
-  };
-
-  const handleStop = () => {
-    onPlaybackChange('stopped');
-  };
-
-  const iterationsMode = typeof animation.iterations === 'number' ? 'count' : 'infinite';
-  const showIterationsInput = iterationsMode === 'count';
-
+  const iterations = animation.iterations;
+  const showIterationsInput = typeof iterations === 'number';
   const selectPresetValue = animation.preset ?? presets[0].value;
-  const iterationCountInputValue = typeof animation.iterations === 'number' ? animation.iterations : 1;
+
+  let iterationsMode = 'infinite';
+  let iterationCountInputValue = 1;
+
+  if (showIterationsInput) {
+    iterationsMode = 'count';
+    iterationCountInputValue = iterations;
+  }
+
+  const duration = animation.duration ?? defaultDuration;
 
   return (
     <fieldset>
@@ -117,7 +110,7 @@ export const AnimationSettings = ({
         <IntegerInput
           min={0}
           max={999999}
-          value={animation.duration ?? defaultDuration}
+          value={duration}
           onValueChange={handleDurationChange}
         />
       </label>
@@ -130,7 +123,7 @@ export const AnimationSettings = ({
         <IntegerInput
           min={0}
           max={999999}
-          value={animation.delay ?? 0}
+          value={animation.delay}
           onValueChange={handleDelayChange}
         />
       </label>
@@ -168,29 +161,6 @@ export const AnimationSettings = ({
           />
         </label>
       )}
-
-      <div>
-        <Button
-          aria-pressed={playState === 'running'}
-          onClick={handleStart}
-        >
-          Старт
-        </Button>
-
-        <Button
-          aria-pressed={playState === 'paused'}
-          onClick={handlePause}
-        >
-          Пауза
-        </Button>
-
-        <Button
-          aria-pressed={playState === 'stopped'}
-          onClick={handleStop}
-        >
-          Стоп
-        </Button>
-      </div>
     </fieldset>
   );
 };
