@@ -5,8 +5,7 @@ import { copyVisualData } from '@active-book/core/controllers/visualEffects/util
 
 import type { AuthoredVisualEffect } from './@types';
 
-import { backgroundEffectKinds } from '../effects/background';
-import { frameEffectKinds } from '../effects/frame';
+import { backgroundEffectKinds, frameEffectKinds } from '../effects';
 
 import {
   FRAME_SIDES,
@@ -323,12 +322,11 @@ export const isAuthoredVisualEffect = (value: unknown): value is AuthoredVisualE
     return false;
   }
 
-  const hasValidAutoPlay = autoPlay === undefined
-    || autoPlay === 'never'
-    || autoPlay === 'onRangeEnter'
-    || autoPlay === 'onPageEnter';
+  if (autoPlay === undefined || autoPlay === 'never') {
+    return false;
+  }
 
-  if (!hasValidAutoPlay) {
+  if (autoPlay === 'onRangeEnter' || autoPlay === 'onPageEnter') {
     return false;
   }
 
@@ -343,7 +341,10 @@ export const isAuthoredVisualEffect = (value: unknown): value is AuthoredVisualE
   const hasValidDepth = isValidDepth(depth);
   const hasValidLifetime = isValidLifetime(lifetime);
 
-  if (!hasValidPlacement || !hasValidVisibility || !hasValidDepth || !hasValidLifetime) {
+  if (!hasValidPlacement
+    || !hasValidVisibility
+    || !hasValidDepth
+    || !hasValidLifetime) {
     return false;
   }
 

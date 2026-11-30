@@ -19,16 +19,21 @@ export const VisualPlaybackSettings = ({
 }: VisualPlaybackSettingsProps) => {
   const visualEffects = useVisualEffects();
 
-  const changeMode = (event: ChangeEvent<HTMLSelectElement>) => {
-    onChange(event.target.value as EffectAutoPlay);
+  const changeMode = (e: ChangeEvent<HTMLSelectElement>) => {
+    onChange(e.target.value as EffectAutoPlay);
   };
 
   const play = () => {
     void visualEffects?.getController(effectId)?.playback?.play();
   };
 
-  const pause = () => visualEffects?.getController(effectId)?.playback?.pause();
-  const stop = () => visualEffects?.getController(effectId)?.playback?.stop();
+  const pause = () => {
+    return visualEffects?.getController(effectId)?.playback?.pause();
+  };
+
+  const stop = () => {
+    return visualEffects?.getController(effectId)?.playback?.stop();
+  };
 
   return (
     <fieldset>

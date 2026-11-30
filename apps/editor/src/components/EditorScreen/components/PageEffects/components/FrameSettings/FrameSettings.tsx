@@ -31,14 +31,14 @@ import {
 import { StyleEditor } from '../StyleEditor';
 import { IntegerInput } from '../IntegerInput';
 import { CssLengthInput } from '../CssLengthInput';
+
 import {
   TextInput,
   Select,
   Button,
 } from '../EffectControls';
 
-import { VisualPlaybackSettings } from '../VisualPlaybackSettings/VisualPlaybackSettings';
-
+import { VisualPlaybackSettings } from '../VisualPlaybackSettings';
 import { VisualRegionSettings } from '../VisualRegionSettings';
 
 import { AnimationSettings } from './components';
@@ -182,9 +182,10 @@ export const FrameSettings = ({
       return;
     }
 
-    const currentEffect = getCurrentEffects().find((effectCur): effectCur is FrameEffectDraft => {
-      return effectCur.type === 'frame' && effectCur.id === effect.id;
-    });
+    const currentEffect = getCurrentEffects()
+      .find((effectCur): effectCur is FrameEffectDraft => {
+        return effectCur.type === 'frame' && effectCur.id === effect.id;
+      });
 
     if (!currentEffect) {
       return;
@@ -268,7 +269,13 @@ export const FrameSettings = ({
     updateOptions({ component: updatedComponent });
   };
 
-  const componentId = component ? customVisualDefinitionId('frame', `${component.package}/${component.name}`) : '';
+  let componentId = '';
+
+  if (component) {
+    const id = `${component.package}/${component.name}`;
+
+    componentId = customVisualDefinitionId('frame', id);
+  }
 
   const handleThicknessChange = (val: number) => {
     updateShadow({ thickness: val });

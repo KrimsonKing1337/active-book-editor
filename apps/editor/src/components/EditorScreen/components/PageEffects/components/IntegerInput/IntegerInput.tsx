@@ -22,7 +22,7 @@ type ExcludedInputProps =
   | 'step';
 
 type IntegerInputProps = Omit<InputHTMLAttributes<HTMLInputElement>, ExcludedInputProps> & {
-  value: number;
+  value?: number;
   min?: number;
   max?: number;
   maxDigits?: number;
@@ -30,7 +30,7 @@ type IntegerInputProps = Omit<InputHTMLAttributes<HTMLInputElement>, ExcludedInp
 };
 
 export const IntegerInput = ({
-  value,
+  value = 0,
   min = 0,
   max = 999999,
   maxDigits,

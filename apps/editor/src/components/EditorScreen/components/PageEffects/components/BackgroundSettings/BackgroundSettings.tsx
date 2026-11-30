@@ -32,8 +32,7 @@ import { DEFAULT_SHADOW_OPTIONS } from './constants';
 import { TextInput, Button } from '../EffectControls';
 import { StyleEditor } from '../StyleEditor';
 
-import { VisualPlaybackSettings } from '../VisualPlaybackSettings/VisualPlaybackSettings';
-
+import { VisualPlaybackSettings } from '../VisualPlaybackSettings';
 import { VisualRegionSettings } from '../VisualRegionSettings';
 
 import styles from './BackgroundSettings.module.scss';
@@ -53,6 +52,7 @@ export const BackgroundSettings = ({
   effect,
   effects,
   project,
+
   onLoadingChange,
   onUpdate,
   onDuplicate,
@@ -106,15 +106,17 @@ export const BackgroundSettings = ({
     onUpdate(effect.id, updatedEffect);
   };
 
+  type Asset = {
+    file: File;
+    fileHandle?: ProjectFileHandle;
+    kind: 'image' | 'video';
+  };
+
   const importAsset = async ({
     file,
     fileHandle,
     kind,
-  }: {
-    file: File;
-    fileHandle?: ProjectFileHandle;
-    kind: 'image' | 'video';
-  }): Promise<string> => {
+  }: Asset): Promise<string> => {
     if (!project) {
       throw new Error('Сначала создайте или откройте проект книги');
     }
@@ -166,9 +168,10 @@ export const BackgroundSettings = ({
 
     const currentEffects = getCurrentEffects();
 
-    const currentEffect = currentEffects.find((effectCur): effectCur is BackgroundEffectDraft => {
-      return effectCur.type === 'background' && effectCur.id === effect.id;
-    });
+    const currentEffect = currentEffects
+      .find((effectCur): effectCur is BackgroundEffectDraft => {
+        return effectCur.type === 'background' && effectCur.id === effect.id;
+      });
 
     if (!currentEffect) {
       return;
