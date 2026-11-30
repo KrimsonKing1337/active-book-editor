@@ -34,6 +34,7 @@ export const PageEffects = ({ project, onSaveProject }: PageEffectsProps) => {
     allEffects,
     writeEffects,
     getCurrentEffects,
+    duplicateEffect,
     flushStylePreviews,
     hasUnsavedStyleChanges,
     markStylesSaved,
@@ -234,49 +235,16 @@ export const PageEffects = ({ project, onSaveProject }: PageEffectsProps) => {
     writeEffects(next);
   };
 
-  const duplicateEffect = () => {
+  const handleDuplicateEffect = () => {
     afterStylesSaved(() => {
-      const currentEffects = getCurrentEffects();
-
-      const source = currentEffects.find((effectCur) => {
-        return effectCur.id === selectedEffectId;
-      });
-
-      if (!source) {
+      if (!selectedEffectId) {
         return;
       }
 
-      const id = crypto.randomUUID();
-      const name = `${source.name} (копия)`;
+      const copyId = duplicateEffect(selectedEffectId);
 
-      const duplicate = structuredClone({
-        ...source,
-        id,
-        name,
-      });
-
-      if (duplicate.type === 'background') {
-        if (duplicate.options.image) {
-          duplicate.options.image.id = crypto.randomUUID();
-        }
-
-        if (duplicate.options.video) {
-          duplicate.options.video.id = crypto.randomUUID();
-        }
-      }
-
-      if (duplicate.type === 'frame') {
-        if (duplicate.options.shadow) {
-          duplicate.options.shadow.id = crypto.randomUUID();
-        }
-
-        if (duplicate.options.text) {
-          duplicate.options.text.id = crypto.randomUUID();
-        }
-      }
-
-      if (writeEffects([...currentEffects, duplicate])) {
-        setSelectedEffectId(id);
+      if (copyId) {
+        setSelectedEffectId(copyId);
       }
     });
   };
@@ -363,7 +331,7 @@ export const PageEffects = ({ project, onSaveProject }: PageEffectsProps) => {
           onAddFrame={addFrame}
           onSelectEffect={selectEffect}
           onUpdateEffect={updateEffect}
-          onDuplicateEffect={duplicateEffect}
+          onDuplicateEffect={handleDuplicateEffect}
           onDeleteEffect={deleteEffect}
           onBeforeCollapse={persistStyles}
         />
