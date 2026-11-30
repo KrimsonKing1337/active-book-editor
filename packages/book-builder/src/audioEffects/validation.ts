@@ -36,7 +36,6 @@ type AudioLifetimeValidationOptions = {
 
 const booleanOptions = [
   'loop',
-  'playOnLoad',
   'fadeIn',
   'fadeOut',
   'waitTillTheEnd',
@@ -50,6 +49,7 @@ const allowedFields = new Set([
   'type',
   'format',
   'relativeVolume',
+  'autoPlay',
   'delay',
   'stopBy',
   ...booleanOptions,
@@ -214,6 +214,7 @@ const assertAudioOptions = (effect: Record<string, unknown>, address: string) =>
   const {
     type,
     relativeVolume,
+    autoPlay,
     format,
     slug,
   } = effect;
@@ -230,6 +231,14 @@ const assertAudioOptions = (effect: Record<string, unknown>, address: string) =>
     const range = `${MIN_AUDIO_RELATIVE_VOLUME} to ${MAX_AUDIO_RELATIVE_VOLUME}`;
 
     throw new Error(`${address}.relativeVolume: expected a number from ${range}`);
+  }
+
+  if (autoPlay !== undefined) {
+    const isValidAutoPlay = autoPlay === 'never' || autoPlay === 'onRangeEnter' || autoPlay === 'onPageEnter';
+
+    if (!isValidAutoPlay) {
+      throw new Error(`${address}.autoPlay: expected "never", "onRangeEnter" or "onPageEnter"`);
+    }
   }
 
   for (const keyCur of ['delay', 'stopBy']) {

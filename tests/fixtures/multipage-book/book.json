@@ -806,7 +806,7 @@
       },
       "src": "assets/tone.wav",
       "type": "sfx",
-      "playOnLoad": false,
+      "autoPlay": "never",
       "fadeOut": false
     },
     {
@@ -818,7 +818,7 @@
       },
       "src": "assets/tone.wav",
       "type": "sfx",
-      "playOnLoad": false,
+      "autoPlay": "never",
       "fadeOut": false
     }
   ]

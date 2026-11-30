@@ -45,7 +45,7 @@ export const createAudioEffect = (type: AudioEffectDraftType = 'sfx'): AudioEffe
     src: '',
     type,
     loop: false,
-    playOnLoad: false,
+    autoPlay: 'never',
     stopBy: 0,
     delay: 0,
     relativeVolume: DEFAULT_AUDIO_RELATIVE_VOLUME,

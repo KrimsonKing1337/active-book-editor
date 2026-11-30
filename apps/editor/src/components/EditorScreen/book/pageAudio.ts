@@ -36,7 +36,7 @@ export const getPageAudio = (audioEffects: readonly AuthoredAudioEffect[], pageI
       type: effectCur.type ?? 'sfx',
       relativeVolume: effectCur.relativeVolume ?? DEFAULT_AUDIO_RELATIVE_VOLUME,
       loop: effectCur.loop ?? false,
-      playOnLoad: effectCur.playOnLoad ?? false,
+      autoPlay: effectCur.autoPlay ?? 'never',
       delay: effectCur.delay ?? 0,
       stopBy: effectCur.stopBy ?? 0,
       fadeIn: effectCur.fadeIn ?? false,

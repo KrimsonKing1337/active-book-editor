@@ -54,7 +54,7 @@ export const getModalContent = ({
   if (selectedEffect?.type === 'audio') {
     modalTitle = 'Настройки Audio';
     modalDescription = 'Параметры сохраняются в book.json и применяются в собранной книге';
-    notice = 'Звук с playOnLoad запускается только при чтении; в редакторе нажмите «Прослушать»';
+    notice = 'Автозапуск доступен при чтении. В редакторе нажмите «Прослушать»';
 
     modalContent = (
       <AudioSettings

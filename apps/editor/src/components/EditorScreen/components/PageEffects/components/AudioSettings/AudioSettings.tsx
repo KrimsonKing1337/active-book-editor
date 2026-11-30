@@ -265,8 +265,10 @@ export const AudioSettings = ({
     updateOption('type', type);
   };
 
-  const handlePlayOnLoadChange = (event: ChangeEvent<HTMLInputElement>) => {
-    updateOption('playOnLoad', event.target.checked);
+  const handleAutoPlayChange = (event: ChangeEvent<HTMLSelectElement>) => {
+    const autoPlay = event.target.value as AudioOptions['autoPlay'];
+
+    updateOption('autoPlay', autoPlay);
   };
 
   const handleLoopChange = (event: ChangeEvent<HTMLInputElement>) => {
@@ -399,9 +401,25 @@ export const AudioSettings = ({
           </Select>
         </label>
 
-        <Checkbox checked={options.playOnLoad} onChange={handlePlayOnLoadChange}>
-          Воспроизводить при открытии страницы
-        </Checkbox>
+        <label className={styles.Field}>
+          <span>
+            Автозапуск
+          </span>
+
+          <Select value={options.autoPlay} onChange={handleAutoPlayChange}>
+            <option value="never">
+              Никогда
+            </option>
+
+            <option value="onRangeEnter">
+              При входе в область действия
+            </option>
+
+            <option value="onPageEnter">
+              При каждом раскрытии страницы в области действия
+            </option>
+          </Select>
+        </label>
 
         <small>
           Автозапуск работает только в собранной книге (режим чтения).
