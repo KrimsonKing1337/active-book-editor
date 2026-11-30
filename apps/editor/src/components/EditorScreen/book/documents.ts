@@ -4,7 +4,14 @@ import { EditorState } from '@tiptap/pm/state';
 import type { BookDocument, BookPage } from '@active-book/book-builder/book';
 import { assertContentDocument } from '@active-book/book-builder/content';
 
-import { createEmptyDocument } from '../utils';
+export const createEmptyDocument = (): JSONContent => ({
+  type: 'doc',
+  content: [
+    {
+      type: 'paragraph',
+    },
+  ],
+});
 
 export const createPage = (): BookPage => {
   return {

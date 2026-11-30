@@ -24,7 +24,7 @@ const mimeTypes: Record<string, string> = {
   '.webm': 'video/webm', '.tgz': 'application/gzip', '.wav': 'audio/wav', '.woff2': 'font/woff2', '.ttf': 'font/ttf',
 };
 
-test('production book selects stable page IDs in a persistent viewport with page-owned effects and custom components', async (context) => {
+test('built Reader keeps page IDs, viewport and effects after a confirmed reorder', async (context) => {
   const editorServer = await createViteServer({
     configFile: path.join(repoRoot, 'apps/editor/vite.config.ts'),
     configLoader: 'runner',
@@ -253,6 +253,8 @@ test('production book selects stable page IDs in a persistent viewport with page
   assert(frameElement);
   await editor.getByRole('button', { name: 'Добавить страницу', exact: true }).click();
   await editor.getByRole('button', { name: 'Удалить страницу 4', exact: true }).click();
+  await editor.getByRole('dialog', { name: 'Удалить страницу 4?' })
+    .getByRole('button', { name: 'Продолжить', exact: true }).click();
   const afterDelete = await save();
   assert.deepEqual(afterDelete.effects, authored.effects);
   await editor.reload();
@@ -281,6 +283,11 @@ test('production book selects stable page IDs in a persistent viewport with page
   await editor.keyboard.press('Control+Home');
   await editor.keyboard.type('Из редактора. ');
   await editor.getByRole('button', { name: 'Переместить страницу 3 вверх', exact: true }).click();
+  const consequences = editor.getByRole('dialog', { name: 'Переместить страницу 3 на позицию 2?' });
+  await consequences.getByText('Range image', { exact: true }).waitFor();
+  await consequences.getByText('Страницы до операции — 1, 3').first().waitFor();
+  await consequences.getByText('Страницы после операции — 1–2').first().waitFor();
+  await consequences.getByRole('button', { name: 'Продолжить', exact: true }).click();
   const finalSaved = await save();
   const compiled = compileBookDocument(finalSaved);
   await editor.getByRole('button', { name: 'Собрать книгу', exact: true }).click();
@@ -292,6 +299,9 @@ test('production book selects stable page IDs in a persistent viewport with page
     .map(({ id }) => id).sort();
   assert.deepEqual(compiled.visualEffects.map((cur) => cur.effect.id).sort(), assignedVisualIds);
   assert(!('effects' in compiled));
+  const rangeImageId = 'fa348f7c-26d6-594d-95fa-fb1b5daf6844';
+  const compiledRangeImage = compiled.visualEffects.find(({ effect }) => effect.id === rangeImageId);
+  assert.deepEqual(compiledRangeImage?.lifetime, { type: 'range', range: [{ from: 1, to: 2 }] });
   await editor.getByText(/Без выбранного файла.*Ассет не выбран/).waitFor();
   assert(compiled.pages.every((cur) => !cur.document.attrs?.visualEffects && !cur.document.attrs?.pageEffects));
 
@@ -461,6 +471,11 @@ test('production book selects stable page IDs in a persistent viewport with page
       return badge?.getAttribute('data-audio-alpha') === String(id === 'alpha' || id === 'gamma')
         && badge?.getAttribute('data-audio-beta') === String(id === 'beta');
     }, id);
+    if (id === 'beta') {
+      await page.locator(rangeImageSelector).waitFor({ state: 'detached' });
+    } else {
+      await page.locator(rangeImageSelector).waitFor({ state: 'attached' });
+    }
     if (id === 'gamma') await page.getByTestId('custom-effect').waitFor({ state: 'attached' });
     if (id === 'alpha') {
       const surface = page.locator(`[data-visual-surface="${newFrame.id}"]`);

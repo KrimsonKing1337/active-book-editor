@@ -10,7 +10,11 @@ import type { Editor } from '@tiptap/core';
 
 import type { AuthoredEffect } from '@active-book/types';
 
-import { useDispatch, useSelector } from '@active-book/core/store';
+import {
+  store,
+  useDispatch,
+  useSelector,
+} from '@active-book/core/store';
 import { mainActions, mainSelectors } from '@active-book/core/store/main';
 
 import { useGoToPage } from '@active-book/core/hooks/control';
@@ -19,9 +23,11 @@ import type { BookDocument } from '@active-book/book-builder/book';
 
 import {
   createEmptyBook,
-  createPage,
   replaceEditorDocument,
 } from './documents';
+
+import type { PreparedPageChange } from './pageChanges';
+import { usePageStructure } from './usePageStructure';
 
 export type BookEffectsAccess = {
   effects: readonly AuthoredEffect[];
@@ -109,6 +115,44 @@ export const useBookPages = ({
     return bookRef.current;
   }, [flushStyles, captureCurrentPage]);
 
+  const applyPageChange = (change: PreparedPageChange) => {
+    const {
+      book: next,
+      selectPageId,
+      removedPage,
+    } = change;
+    const currentPageId = mainSelectors.pageId(store.getState());
+
+    publish(next);
+
+    if (removedPage && currentPageId === removedPage.id) {
+      // The fallback already exists in Core's current order.
+      navigateRef.current(removedPage.fallbackId);
+    }
+
+    dispatch(mainActions.setStoryPages(next.pages.map(({ id }) => id)));
+
+    if (selectPageId) {
+      navigateRef.current(selectPageId);
+    }
+  };
+
+  const structure = usePageStructure({
+    readBook: () => {
+      const latest = getSnapshot();
+
+      return {
+        book: latest,
+        revision: revisionRef.current,
+        session: sessionRef.current,
+      };
+    },
+    getSession: () => sessionRef.current,
+    applyPageChange,
+    publish,
+  });
+  const { cancelPageChange } = structure;
+
   const replaceBook = useCallback((next: BookDocument) => {
     if (!editor) {
       return;
@@ -119,6 +163,7 @@ export const useBookPages = ({
     replaceEditorDocument(editor, next.pages[0].document);
 
     sessionRef.current += 1;
+    cancelPageChange();
     setSession(sessionRef.current);
 
     activeIdRef.current = next.pages[0].id;
@@ -147,6 +192,7 @@ export const useBookPages = ({
   }, [
     editor,
     flushStyles,
+    cancelPageChange,
     dispatch,
     publish,
   ]);
@@ -255,112 +301,6 @@ export const useBookPages = ({
     }
   }, [getSnapshot]);
 
-  const addPage = useCallback(() => {
-    const current = getSnapshot();
-    const newPage = createPage();
-
-    const pages = [...current.pages, newPage];
-
-    const next = {
-      ...current,
-      pages,
-    };
-
-    publish(next);
-
-    dispatch(mainActions.setStoryPages(next.pages.map((cur) => cur.id)));
-
-    navigateRef.current(next.pages.length);
-  }, [
-    getSnapshot,
-    publish,
-    dispatch,
-  ]);
-
-  const deletePage = useCallback((id: string) => {
-    const current = getSnapshot();
-
-    if (current.pages.length === 1) {
-      return;
-    }
-
-    const index = current.pages.findIndex((pageCur) => pageCur.id === id);
-
-    if (index < 0) {
-      return;
-    }
-
-    const pages = current.pages.filter((pageCur) => pageCur.id !== id);
-
-    const effects = current.effects.map((effectCur) => {
-      if (!effectCur.pageIds.includes(id)) {
-        return effectCur;
-      }
-
-      const pageIds = effectCur.pageIds.filter((pageId) => pageId !== id);
-
-      return { ...effectCur, pageIds };
-    });
-
-    const selected = pages.findIndex((pageCur) => pageCur.id === activeIdRef.current);
-
-    let nextPosition = Math.min(index + 1, pages.length);
-
-    if (selected >= 0) {
-      nextPosition = selected + 1;
-    }
-
-    publish({
-      ...current,
-      pages,
-      effects,
-    });
-
-    const pageIds = pages.map((cur) => cur.id);
-
-    dispatch(mainActions.setStoryPages(pageIds));
-
-    navigateRef.current(nextPosition);
-  }, [
-    getSnapshot,
-    publish,
-    dispatch,
-  ]);
-
-  const movePage = useCallback((id: string, direction: -1 | 1) => {
-    const current = getSnapshot();
-
-    const index = current.pages.findIndex((pageCur) => pageCur.id === id);
-    const target = index + direction;
-
-    if (index < 0 || target < 0 || target >= current.pages.length) {
-      return;
-    }
-
-    const pages = [...current.pages];
-
-    [pages[index], pages[target]] = [pages[target], pages[index]];
-
-    publish({
-      ...current,
-      pages,
-    });
-
-    const selected = pages.findIndex((pageCur) => {
-      return pageCur.id === activeIdRef.current;
-    });
-
-    const pageIds = pages.map((cur) => cur.id);
-
-    dispatch(mainActions.setStoryPages(pageIds));
-
-    navigateRef.current(pages[selected].id);
-  }, [
-    getSnapshot,
-    publish,
-    dispatch,
-  ]);
-
   const getRevision = useCallback(() => {
     return revisionRef.current;
   }, []);
@@ -376,8 +316,6 @@ export const useBookPages = ({
     getRevision,
     replaceBook,
     selectPage,
-    addPage,
-    deletePage,
-    movePage,
+    structure,
   };
 };

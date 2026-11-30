@@ -54,6 +54,10 @@ const selectPage = async (number: number) => {
   }))
     .toHaveAttribute('aria-current', 'page');
 };
+const confirmPageChange = async (title: string) => {
+  await page.getByRole('dialog', { name: title })
+    .getByRole('button', { name: 'Продолжить', exact: true }).click();
+};
 const editorText = () => page.getByRole('textbox', {
   name: 'Текст страницы',
   exact: true,
@@ -178,6 +182,7 @@ test('edits, reorders, saves and reopens three independent pages with isolated h
     name: 'Удалить страницу 2',
     exact: true,
   }).click();
+  await confirmPageChange('Удалить страницу 2?');
   await expect.element(editorText()).toHaveTextContent('Вторая история');
   const deleted = await saveBook();
   expect(deleted.pages.map((cur) => cur.id)).toEqual([firstId, beforeMove.pages[1].id]);
@@ -198,6 +203,7 @@ test('edits, reorders, saves and reopens three independent pages with isolated h
     name: 'Удалить страницу 1',
     exact: true,
   }).click();
+  await confirmPageChange('Удалить страницу 1?');
   await expect.element(page.getByRole('button', {
     name: 'Удалить страницу 1',
     exact: true,
@@ -380,6 +386,7 @@ test('opens a complete book with page content and a real custom TGZ, preserving 
     name: 'Переместить страницу 3 вверх',
     exact: true,
   }).click();
+  await confirmPageChange('Переместить страницу 3 на позицию 2?');
   const saved = await saveBook();
   expect(saved.pages.map((cur) => cur.id)).toEqual([
     'stable-alpha',
@@ -728,6 +735,9 @@ test('book effect edits follow its UUID across pages and survive an empty scope'
   expect(saved.effects[1].pageIds).toEqual(saved.effects[0].pageIds);
   expect(saved.effects[1].options).toEqual(saved.effects[0].options);
   await page.getByRole('button', { name: 'Удалить страницу 1', exact: true }).click();
+  const removal = page.getByRole('dialog', { name: 'Удалить страницу 1?' });
+  expect(removal.getByText('Эффект останется без назначенных страниц', { exact: true }).all()).toHaveLength(2);
+  await confirmPageChange('Удалить страницу 1?');
   const deleted = await saveBook();
   expect(deleted.effects.map(({ pageIds }) => pageIds)).toEqual([[], []]);
   expect(deleted.pages[0].document.attrs?.pageEffects).toBeUndefined();

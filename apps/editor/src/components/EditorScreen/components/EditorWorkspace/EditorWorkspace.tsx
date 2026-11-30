@@ -20,6 +20,7 @@ import { ContentError } from '@components/ContentError';
 import { MediaInsert } from '@components/MediaInsert';
 
 import { Pages } from '../Pages';
+import { PageChangeDialog } from '../Pages/PageChangeDialog';
 import { VisualBookPreview } from '../VisualBookPreview';
 
 import { useBookPages } from '../../book/useBookPages';
@@ -127,17 +128,15 @@ export const EditorWorkspace = () => {
   const {
     activePage,
     activePosition,
-    addPage,
     book,
-    deletePage,
     getRevision,
     getSnapshot,
-    movePage,
     bookEffects,
     replaceBook,
     revision,
     selectPage,
     session,
+    structure,
   } = useBookPages({
     editor,
     flushStyles,
@@ -368,10 +367,19 @@ export const EditorWorkspace = () => {
               activeId={activePage.id}
               disabled={buttonIsDisabled}
               onSelect={selectPage}
-              onAdd={addPage}
-              onDelete={deletePage}
-              onMove={movePage}
+              onChange={structure.requestPageChange}
+              onExtendEffects={structure.extendPageEffects}
+              notice={structure.notice}
             />
+
+            {structure.pending && (
+              <PageChangeDialog
+                key={structure.pending.revision}
+                change={structure.pending}
+                onCancel={structure.cancelPageChange}
+                onConfirm={structure.confirmPageChange}
+              />
+            )}
 
             {isImportWarningOpen && (
               <CustomComponentsWarningModal
