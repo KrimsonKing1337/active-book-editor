@@ -15,8 +15,8 @@ import type {
 
 import { IntegerInput } from '../IntegerInput';
 import {
+  AutoPlaySelect,
   TextInput,
-  Checkbox,
   Button,
 } from '../EffectControls';
 
@@ -44,7 +44,7 @@ export const VibrationSettings = ({
 
   const [idDraft, setIdDraft] = useState(effect.id);
 
-  const { vibrationOn } = useVibration();
+  const { vibrationOn, vibrationOff } = useVibration();
 
   const isVibrationAvailable = useSelector(mainSelectors.isVibrationAvailable);
   const vibrationIsEnabled = useSelector(configSelectors.vibration);
@@ -131,16 +131,12 @@ export const VibrationSettings = ({
     updateNumber('delay', String(value));
   };
 
-  const handlePlayOnLoadChange = (event: ChangeEvent<HTMLInputElement>) => {
-    updateOption('playOnLoad', event.target.checked);
-  };
-
   const handlePreview = () => {
     if (!canPreview) {
       return;
     }
 
-    // The preview is immediate; delay only applies when opening the page in the reader.
+    // The preview is immediate; delay applies to automatic playback in the reader.
     vibrationOn(options.duration);
   };
 
@@ -233,17 +229,22 @@ export const VibrationSettings = ({
           />
 
           <small>
-            Пауза перед вибрацией после открытия страницы. При проверке не учитывается
+            Время от раскрытия страницы до автозапуска
           </small>
         </label>
 
-        <Checkbox checked={options.playOnLoad} onChange={handlePlayOnLoadChange}>
-          Вибрировать при открытии страницы
-        </Checkbox>
+        <AutoPlaySelect
+          value={options.autoPlay}
+          onChange={(mode) => updateOption('autoPlay', mode)}
+        />
 
         <div className={styles.Preview}>
           <Button type="button" disabled={!canPreview} onClick={handlePreview}>
             Проверить вибрацию
+          </Button>
+
+          <Button type="button" onClick={vibrationOff}>
+            Стоп
           </Button>
 
           <small>

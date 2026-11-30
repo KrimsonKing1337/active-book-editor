@@ -1,20 +1,21 @@
-import type { FlashlightProps } from '@active-book/core/components/ProxyHooks';
+import type { EffectLifetime, FlashlightFeedback } from '@active-book/types';
 
+import {
+  isHardwareLifetime,
+  readHardwareTiming,
+  type AuthoredHardwareTiming,
+} from '../hardware';
 import { isRecord } from '../utils';
 
-export type FlashlightOptions = Required<Pick<
-  FlashlightProps,
-  'duration' | 'delay' | 'playOnLoad' | 'withFrameShadow' | 'speed'
->>;
+export type FlashlightOptions = AuthoredHardwareTiming & Required<FlashlightFeedback>;
 
 export type FlashlightEffect = {
   id: string;
   type: 'flashlight';
   slug: string;
+  lifetime?: EffectLifetime<string>;
   options: FlashlightOptions;
 };
-
-export type BuiltFlashlightEffect = Omit<FlashlightEffect, 'slug'>;
 
 export const normalizeFlashlightEffects = (value: unknown): FlashlightEffect[] => {
   if (!isRecord(value) || !Array.isArray(value.flashlight)) {
@@ -32,23 +33,16 @@ export const normalizeFlashlightEffects = (value: unknown): FlashlightEffect[] =
       continue;
     }
 
-    const {
-      duration,
-      delay,
-      playOnLoad,
-      withFrameShadow,
-      speed,
-    } = effect.options;
+    const { lifetime } = effect;
+    const timing = readHardwareTiming(effect.options);
 
-    if (typeof duration !== 'number' || !Number.isFinite(duration) || duration < 0) {
+    if (!timing || (lifetime !== undefined && !isHardwareLifetime(lifetime))) {
       continue;
     }
 
-    if (typeof delay !== 'number' || !Number.isFinite(delay) || delay < 0) {
-      continue;
-    }
+    const { withFrameShadow = false, speed = 150 } = effect.options;
 
-    if (typeof playOnLoad !== 'boolean' || typeof withFrameShadow !== 'boolean') {
+    if (typeof withFrameShadow !== 'boolean') {
       continue;
     }
 
@@ -60,10 +54,9 @@ export const normalizeFlashlightEffects = (value: unknown): FlashlightEffect[] =
       id: effect.id,
       type: 'flashlight',
       slug: typeof effect.slug === 'string' ? effect.slug : 'Новая вспышка',
+      ...(lifetime && { lifetime }),
       options: {
-        duration,
-        delay,
-        playOnLoad,
+        ...timing,
         withFrameShadow,
         speed,
       },

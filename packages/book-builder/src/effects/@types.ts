@@ -6,10 +6,10 @@ import type {
 } from '@active-book/types';
 
 import type { AudioEffect } from './audio';
-import type { BuiltVibrationEffect, VibrationEffect } from './vibration';
-import type { BuiltFlashlightEffect, FlashlightEffect } from './flashlight';
-import type { BackgroundEffect, BuiltBackgroundEffect } from './background';
-import type { FrameEffect, BuiltFrameEffect } from './frame';
+import type { VibrationEffect } from './vibration';
+import type { FlashlightEffect } from './flashlight';
+import type { BackgroundEffect } from './background';
+import type { FrameEffect } from './frame';
 
 export type VisualLayout = {
   autoPlay?: EffectAutoPlay;
@@ -30,17 +30,4 @@ export type PageEffects = {
   flashlight?: FlashlightEffect[];
   background?: BackgroundEffect[];
   frame?: FrameEffect[];
-};
-
-export type BuiltEffect =
-  | BuiltVibrationEffect
-  | BuiltFlashlightEffect
-  | BuiltBackgroundEffect
-  | BuiltFrameEffect;
-
-export type BuiltPageEffects = {
-  vibration?: BuiltVibrationEffect[];
-  flashlight?: BuiltFlashlightEffect[];
-  background?: BuiltBackgroundEffect[];
-  frame?: BuiltFrameEffect[];
 };

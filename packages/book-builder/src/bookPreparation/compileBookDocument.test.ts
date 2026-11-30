@@ -5,87 +5,119 @@ import { test } from 'vitest';
 import type { FrameEffect } from '../effects';
 
 import { draftToVisual } from '../visualEffects';
+import { isBookDocument } from '../book';
+import { normalizeSpecializedEffects } from '../effects/utils';
 
 import { compileBookDocument, compilePageDocument } from './compileBookDocument';
 
-const vibrationOptions = {
-  duration: 250,
-  delay: 300,
-  playOnLoad: true,
+const vibration = {
+  id: 'v',
+  type: 'vibration',
+  slug: 'Толчок',
+  options: {
+    duration: 250,
+    delay: 300,
+    autoPlay: 'onPageEnter',
+  },
 };
 
-const flashlightOptions = {
-  duration: 200,
-  delay: 0,
-  playOnLoad: true,
-  withFrameShadow: true,
-  speed: 150,
+const flashlight = {
+  id: 'f',
+  type: 'flashlight',
+  slug: 'Вспышка',
+  lifetime: { type: 'range', range: [{ from: 1, to: 1 }, { from: 3, to: 3 }] },
+  options: {
+    duration: 200,
+    delay: 0,
+    withFrameShadow: true,
+    speed: 150,
+  },
 };
 
-test('compiles independent effects with kind and strips editor-only slug', () => {
-  const document = {
-    type: 'doc',
-    attrs: {
-      pageEffects: {
-        vibration: [
-          {
-            id: 'v',
-            type: 'vibration',
-            slug: 'Толчок',
-            options: vibrationOptions,
-          },
-        ],
-        flashlight: [
-          {
-            id: 'f',
-            type: 'flashlight',
-            slug: 'Вспышка',
-            options: flashlightOptions,
-          },
-        ],
-      },
-    },
-    content: [{ type: 'paragraph' }],
+const bookWithHardware = (pageEffects: unknown) => {
+  const content = [{ type: 'paragraph' }];
+
+  return {
+    type: 'book',
+    pages: [
+      { id: 'one', document: {
+        type: 'doc',
+        attrs: { pageEffects },
+        content,
+      } },
+      { id: 'two', document: { type: 'doc', content } },
+      { id: 'three', document: { type: 'doc', content } },
+    ],
+    visualEffects: [],
   };
+};
 
-  const built = compilePageDocument(document);
+test('compiles hardware once for the book and keeps the authored groups intact', () => {
+  const book = bookWithHardware({ vibration: [vibration], flashlight: [flashlight] });
+  const saved = JSON.parse(JSON.stringify(book));
 
-  assert.deepEqual(built, {
-    type: 'doc',
-    attrs: {
-      pageEffects: {
-        vibration: [
-          {
-            id: 'v',
-            type: 'vibration',
-            options: vibrationOptions,
-          },
-        ],
-        flashlight: [
-          {
-            id: 'f',
-            type: 'flashlight',
-            options: flashlightOptions,
-          },
-        ],
-      },
-    },
-    content: [{ type: 'paragraph' }],
+  assert.equal(isBookDocument(saved), true);
+  assert.deepEqual(normalizeSpecializedEffects(saved.pages[0].document.attrs.pageEffects), {
+    vibration: [vibration],
+    flashlight: [{ ...flashlight, options: { ...flashlight.options, autoPlay: 'never' } }],
   });
+
+  const built = compileBookDocument(saved);
+
+  assert.deepEqual(built.hardwareEffects, [
+    {
+      type: 'vibration',
+      id: 'v',
+      lifetime: { type: 'page', page: 1 },
+      ...vibration.options,
+    },
+    {
+      type: 'flashlight',
+      id: 'f',
+      lifetime: flashlight.lifetime,
+      ...flashlight.options,
+      autoPlay: 'never',
+    },
+  ]);
+  assert.deepEqual(built.pages[0].document.attrs, {});
+  assert.deepEqual(saved, book);
 });
 
-test('an empty paragraph compiles with empty effect groups', () => {
+test('resolves an explicit owning page ID to its one-based position', () => {
+  const scoped = { ...vibration, lifetime: { type: 'page', page: 'one' } };
+  const built = compileBookDocument(bookWithHardware({ vibration: [scoped] }));
+
+  assert.deepEqual(built.hardwareEffects[0].lifetime, { type: 'page', page: 1 });
+});
+
+test.each([
+  [{ ...vibration, options: { ...vibration.options, playOnLoad: true } }, /options.playOnLoad: use autoPlay/],
+  [{ ...vibration, options: { ...vibration.options, autoPlay: true } }, /invalid hardware effect/],
+  [{ ...vibration, options: { ...vibration.options, autoPlay: 'always' } }, /invalid hardware effect/],
+  [{ ...vibration, lifetime: { type: 'range', range: [{ from: 3, to: 2 }] } }, /invalid hardware effect/],
+  [{ ...vibration, lifetime: { type: 'range', range: [{ from: 1, to: 4 }] } }, /exceeds the number of pages/],
+  [{ ...vibration, lifetime: { type: 'page', page: 'two' } }, /expected the owning page ID/],
+])('rejects invalid authored hardware on load and build', (effect, error) => {
+  const book = bookWithHardware({ vibration: [effect] });
+
+  assert.equal(isBookDocument(book), false);
+  assert.throws(() => compileBookDocument(book), error);
+});
+
+test('rejects a duplicate hardware ID shared by the two devices', () => {
+  const book = bookWithHardware({ vibration: [vibration], flashlight: [{ ...flashlight, id: 'v' }] });
+
+  assert.equal(isBookDocument(book), false);
+  assert.throws(() => compileBookDocument(book), /duplicate hardware effect ID/);
+});
+
+test('an empty paragraph compiles with no page-level runtime effects', () => {
   assert.deepEqual(compilePageDocument({
     type: 'doc',
     content: [{ type: 'paragraph' }],
   }), {
     type: 'doc',
-    attrs: {
-      pageEffects: {
-        vibration: [],
-        flashlight: [],
-      },
-    },
+    attrs: {},
     content: [{ type: 'paragraph' }],
   });
 });

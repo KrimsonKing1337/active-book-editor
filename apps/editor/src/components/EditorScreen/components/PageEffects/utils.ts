@@ -68,7 +68,7 @@ export const createVibrationEffect = (): VibrationEffectDraft => {
   const options: VibrationEffectDraft['options'] = {
     duration: 200,
     delay: 0,
-    playOnLoad: true,
+    autoPlay: 'onRangeEnter',
   };
 
   return {
@@ -85,7 +85,7 @@ export const createFlashlightEffect = (): FlashlightEffectDraft => {
   const options: FlashlightEffectDraft['options'] = {
     duration: 200,
     delay: 0,
-    playOnLoad: true,
+    autoPlay: 'onRangeEnter',
     withFrameShadow: true,
     speed: 150,
   };

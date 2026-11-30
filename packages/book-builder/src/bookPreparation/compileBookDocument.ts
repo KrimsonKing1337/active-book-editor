@@ -1,4 +1,8 @@
-import type { AudioEffect, VisualEffectRegistration } from '@active-book/types';
+import type {
+  AudioEffect,
+  HardwareEffect,
+  VisualEffectRegistration,
+} from '@active-book/types';
 
 import { compileVisualEffects } from '../visualEffects';
 
@@ -9,29 +13,9 @@ import { compileAudioEffects } from '../audioEffects';
 import { hasPageAudio } from '../audioEffects/validation';
 import { assertContentDocument } from '../content';
 
-import type {
-  BuiltVibrationEffect,
-  BuiltFlashlightEffect,
-  VibrationEffect,
-  FlashlightEffect,
-} from '../effects';
+import { isRecord } from '../effects/utils';
 
-import { normalizePageEffects, isRecord } from '../effects/utils';
-
-type EffectForGetMappedEffects = VibrationEffect | FlashlightEffect;
-type MappedEffect<T extends EffectForGetMappedEffects> = Omit<T, 'slug'>;
-type GetMappedEffects = <T extends EffectForGetMappedEffects>(effects: T[]) => MappedEffect<T>[];
-
-const getMappedEffects: GetMappedEffects = (effects) => {
-  return effects.map((effectCur) => {
-    const {
-      slug: _slug,
-      ...builtEffect
-    } = effectCur;
-
-    return builtEffect;
-  });
-};
+import { compileHardwareEffects } from './compileHardwareEffects';
 
 export const compilePageDocument = (
   document: unknown,
@@ -52,31 +36,15 @@ export const compilePageDocument = (
   const builtAttributes = { ...attributes };
   delete builtAttributes.visualEffects;
 
-  const pageEffects = normalizePageEffects(attributes.pageEffects);
+  delete builtAttributes.pageEffects;
 
-  const effectsVibration = pageEffects.vibration ?? [];
-  const effectsFlashlight = pageEffects.flashlight ?? [];
-
-  const vibration: BuiltVibrationEffect[] = getMappedEffects(effectsVibration);
-  const flashlight: BuiltFlashlightEffect[] = getMappedEffects(effectsFlashlight);
-
-  return {
-    ...document,
-
-    attrs: {
-      ...builtAttributes,
-
-      pageEffects: {
-        vibration,
-        flashlight,
-      },
-    },
-  };
+  return { ...document, attrs: builtAttributes };
 };
 
 export type BuiltBookDocument = Omit<BookDocument, 'visualEffects' | 'audioEffects'> & {
   visualEffects: VisualEffectRegistration[];
   audioEffects: AudioEffect<number>[];
+  hardwareEffects: HardwareEffect[];
 };
 
 export const compileBookDocument = (
@@ -98,11 +66,13 @@ export const compileBookDocument = (
 
   const visualEffects = compileVisualEffects(book);
   const audioEffects = compileAudioEffects(book, audioAssets);
+  const hardwareEffects = compileHardwareEffects(book.pages);
 
   return {
     ...book,
     pages,
     visualEffects,
     audioEffects,
+    hardwareEffects,
   };
 };

@@ -1,17 +1,21 @@
-import type { VibrationProps } from '@active-book/core/components/ProxyHooks';
+import type { EffectLifetime } from '@active-book/types';
 
+import {
+  isHardwareLifetime,
+  readHardwareTiming,
+  type AuthoredHardwareTiming,
+} from '../hardware';
 import { isRecord } from '../utils';
 
-export type VibrationOptions = Required<Pick<VibrationProps, 'duration' | 'delay' | 'playOnLoad'>>;
+export type VibrationOptions = AuthoredHardwareTiming;
 
 export type VibrationEffect = {
   id: string;
   type: 'vibration';
   slug: string;
+  lifetime?: EffectLifetime<string>;
   options: VibrationOptions;
 };
-
-export type BuiltVibrationEffect = Omit<VibrationEffect, 'slug'>;
 
 export const normalizeVibrationEffects = (value: unknown): VibrationEffect[] => {
   if (!isRecord(value) || !Array.isArray(value.vibration)) {
@@ -29,21 +33,10 @@ export const normalizeVibrationEffects = (value: unknown): VibrationEffect[] => 
       continue;
     }
 
-    const {
-      duration,
-      delay,
-      playOnLoad,
-    } = effect.options;
+    const { lifetime } = effect;
+    const timing = readHardwareTiming(effect.options);
 
-    if (typeof duration !== 'number' || !Number.isFinite(duration) || duration < 0) {
-      continue;
-    }
-
-    if (typeof delay !== 'number' || !Number.isFinite(delay) || delay < 0) {
-      continue;
-    }
-
-    if (typeof playOnLoad !== 'boolean') {
+    if (!timing || (lifetime !== undefined && !isHardwareLifetime(lifetime))) {
       continue;
     }
 
@@ -51,11 +44,8 @@ export const normalizeVibrationEffects = (value: unknown): VibrationEffect[] => 
       id: effect.id,
       type: 'vibration',
       slug: typeof effect.slug === 'string' ? effect.slug : 'Новая вибрация',
-      options: {
-        duration,
-        delay,
-        playOnLoad,
-      },
+      ...(lifetime && { lifetime }),
+      options: timing,
     });
   }
 

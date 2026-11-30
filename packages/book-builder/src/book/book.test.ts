@@ -128,7 +128,7 @@ test('compiles ordered pages, preserves IDs and positional ranges, and strips ed
     src: './assets/x.ogg',
     lifetime: { type: 'page', page: 3 },
   });
-  expect(built.pages[2].document.attrs?.pageEffects).not.toHaveProperty('audio');
+  expect(built.pages[2].document.attrs?.pageEffects).toBeUndefined();
   expect(built.visualEffects[0].lifetime).toEqual(book.visualEffects[0].lifetime);
   expect(JSON.stringify(book)).toBe(original);
 });

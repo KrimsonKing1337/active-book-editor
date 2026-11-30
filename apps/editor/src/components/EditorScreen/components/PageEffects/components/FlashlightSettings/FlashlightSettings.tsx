@@ -15,6 +15,7 @@ import type {
 
 import { IntegerInput } from '../IntegerInput';
 import {
+  AutoPlaySelect,
   TextInput,
   Checkbox,
   Button,
@@ -44,7 +45,7 @@ export const FlashlightSettings = ({
 
   const [idDraft, setIdDraft] = useState(effect.id);
 
-  const { flashlightOn } = useFlashlight({
+  const { flashlightOn, flashlightOff } = useFlashlight({
     withFrameShadow: options.withFrameShadow,
     speed: options.speed,
   });
@@ -143,10 +144,6 @@ export const FlashlightSettings = ({
     updateNumber('speed', String(value));
   };
 
-  const handlePlayOnLoadChange = (event: ChangeEvent<HTMLInputElement>) => {
-    updateOption('playOnLoad', event.target.checked);
-  };
-
   const handleFrameShadowChange = (event: ChangeEvent<HTMLInputElement>) => {
     updateOption('withFrameShadow', event.target.checked);
   };
@@ -156,7 +153,7 @@ export const FlashlightSettings = ({
       return;
     }
 
-    // Preview plays immediately, bypassing the saved page-load delay.
+    // Preview plays immediately, bypassing the saved automatic playback delay.
     void flashlightOn(options.duration);
   };
 
@@ -251,13 +248,14 @@ export const FlashlightSettings = ({
           />
 
           <small>
-            Пауза перед вспышкой после открытия страницы. При проверке не учитывается
+            Время от раскрытия страницы до автозапуска
           </small>
         </label>
 
-        <Checkbox checked={options.playOnLoad} onChange={handlePlayOnLoadChange}>
-          Включать вспышку при открытии страницы
-        </Checkbox>
+        <AutoPlaySelect
+          value={options.autoPlay}
+          onChange={(mode) => updateOption('autoPlay', mode)}
+        />
 
         <Checkbox checked={options.withFrameShadow} onChange={handleFrameShadowChange}>
           Дублировать вспышку экранной подсветкой (frameShadow)
@@ -281,6 +279,10 @@ export const FlashlightSettings = ({
         <div className={styles.Preview}>
           <Button type="button" disabled={!canPreview} onClick={handlePreview}>
             Проверить вспышку
+          </Button>
+
+          <Button type="button" onClick={flashlightOff}>
+            Стоп
           </Button>
 
           <small>

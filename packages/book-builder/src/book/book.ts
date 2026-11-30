@@ -7,6 +7,7 @@ import { validateAudioEffects } from '../audioEffects';
 import { hasPageAudio } from '../audioEffects/validation';
 import { isAuthoredVisualEffect } from '../visualEffects';
 import { isRecord } from '../effects/utils';
+import { compileHardwareEffects } from '../bookPreparation/compileHardwareEffects';
 
 export type BookPage = {
   id: string;
@@ -158,6 +159,8 @@ export const isBookDocument = (value: unknown): value is BookDocument => {
       pageIds,
       allowSourceDraft: true,
     });
+
+    compileHardwareEffects(value.pages);
 
     return true;
   } catch {

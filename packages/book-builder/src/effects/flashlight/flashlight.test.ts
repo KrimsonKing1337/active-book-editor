@@ -7,7 +7,7 @@ import { normalizeFlashlightEffects } from './flashlight';
 const options = {
   duration: 200,
   delay: 300,
-  playOnLoad: true,
+  autoPlay: 'onRangeEnter',
   withFrameShadow: true,
   speed: 150,
 };
