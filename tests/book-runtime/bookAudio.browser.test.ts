@@ -1,6 +1,14 @@
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
-import { copyFile, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import {
+  copyFile,
+  mkdir,
+  mkdtemp,
+  readFile,
+  readdir,
+  rm,
+  writeFile,
+} from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
@@ -13,7 +21,12 @@ import type { AudioEffect } from '@active-book/types';
 import { buildBook } from '../../packages/book-builder/src/build/build';
 
 const repoRoot = fileURLToPath(new URL('../../', import.meta.url));
-const mime: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.wav': 'audio/wav' };
+const mime: Record<string, string> = {
+  '.html': 'text/html',
+  '.js': 'text/javascript',
+  '.css': 'text/css',
+  '.wav': 'audio/wav',
+};
 
 type VoiceTrace = {
   id: number;
@@ -33,7 +46,7 @@ declare global {
   }
 }
 
-test('a real built book shares audio assets and preserves an amplified range voice through navigation', { timeout: 90_000 }, async (context) => {
+test('a built book shares assets and applies both autoplay modes', { timeout: 90_000 }, async (context) => {
   const workspace = await mkdtemp(path.join(tmpdir(), 'active-book-audio-'));
   context.after(() => rm(workspace, { recursive: true, force: true }));
   const projectRoot = path.join(workspace, 'project');
@@ -47,7 +60,7 @@ test('a real built book shares audio assets and preserves an amplified range voi
       id: 'range',
       src: source,
       lifetime: { type: 'range', range: [{ from: 1, to: 2 }, { from: 1, to: 1 }] },
-      playOnLoad: true,
+      autoPlay: 'onRangeEnter',
       relativeVolume: 150,
       loop: true,
       stopBy: 2500,
@@ -57,14 +70,18 @@ test('a real built book shares audio assets and preserves an amplified range voi
       id: 'page-sound',
       src: source,
       lifetime: { type: 'page', page: 'middle' },
-      playOnLoad: true,
+      autoPlay: 'onPageEnter',
     },
   ];
   const book = {
     type: 'book',
     visualEffects: [],
     audioEffects,
-    pages: ['opening', 'middle', 'ending'].map((id) => ({
+    pages: [
+      'opening',
+      'middle',
+      'ending',
+    ].map((id) => ({
       id,
       document: {
         type: 'doc',
@@ -74,7 +91,11 @@ test('a real built book shares audio assets and preserves an amplified range voi
   };
 
   await writeFile(path.join(projectRoot, 'book.json'), JSON.stringify(book));
-  const buildOptions = { projectRoot, repoRoot, outDir };
+  const buildOptions = {
+    projectRoot,
+    repoRoot,
+    outDir,
+  };
   await assert.rejects(() => buildBook(buildOptions), /Медиафайл отсутствует.*гром/);
   await copyFile(path.join(repoRoot, 'tests/fixtures/multipage-book/assets/tone.wav'), path.join(projectRoot, source));
   await buildBook(buildOptions);
@@ -152,8 +173,12 @@ test('a real built book shares audio assets and preserves an amplified range voi
 
   let release!: () => void;
   let requestAudio!: (url: string) => void;
-  const requested = new Promise<string>((resolve) => { requestAudio = resolve; });
-  const gate = new Promise<void>((resolve) => { release = resolve; });
+  const requested = new Promise<string>((resolve) => {
+    requestAudio = resolve;
+  });
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
   context.after(() => release());
   await page.route('**/*.wav', async (route) => {
     requestAudio(route.request().url());
@@ -187,6 +212,7 @@ test('a real built book shares audio assets and preserves an amplified range voi
 
   await page.keyboard.press('ArrowRight');
   await page.getByText('Story middle').waitFor();
+  await page.waitForFunction(() => window.soundTrace.voices.filter(({ loop }) => !loop).length === 2);
   await page.keyboard.press('ArrowRight');
   await page.getByText('Story ending').waitFor();
   await page.keyboard.press('ArrowLeft');

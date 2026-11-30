@@ -32,6 +32,7 @@ test('round trips book audio and compiles page references and shared escaped ass
       id: 'storm',
       src: source,
       lifetime: { type: 'range', range: [{ from: 1, to: 2 }, { from: 2, to: 3 }] },
+      autoPlay: 'onPageEnter',
       delay: 150,
       stopBy: 150,
       relativeVolume: 200,
@@ -86,6 +87,9 @@ test.each([
   [{ relativeVolume: NaN }, /\.relativeVolume/],
   [{ relativeVolume: Infinity }, /\.relativeVolume/],
   [{ type: 'voice' }, /\.type/],
+  [{ autoPlay: true }, /\.autoPlay/],
+  [{ autoPlay: 'always' }, /\.autoPlay/],
+  [{ playOnLoad: true }, /\.playOnLoad: unknown audio field/],
   [{ fadeIn: 50 }, /\.fadeIn/],
   [{ onPlay: () => {} }, /unknown audio field/],
 ])('rejects invalid authored audio %# with specific context', (override, message) => {

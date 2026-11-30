@@ -339,6 +339,12 @@ test('opens a complete book with page-owned media and a real custom TGZ, preserv
   await expect.element(page.getByTestId('custom-badge')).toHaveAttribute('data-audio-alpha', 'true');
   await selectEffect('Звук');
   const settings = page.getByRole('dialog', { name: 'Эффекты страницы' });
+  const autoPlay = settings.getByRole('combobox', { name: 'Автозапуск' });
+  await expect.element(autoPlay).toHaveValue('never');
+  await autoPlay.selectOptions('onRangeEnter');
+  await expect.element(autoPlay).toHaveValue('onRangeEnter');
+  await autoPlay.selectOptions('onPageEnter');
+  await expect.element(autoPlay).toHaveValue('onPageEnter');
   const audition = settings.getByRole('button', { name: 'Прослушать', exact: true });
   await expect.element(audition).toBeEnabled();
   await settings.getByRole('checkbox', { name: 'Зациклить только предпрослушивание' }).click();
@@ -362,6 +368,11 @@ test('opens a complete book with page-owned media and a real custom TGZ, preserv
   await expect.poll(() => document.querySelector('[data-testid="custom-effect"]')).not.toBeNull();
   await expect.element(page.getByTestId('custom-badge')).toHaveAttribute('data-audio-beta', 'false');
   const beforeMove = await saveBook();
+  expect(beforeMove.audioEffects).toHaveLength(2);
+  expect(beforeMove.audioEffects).toEqual(expect.arrayContaining([
+    expect.objectContaining({ id: 'audio-alpha', autoPlay: 'onPageEnter' }),
+    expect.objectContaining({ id: 'audio-beta', autoPlay: 'never' }),
+  ]));
   await page.getByRole('button', {
     name: 'Переместить страницу 3 вверх',
     exact: true,
@@ -373,7 +384,7 @@ test('opens a complete book with page-owned media and a real custom TGZ, preserv
     'stable-beta',
   ]);
   expect(saved.visualEffects).toEqual(fixture.visualEffects);
-  expect(saved.audioEffects).toEqual(fixture.audioEffects);
+  expect(saved.audioEffects).toEqual(beforeMove.audioEffects);
   expect(saved.pages[1].document.content).toEqual(fixture.pages[2].document.content);
   expect(saved.pages[1]).toEqual(beforeMove.pages[2]);
 }, 60_000);
