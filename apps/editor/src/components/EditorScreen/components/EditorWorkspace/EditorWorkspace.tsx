@@ -19,8 +19,7 @@ import type { BookProject, PendingLocalProject } from '@project/@types';
 import { ContentError } from '@components/ContentError';
 import { MediaInsert } from '@components/MediaInsert';
 
-import { Pages } from '../Pages';
-import { PageChangeDialog } from '../Pages/PageChangeDialog';
+import { Pages, PageChangeDialog } from '../Pages';
 import { VisualBookPreview } from '../VisualBookPreview';
 
 import { useBookPages } from '../../book/useBookPages';
@@ -38,8 +37,8 @@ import {
 import { CustomComponentsWarningModal } from '../CustomComponentsWarningModal';
 import { Header } from '../Header';
 import { PageEffects, PageEffectsProvider } from '../PageEffects';
-import { RestoreBanner } from '../RestoreBanner';
 import { AudioInstances } from '../PageEffects/components';
+import { RestoreBanner } from '../RestoreBanner';
 
 import {
   editorConfig,

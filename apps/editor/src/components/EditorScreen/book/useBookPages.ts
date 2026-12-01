@@ -15,18 +15,15 @@ import {
   useDispatch,
   useSelector,
 } from '@active-book/core/store';
+
 import { mainActions, mainSelectors } from '@active-book/core/store/main';
 
 import { useGoToPage } from '@active-book/core/hooks/control';
 
 import type { BookDocument } from '@active-book/book-builder/book';
 
-import {
-  createEmptyBook,
-  replaceEditorDocument,
-} from './documents';
-
 import type { PreparedPageChange } from './pageChanges';
+import { createEmptyBook, replaceEditorDocument } from './documents';
 import { usePageStructure } from './usePageStructure';
 
 export type BookEffectsAccess = {
@@ -121,7 +118,10 @@ export const useBookPages = ({
       selectPageId,
       removedPage,
     } = change;
-    const currentPageId = mainSelectors.pageId(store.getState());
+
+    const state = store.getState();
+
+    const currentPageId = mainSelectors.pageId(state);
 
     publish(next);
 
@@ -130,7 +130,9 @@ export const useBookPages = ({
       navigateRef.current(removedPage.fallbackId);
     }
 
-    dispatch(mainActions.setStoryPages(next.pages.map(({ id }) => id)));
+    const storyPages = next.pages.map(({ id }) => id);
+
+    dispatch(mainActions.setStoryPages(storyPages));
 
     if (selectPageId) {
       navigateRef.current(selectPageId);
@@ -151,6 +153,7 @@ export const useBookPages = ({
     applyPageChange,
     publish,
   });
+
   const { cancelPageChange } = structure;
 
   const replaceBook = useCallback((next: BookDocument) => {
@@ -163,7 +166,9 @@ export const useBookPages = ({
     replaceEditorDocument(editor, next.pages[0].document);
 
     sessionRef.current += 1;
+
     cancelPageChange();
+
     setSession(sessionRef.current);
 
     activeIdRef.current = next.pages[0].id;
@@ -186,7 +191,9 @@ export const useBookPages = ({
       pages,
     });
 
-    dispatch(mainActions.setStoryPages(pages.map((cur) => cur.id)));
+    const storyPages = pages.map((cur) => cur.id);
+
+    dispatch(mainActions.setStoryPages(storyPages));
 
     navigateRef.current(1);
   }, [
@@ -200,29 +207,34 @@ export const useBookPages = ({
   const activePosition = Math.min(Math.max(position, 1), book.pages.length);
   const activePage = book.pages[activePosition - 1];
 
-  const bookEffects = useMemo<BookEffectsAccess>(() => ({
-    effects: book.effects,
-    read: () => {
-      if (sessionRef.current !== session) {
-        return [];
-      }
+  const bookEffects = useMemo<BookEffectsAccess>(() => {
+    return {
+      effects: book.effects,
+      read: () => {
+        if (sessionRef.current !== session) {
+          return [];
+        }
 
-      return bookRef.current.effects;
-    },
-    write: (effects) => {
-      if (sessionRef.current !== session) {
-        return false;
-      }
+        return bookRef.current.effects;
+      },
+      write: (effects) => {
+        if (sessionRef.current !== session) {
+          return false;
+        }
 
-      const current = bookRef.current;
+        const current = bookRef.current;
 
-      if (JSON.stringify(effects) !== JSON.stringify(current.effects)) {
-        publish({ ...current, effects });
-      }
+        if (JSON.stringify(effects) !== JSON.stringify(current.effects)) {
+          publish({
+            ...current,
+            effects,
+          });
+        }
 
-      return true;
-    },
-  }), [
+        return true;
+      },
+    };
+  }, [
     book.effects,
     session,
     publish,
@@ -259,7 +271,9 @@ export const useBookPages = ({
       });
     }
 
-    dispatch(mainActions.setStoryPages(book.pages.map((cur) => cur.id)));
+    const storyPages = book.pages.map((cur) => cur.id);
+
+    dispatch(mainActions.setStoryPages(storyPages));
 
     if (position !== activePosition) {
       navigateRef.current(activePosition);

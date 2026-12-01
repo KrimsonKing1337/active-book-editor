@@ -29,7 +29,9 @@ export const duplicateAuthoredEffect = (source: AuthoredEffect): AuthoredEffect 
     const item = params[kind];
 
     if (item && typeof item === 'object' && !Array.isArray(item) && Object.hasOwn(item, 'id')) {
-      Object.assign(item, { id: crypto.randomUUID() });
+      Object.assign(item, {
+        id: crypto.randomUUID(),
+      });
     }
   }
 

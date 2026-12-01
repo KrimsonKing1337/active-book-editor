@@ -123,7 +123,10 @@ export const usePageEffectsState = ({
     }
 
     const previous = read();
-    const source = previous.find((effectCur) => effectCur.id === id);
+
+    const source = previous.find((effectCur) => {
+      return effectCur.id === id;
+    });
 
     if (!source) {
       return null;
@@ -131,7 +134,12 @@ export const usePageEffectsState = ({
 
     const copy = duplicateAuthoredEffect(source);
 
-    if (!write([...previous, copy])) {
+    const session = write([
+      ...previous,
+      copy,
+    ]);
+
+    if (!session) {
       return null;
     }
 

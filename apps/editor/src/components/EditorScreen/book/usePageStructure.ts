@@ -41,7 +41,10 @@ const createOperation = (request: PageChangeRequest): PageChange => {
     return request;
   }
 
-  return { ...request, newPageId: crypto.randomUUID() };
+  return {
+    ...request,
+    newPageId: crypto.randomUUID(),
+  };
 };
 
 const requiresConfirmation = ({ operation, prepared }: PendingPageChange) => {
@@ -56,6 +59,7 @@ export const usePageStructure = ({
 }: PageStructureOptions) => {
   const [pending, setPending] = useState<PendingPageChange | null>(null);
   const [notice, setNotice] = useState('');
+
   const pendingRef = useRef<PendingPageChange | null>(null);
 
   const showConfirmation = useCallback((change: PendingPageChange | null) => {
@@ -67,9 +71,9 @@ export const usePageStructure = ({
     try {
       return readBook();
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Не удалось зафиксировать изменения книги';
+      const msg = error instanceof Error ? error.message : 'Не удалось зафиксировать изменения книги';
 
-      setNotice(message);
+      setNotice(msg);
 
       return null;
     }
@@ -81,6 +85,7 @@ export const usePageStructure = ({
     }
 
     setNotice('');
+
     const state = readCurrentBook();
 
     if (!state) {
@@ -92,6 +97,7 @@ export const usePageStructure = ({
       revision,
       session,
     } = state;
+
     const operation = createOperation(request);
     const prepared = preparePageChange(book, operation);
 
@@ -155,6 +161,7 @@ export const usePageStructure = ({
       prepared,
       revision: state.revision,
     };
+
     const summaryChanged = JSON.stringify(prepared.summary) !== JSON.stringify(change.prepared.summary);
 
     if (summaryChanged && requiresConfirmation(updated)) {
@@ -189,6 +196,7 @@ export const usePageStructure = ({
 
     if (next !== state.book) {
       setNotice('');
+
       publish(next);
     }
   };

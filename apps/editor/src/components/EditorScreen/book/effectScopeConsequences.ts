@@ -17,9 +17,17 @@ export type EffectScopeConsequence = {
   change: 'grouping' | 'unassigned';
 };
 
-const projectScope = (order: readonly string[], pageIds: readonly string[]): ProjectedScope => {
+const projectScope = (
+  order: readonly string[],
+  pageIds: readonly string[],
+): ProjectedScope => {
   const ranges = projectPageIds(order, pageIds);
-  const groups = ranges.map(({ from, to }) => order.slice(from - 1, to).sort());
+
+  const groups = ranges.map(({ from, to }) => {
+    return order
+      .slice(from - 1, to)
+      .sort();
+  });
 
   return { ranges, groups };
 };
@@ -27,8 +35,8 @@ const projectScope = (order: readonly string[], pageIds: readonly string[]): Pro
 const partition = (groups: string[][], surviving: ReadonlySet<string>): string => {
   const keys: string[] = [];
 
-  for (const group of groups) {
-    const members = group.filter((pageId) => surviving.has(pageId));
+  for (const groupCur of groups) {
+    const members = groupCur.filter((pageId) => surviving.has(pageId));
 
     if (members.length) {
       keys.push(JSON.stringify(members));
@@ -38,30 +46,39 @@ const partition = (groups: string[][], surviving: ReadonlySet<string>): string =
   return JSON.stringify(keys.sort());
 };
 
-export const getEffectScopeConsequences = (before: BookDocument, after: BookDocument): EffectScopeConsequence[] => {
+export const getEffectScopeConsequences = (
+  before: BookDocument,
+  after: BookDocument,
+): EffectScopeConsequence[] => {
   const beforeOrder = before.pages.map(({ id }) => id);
   const afterOrder = after.pages.map(({ id }) => id);
+
   const surviving = new Set(afterOrder);
   const consequences: EffectScopeConsequence[] = [];
 
-  for (const effect of before.effects) {
-    if (!effect.pageIds.length) {
+  for (const effectCur of before.effects) {
+    if (!effectCur.pageIds.length) {
       continue;
     }
 
     // Structural operations can only remove assignments to deleted pages.
-    const beforeScope = projectScope(beforeOrder, effect.pageIds);
-    const afterScope = projectScope(afterOrder, effect.pageIds);
+    const beforeScope = projectScope(beforeOrder, effectCur.pageIds);
+    const afterScope = projectScope(afterOrder, effectCur.pageIds);
+
     const identity = {
-      id: effect.id,
-      name: effect.name,
-      kind: effect.kind,
+      id: effectCur.id,
+      name: effectCur.name,
+      kind: effectCur.kind,
       before: beforeScope,
       after: afterScope,
     };
 
     if (!afterScope.ranges.length) {
-      consequences.push({ ...identity, change: 'unassigned' });
+      consequences.push({
+        ...identity,
+        change: 'unassigned',
+      });
+
       continue;
     }
 
@@ -69,7 +86,10 @@ export const getEffectScopeConsequences = (before: BookDocument, after: BookDocu
     const afterPartition = partition(afterScope.groups, surviving);
 
     if (beforePartition !== afterPartition) {
-      consequences.push({ ...identity, change: 'grouping' });
+      consequences.push({
+        ...identity,
+        change: 'grouping',
+      });
     }
   }
 

@@ -1,1 +1,2 @@
-export { Pages } from './Pages';
+export * from './Pages';
+export * from './PageChangeDialog';

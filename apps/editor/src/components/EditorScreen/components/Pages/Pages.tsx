@@ -4,17 +4,19 @@ import type { PageChangeRequest } from '../../book/pageChanges';
 
 import styles from './Pages.module.scss';
 
-type PagesProps = {
+export type OnExtendEffects = (options: {
+  pageId: string;
+  direction: -1 | 1;
+}) => void;
+
+export type PagesProps = {
   pages: BookPage[];
   activeId: string;
   disabled: boolean;
 
   onSelect: (id: string) => void;
   onChange: (request: PageChangeRequest) => void;
-  onExtendEffects: (options: {
-    pageId: string;
-    direction: -1 | 1
-  }) => void;
+  onExtendEffects: OnExtendEffects;
   notice: string;
 };
 
@@ -28,6 +30,7 @@ export const Pages = ({
   notice,
 }: PagesProps) => {
   const activeIndex = pages.findIndex(({ id }) => id === activeId);
+
   const canExtendFromPrevious = activeIndex > 0;
   const canExtendFromNext = activeIndex >= 0 && activeIndex < pages.length - 1;
 
@@ -37,6 +40,7 @@ export const Pages = ({
         <ol>
           {pages.map((pageCur, index) => {
             const isActive = pageCur.id === activeId;
+
             let current: 'page' | undefined;
 
             if (isActive) {
@@ -48,6 +52,29 @@ export const Pages = ({
             const buttonUpIsDisabled = disabled || index === 0;
             const buttonDownIsDisabled = disabled || index === pages.length - 1;
             const buttonDeleteIsDisabled = disabled || pages.length === 1;
+
+            const handleMoveUp = () => {
+              onChange({
+                kind: 'move',
+                pageId: pageCur.id,
+                direction: -1,
+              });
+            };
+
+            const handleMoveDown = () => {
+              onChange({
+                kind: 'move',
+                pageId: pageCur.id,
+                direction: 1,
+              });
+            };
+
+            const handleDelete = () => {
+              onChange({
+                kind: 'delete',
+                pageId: pageCur.id,
+              });
+            };
 
             return (
               <li key={pageCur.id} data-page-id={pageCur.id}>
@@ -62,11 +89,7 @@ export const Pages = ({
                 <button
                   aria-label={`Переместить страницу ${pageNumber} вверх`}
                   disabled={buttonUpIsDisabled}
-                  onClick={() => onChange({
-                    kind: 'move',
-                    pageId: pageCur.id,
-                    direction: -1,
-                  })}
+                  onClick={handleMoveUp}
                 >
                   ↑
                 </button>
@@ -74,11 +97,7 @@ export const Pages = ({
                 <button
                   aria-label={`Переместить страницу ${pageNumber} вниз`}
                   disabled={buttonDownIsDisabled}
-                  onClick={() => onChange({
-                    kind: 'move',
-                    pageId: pageCur.id,
-                    direction: 1,
-                  })}
+                  onClick={handleMoveDown}
                 >
                   ↓
                 </button>
@@ -86,7 +105,7 @@ export const Pages = ({
                 <button
                   aria-label={`Удалить страницу ${pageNumber}`}
                   disabled={buttonDeleteIsDisabled}
-                  onClick={() => onChange({ kind: 'delete', pageId: pageCur.id })}
+                  onClick={handleDelete}
                 >
                   Удалить
                 </button>
@@ -124,7 +143,9 @@ export const Pages = ({
         </div>
       </nav>
 
-      <div className={styles.Notice} role="status">{notice}</div>
+      <div className={styles.Notice} role="status">
+        {notice}
+      </div>
     </>
   );
 };
