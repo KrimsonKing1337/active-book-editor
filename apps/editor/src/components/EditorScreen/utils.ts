@@ -125,14 +125,7 @@ export const editorConfig: Omit<Config, 'pages'> = {
   disableThemes: false,
 };
 
-export const createEmptyDocument = (): JSONContent => ({
-  type: 'doc',
-  content: [
-    {
-      type: 'paragraph',
-    },
-  ],
-});
+export { createEmptyDocument } from './book/documents';
 
 export const getProjectErrorMessage = (error: unknown): string => {
   if (error instanceof FileSystemAccessUnsupportedError) {

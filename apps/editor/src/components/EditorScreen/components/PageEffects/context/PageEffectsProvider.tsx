@@ -48,6 +48,7 @@ export const PageEffectsProvider = ({
     allEffects,
     writeEffects,
     getCurrentEffects,
+    duplicateEffect,
     audioPreviewStatuses,
     setAudioPreviewStatus,
   } = usePageEffectsState({
@@ -87,6 +88,7 @@ export const PageEffectsProvider = ({
     allEffects,
     writeEffects,
     getCurrentEffects,
+    duplicateEffect,
     pages,
     audioPreviewStatuses,
     setAudioPreviewStatus,
@@ -103,6 +105,7 @@ export const PageEffectsProvider = ({
     allEffects,
     writeEffects,
     getCurrentEffects,
+    duplicateEffect,
     pages,
     audioPreviewStatuses,
     setAudioPreviewStatus,

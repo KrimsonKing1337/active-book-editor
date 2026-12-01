@@ -46,3 +46,86 @@ test('the same book effect is editable on either assigned page and stale writes 
   expect(result.current.effects[0]).toMatchObject({ id, name: 'Edited' });
   expect(stored[0].pageIds).toEqual(['old-page', 'current-page']);
 });
+
+test('duplicates the stored visual parameters independently of the editor draft', () => {
+  const source = {
+    id: crypto.randomUUID(),
+    kind: 'visual',
+    name: 'Native renderer',
+    pageIds: ['page-a', 'page-b'],
+    options: {
+      definitionId: 'custom.frame/@fixture/visual/widget',
+      params: {
+        kind: { mode: 'native' },
+        component: { id: 'renderer-owned' },
+        shadow: { id: 'renderer-shadow', style: { zIndex: 21 } },
+        image: { id: 'shared', src: 'assets/image.png' },
+        nested: [{ id: 'renderer-owned', values: [1, null] }],
+      },
+      placement: { region: 'storyViewport' },
+      depth: { plane: 'aboveNarrative' },
+    },
+  } satisfies AuthoredEffect;
+  const builtin = {
+    ...source,
+    id: crypto.randomUUID(),
+    options: {
+      ...source.options,
+      definitionId: 'builtin.background',
+      depth: { plane: 'background' },
+      params: {
+        kind: 'image',
+        image: { id: 'builtin-item', src: 'assets/image.png' },
+      },
+    },
+  } satisfies AuthoredEffect;
+  let stored: AuthoredEffect[] = [source, builtin];
+
+  const { result } = renderHook(() => usePageEffectsState({
+    pageId: 'page-a',
+    ownerPageId: 'page-a',
+    bookEffects: {
+      effects: stored,
+      read: () => stored,
+      write: (next) => {
+        stored = next;
+
+        return true;
+      },
+    },
+  }));
+
+  const [customDraft] = result.current.allEffects;
+  expect(customDraft).toMatchObject({ kind: 'component' });
+
+  act(() => result.current.duplicateEffect(source.id));
+  act(() => result.current.duplicateEffect(builtin.id));
+  expect(stored.slice(0, 2)).toEqual([source, builtin]);
+
+  const [
+    , , customCopy,
+    builtinCopy,
+  ] = stored;
+  expect(customCopy.id).not.toBe(source.id);
+  expect(customCopy).toMatchObject({
+    name: 'Native renderer (копия)',
+    pageIds: source.pageIds,
+    options: source.options,
+  });
+  expect(customCopy.pageIds).not.toBe(source.pageIds);
+
+  if (customCopy.kind !== 'visual') {
+    throw new Error('Expected the custom visual copy');
+  }
+
+  expect(customCopy.options.params).toEqual(source.options.params);
+  expect(customCopy.options.params.nested).not.toBe(source.options.params.nested);
+
+  expect(builtinCopy.id).not.toBe(builtin.id);
+  expect(builtinCopy).toMatchObject({
+    options: { params: { image: { src: 'assets/image.png' } } },
+  });
+  expect(builtinCopy).not.toMatchObject({
+    options: { params: { image: { id: 'builtin-item' } } },
+  });
+});

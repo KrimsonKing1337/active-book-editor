@@ -19,7 +19,7 @@ import type { BookProject, PendingLocalProject } from '@project/@types';
 import { ContentError } from '@components/ContentError';
 import { MediaInsert } from '@components/MediaInsert';
 
-import { Pages } from '../Pages';
+import { Pages, PageChangeDialog } from '../Pages';
 import { VisualBookPreview } from '../VisualBookPreview';
 
 import { useBookPages } from '../../book/useBookPages';
@@ -37,8 +37,8 @@ import {
 import { CustomComponentsWarningModal } from '../CustomComponentsWarningModal';
 import { Header } from '../Header';
 import { PageEffects, PageEffectsProvider } from '../PageEffects';
-import { RestoreBanner } from '../RestoreBanner';
 import { AudioInstances } from '../PageEffects/components';
+import { RestoreBanner } from '../RestoreBanner';
 
 import {
   editorConfig,
@@ -127,17 +127,15 @@ export const EditorWorkspace = () => {
   const {
     activePage,
     activePosition,
-    addPage,
     book,
-    deletePage,
     getRevision,
     getSnapshot,
-    movePage,
     bookEffects,
     replaceBook,
     revision,
     selectPage,
     session,
+    structure,
   } = useBookPages({
     editor,
     flushStyles,
@@ -368,10 +366,19 @@ export const EditorWorkspace = () => {
               activeId={activePage.id}
               disabled={buttonIsDisabled}
               onSelect={selectPage}
-              onAdd={addPage}
-              onDelete={deletePage}
-              onMove={movePage}
+              onChange={structure.requestPageChange}
+              onExtendEffects={structure.extendPageEffects}
+              notice={structure.notice}
             />
+
+            {structure.pending && (
+              <PageChangeDialog
+                key={structure.pending.revision}
+                change={structure.pending}
+                onCancel={structure.cancelPageChange}
+                onConfirm={structure.confirmPageChange}
+              />
+            )}
 
             {isImportWarningOpen && (
               <CustomComponentsWarningModal

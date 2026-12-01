@@ -14,6 +14,7 @@ import {
 } from '../drafts';
 
 import type { AudioPreviewStatus } from '../@types';
+import { duplicateAuthoredEffect } from '../duplicateAuthoredEffect';
 
 type AudioPreviewStatuses = Record<string, AudioPreviewStatus>;
 
@@ -116,6 +117,39 @@ export const usePageEffectsState = ({
     write,
   ]);
 
+  const duplicateEffect = useCallback((id: string) => {
+    if (currentPageRef.current !== pageId) {
+      return null;
+    }
+
+    const previous = read();
+
+    const source = previous.find((effectCur) => {
+      return effectCur.id === id;
+    });
+
+    if (!source) {
+      return null;
+    }
+
+    const copy = duplicateAuthoredEffect(source);
+
+    const saved = write([
+      ...previous,
+      copy,
+    ]);
+
+    if (!saved) {
+      return null;
+    }
+
+    return copy.id;
+  }, [
+    pageId,
+    read,
+    write,
+  ]);
+
   let audioPreviewStatuses: AudioPreviewStatuses = {};
 
   if (statuses?.pageId === pageId) {
@@ -127,6 +161,7 @@ export const usePageEffectsState = ({
     allEffects,
     writeEffects,
     getCurrentEffects,
+    duplicateEffect,
     audioPreviewStatuses,
     setAudioPreviewStatus,
   };

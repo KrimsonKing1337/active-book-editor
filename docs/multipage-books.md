@@ -47,11 +47,38 @@ ID. Their legacy cleanup runs on page changes, while AppWrapper/StoryVisualRoot
 remain mounted. Effect forms derive their values from the book. Audio preview and
 asynchronous form callbacks are scoped to the current page and project.
 
-The page strip shows current order and selection, with Add, Delete and up/down
-buttons. A new empty page becomes active. Moving a page keeps its ID, document,
-effects and selection together. Deleting the selected page chooses the next page
-at that position or the preceding last page. Deleting the last page is disabled
-both in the UI and in the model operation.
+## Page structure and effect scopes
+
+The page strip shows the current order and selection. Use the up/down buttons
+to move a page one position. The actions beside the page list append a blank page,
+insert one before the current page, or copy the current page immediately after
+it. New pages and copies receive new IDs and become active. A move keeps the
+current selection by ID. Deleting the selected page chooses the next page at
+that position or the preceding last page. The book must retain at least one page.
+
+Structural changes keep existing assignments, except that deletion removes the
+deleted ID. A page copy deep-copies the document, retaining asset paths and
+component references. Page content has no book-level component instance IDs.
+The copy gets no effect assignments. If its source has assigned effects, the
+editor explains this in the change confirmation or as an inline status.
+
+The editor projects scopes into positional ranges with `projectPageIds`. It
+compares which surviving pages share an interval, so shifting positions or
+reordering pages within the same group leaves continuity intact. Inserting an
+unassigned page inside a range splits it. Moving or deleting an unassigned
+separator can merge groups. Losing the only assigned page leaves the effect
+in the book with an empty scope.
+
+The confirmation lists all affected effects and their before/after ranges.
+Page deletion uses that same dialog, even when no scope changes require
+confirmation. The proposal remains private until accepted. If the book revision
+changes, the editor prepares it again from the latest snapshot and shows any
+changed consequences before proceeding. Replacing the project discards the
+proposal. A successful operation publishes the entire update in one revision.
+
+The previous/next-page effect actions add the current page to the scopes of all
+effects assigned to that neighbor. They preserve existing assignments, apply
+without confirmation, and only advance the revision when assignments change.
 
 ## Persistence
 
@@ -124,7 +151,7 @@ three distinct texts, switching, isolated undo/redo, structural autosave, explic
 Save and Ctrl+S, delayed writes, permanent IDs, reorder/delete/minimum page count,
 new/reopened projects, distinct frame settings, real audio and a custom TGZ.
 The production-runtime test opens the fixture in the real editor, changes text
-and page order, and clicks Build Book. It then serves that production output and
+and page order, confirms the changed scopes, and clicks Build Book. It then serves that production output and
 reads all three pages forward/backward, checking the edited text, page 0, count,
 IDs, effects, audio cleanup, a custom component and a custom effect.
 

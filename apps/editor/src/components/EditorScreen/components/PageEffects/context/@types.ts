@@ -57,6 +57,7 @@ export type PageEffectsContextValue = {
   pages: readonly BookPage[];
   writeEffects: (effects: EffectEdit[]) => boolean;
   getCurrentEffects: () => EditableEffect[];
+  duplicateEffect: (id: string) => string | null;
   audioPreviewStatuses: Record<string, AudioPreviewStatus>;
   setAudioPreviewStatus: (id: string, status: AudioPreviewStatus | null) => void;
   flushStylePreviews: () => boolean;
