@@ -24,15 +24,16 @@ const projectScope = (
   const ranges = projectPageIds(order, pageIds);
 
   const groups = ranges.map(({ from, to }) => {
-    return order
-      .slice(from - 1, to)
-      .sort();
+    const members = order.slice(from - 1, to);
+
+    return members.sort();
   });
 
   return { ranges, groups };
 };
 
-const partition = (groups: string[][], surviving: ReadonlySet<string>): string => {
+// Canonical representation of the surviving groups, independent of page and group order.
+const getPartitionKey = (groups: string[][], surviving: ReadonlySet<string>): string => {
   const keys: string[] = [];
 
   for (const groupCur of groups) {
@@ -43,7 +44,9 @@ const partition = (groups: string[][], surviving: ReadonlySet<string>): string =
     }
   }
 
-  return JSON.stringify(keys.sort());
+  keys.sort();
+
+  return JSON.stringify(keys);
 };
 
 export const getEffectScopeConsequences = (
@@ -82,8 +85,8 @@ export const getEffectScopeConsequences = (
       continue;
     }
 
-    const beforePartition = partition(beforeScope.groups, surviving);
-    const afterPartition = partition(afterScope.groups, surviving);
+    const beforePartition = getPartitionKey(beforeScope.groups, surviving);
+    const afterPartition = getPartitionKey(afterScope.groups, surviving);
 
     if (beforePartition !== afterPartition) {
       consequences.push({

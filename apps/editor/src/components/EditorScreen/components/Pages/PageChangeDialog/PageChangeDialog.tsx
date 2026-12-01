@@ -32,13 +32,15 @@ const describeRanges = (ranges: PageRange[]): string => {
     return 'Без страниц';
   }
 
-  return ranges.map(({ from, to }) => {
+  const labels = ranges.map(({ from, to }) => {
     if (from === to) {
       return String(from);
     }
 
     return `${from}–${to}`;
-  }).join(', ');
+  });
+
+  return labels.join(', ');
 };
 
 export const PageChangeDialog = ({
@@ -145,19 +147,19 @@ export const PageChangeDialog = ({
                 change,
               } = consequenceCur;
 
-              const title = name.trim() || 'Без названия';
+              const effectName = name.trim() || 'Без названия';
               const subtitle = `${kindLabels[kind]} · ${id}`;
 
-              const beforeOperationDescribeRanges = describeRanges(before.ranges);
-              const beforeOperationLabel = `Страницы до операции — ${beforeOperationDescribeRanges}`;
+              const beforeRanges = describeRanges(before.ranges);
+              const afterRanges = describeRanges(after.ranges);
 
-              const afterOperationDescribeRanges = describeRanges(after.ranges);
-              const afterOperationLabel = `Страницы после операции — ${afterOperationDescribeRanges}`;
+              const beforeOperationLabel = `Страницы до операции — ${beforeRanges}`;
+              const afterOperationLabel = `Страницы после операции — ${afterRanges}`;
 
               return (
                 <li key={id}>
                   <strong>
-                    {title}
+                    {effectName}
                   </strong>
 
                   <small>

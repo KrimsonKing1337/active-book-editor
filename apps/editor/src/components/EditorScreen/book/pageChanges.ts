@@ -5,25 +5,25 @@ import { createEmptyDocument } from './documents';
 import { type EffectScopeConsequence, getEffectScopeConsequences } from './effectScopeConsequences';
 
 type PageAddition = {
-  kind: 'append'
+  kind: 'append';
 } | {
   kind: 'insert' | 'copy';
-  pageId: string
+  pageId: string;
 };
 
 type ExistingPageChange = {
   kind: 'delete';
-  pageId: string
+  pageId: string;
 } | {
   kind: 'move';
   pageId: string;
-  direction: -1 | 1
+  direction: -1 | 1;
 };
 
 export type PageChangeRequest = PageAddition | ExistingPageChange;
 
 export type PageChangeAddition = PageAddition & {
-  newPageId: string
+  newPageId: string;
 };
 
 export type PageChange = ExistingPageChange | PageChangeAddition;
@@ -36,7 +36,7 @@ export type PageChangeSummary = {
 
 export type PreparedPageChangeRemovedPage = {
   id: string;
-  fallbackId: string
+  fallbackId: string;
 };
 
 export type PreparedPageChange = {
@@ -49,7 +49,7 @@ export type PreparedPageChange = {
 const prepareAddition = (
   book: BookDocument,
   operation: PageChangeAddition,
-) => {
+): PreparedPageChange | null => {
   const { newPageId } = operation;
 
   const alreadyExists = book.pages.some(({ id }) => id === newPageId);
@@ -75,10 +75,12 @@ const prepareAddition = (
     if (operation.kind === 'insert') {
       title = `Вставить страницу перед страницей ${index + 1}`;
     } else {
-      title = `Копировать страницу ${index + 1}`;
-      index += 1;
+      const sourcePage = book.pages[index];
 
-      document = structuredClone(book.pages[index].document);
+      title = `Копировать страницу ${index + 1}`;
+      document = structuredClone(sourcePage.document);
+
+      index += 1;
 
       copyWithoutEffects = book.effects.some(({ pageIds }) => {
         return pageIds.includes(operation.pageId);
@@ -114,7 +116,9 @@ export const preparePageChange = (
   book: BookDocument,
   operation: PageChange,
 ): PreparedPageChange | null => {
-  if (operation.kind !== 'move' && operation.kind !== 'delete') {
+  const isAddition = operation.kind !== 'move' && operation.kind !== 'delete';
+
+  if (isAddition) {
     return prepareAddition(book, operation);
   }
 
@@ -197,23 +201,35 @@ export const preparePageChange = (
   };
 };
 
-export const extendEffectScopes = (book: BookDocument, options: {
+export type ExtendEffectScopesOptions = {
   pageId: string;
-  direction: -1 | 1
-}): BookDocument => {
+  direction: -1 | 1;
+};
+
+export const extendEffectScopes = (
+  book: BookDocument,
+  options: ExtendEffectScopesOptions,
+): BookDocument => {
   const { pageId, direction } = options;
 
   const index = book.pages.findIndex(({ id }) => id === pageId);
+  if (index < 0) {
+    return book;
+  }
+
   const neighbor = book.pages[index + direction];
 
-  if (index < 0 || !neighbor) {
+  if (!neighbor) {
     return book;
   }
 
   let hasChanges = false;
 
   const effects = book.effects.map((effectCur) => {
-    if (!effectCur.pageIds.includes(neighbor.id) || effectCur.pageIds.includes(pageId)) {
+    const isAssignedToNeighbor = effectCur.pageIds.includes(neighbor.id);
+    const isAssignedToCurrent = effectCur.pageIds.includes(pageId);
+
+    if (!isAssignedToNeighbor || isAssignedToCurrent) {
       return effectCur;
     }
 

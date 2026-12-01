@@ -25,14 +25,24 @@ export const duplicateAuthoredEffect = (source: AuthoredEffect): AuthoredEffect 
   const hasBackgroundItem = definitionId === backgroundDefinitionId && isMedia;
   const hasFrameItem = definitionId === frameDefinitionId && isFrameItem;
 
-  if (hasBackgroundItem || hasFrameItem) {
-    const item = params[kind];
+  if (!hasBackgroundItem && !hasFrameItem) {
+    return copy;
+  }
 
-    if (item && typeof item === 'object' && !Array.isArray(item) && Object.hasOwn(item, 'id')) {
-      Object.assign(item, {
-        id: crypto.randomUUID(),
-      });
-    }
+  const item = params[kind];
+
+  if (!item || typeof item !== 'object') {
+    return copy;
+  }
+
+  if (Array.isArray(item)) {
+    return copy;
+  }
+
+  if (Object.hasOwn(item, 'id')) {
+    Object.assign(item, {
+      id: crypto.randomUUID(),
+    });
   }
 
   return copy;

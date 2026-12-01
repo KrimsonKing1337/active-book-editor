@@ -7,6 +7,7 @@ import {
 import type { BookDocument } from '@active-book/book-builder/book';
 
 import {
+  type ExtendEffectScopesOptions,
   type PageChange,
   type PageChangeRequest,
   type PreparedPageChange,
@@ -48,7 +49,10 @@ const createOperation = (request: PageChangeRequest): PageChange => {
 };
 
 const requiresConfirmation = ({ operation, prepared }: PendingPageChange) => {
-  return operation.kind === 'delete' || prepared.summary.consequences.length > 0;
+  const isDeletion = operation.kind === 'delete';
+  const hasConsequences = prepared.summary.consequences.length > 0;
+
+  return isDeletion || hasConsequences;
 };
 
 export const usePageStructure = ({
@@ -71,9 +75,13 @@ export const usePageStructure = ({
     try {
       return readBook();
     } catch (error) {
-      const msg = error instanceof Error ? error.message : 'Не удалось зафиксировать изменения книги';
+      let message = 'Не удалось зафиксировать изменения книги';
 
-      setNotice(msg);
+      if (error instanceof Error) {
+        message = error.message;
+      }
+
+      setNotice(message);
 
       return null;
     }
@@ -138,7 +146,11 @@ export const usePageStructure = ({
 
     const state = readCurrentBook();
 
-    if (!state || state.session !== change.session) {
+    if (!state) {
+      return;
+    }
+
+    if (state.session !== change.session) {
       return;
     }
 
@@ -162,17 +174,23 @@ export const usePageStructure = ({
       revision: state.revision,
     };
 
-    const summaryChanged = JSON.stringify(prepared.summary) !== JSON.stringify(change.prepared.summary);
+    const previousSummary = JSON.stringify(change.prepared.summary);
+    const currentSummary = JSON.stringify(prepared.summary);
+    const hasSummaryChanged = previousSummary !== currentSummary;
 
-    if (summaryChanged && requiresConfirmation(updated)) {
-      showConfirmation(updated);
+    if (hasSummaryChanged) {
+      const needsConfirmation = requiresConfirmation(updated);
 
-      return;
+      if (needsConfirmation) {
+        showConfirmation(updated);
+
+        return;
+      }
     }
 
     applyPageChange(prepared);
 
-    if (summaryChanged && prepared.summary.copyWithoutEffects) {
+    if (hasSummaryChanged && prepared.summary.copyWithoutEffects) {
       setNotice(COPY_NOTICE);
     }
   };
@@ -182,10 +200,7 @@ export const usePageStructure = ({
     setNotice('');
   }, [showConfirmation]);
 
-  const extendPageEffects = (options: {
-    pageId: string;
-    direction: -1 | 1
-  }) => {
+  const extendPageEffects = (options: ExtendEffectScopesOptions) => {
     const state = readCurrentBook();
 
     if (!state) {

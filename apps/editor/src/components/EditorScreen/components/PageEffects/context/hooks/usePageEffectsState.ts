@@ -134,12 +134,12 @@ export const usePageEffectsState = ({
 
     const copy = duplicateAuthoredEffect(source);
 
-    const session = write([
+    const saved = write([
       ...previous,
       copy,
     ]);
 
-    if (!session) {
+    if (!saved) {
       return null;
     }
 

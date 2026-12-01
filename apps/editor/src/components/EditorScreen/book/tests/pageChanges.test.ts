@@ -277,6 +277,44 @@ test('a copy contains independent content and retains references without inherit
   })).toBeNull();
 });
 
+test('copies the last page even when it has no following page', () => {
+  const effect = scopeEffect(['B']);
+  const book = structureBook(['A', 'B'], [effect]);
+
+  const result = preparePageChange(book, {
+    kind: 'copy',
+    pageId: 'B',
+    newPageId: 'B-copy',
+  });
+
+  expect(result?.book.pages.map(({ id }) => id)).toEqual([
+    'A',
+    'B',
+    'B-copy',
+  ]);
+  expect(result?.book.pages[2].document).toEqual(book.pages[1].document);
+  expect(result?.book.pages[2].document).not.toBe(book.pages[1].document);
+  expect(result?.book.effects).toBe(book.effects);
+  expect(result?.summary.copyWithoutEffects).toBe(true);
+  expect(result?.summary.consequences).toEqual([]);
+});
+
+test('copies the only page of a book', () => {
+  const book = structureBook(['A']);
+
+  const result = preparePageChange(book, {
+    kind: 'copy',
+    pageId: 'A',
+    newPageId: 'A-copy',
+  });
+
+  expect(result?.book.pages).toHaveLength(2);
+  expect(result?.book.pages[1].document).toEqual(book.pages[0].document);
+  expect(result?.book.pages[1].document).not.toBe(book.pages[0].document);
+  expect(result?.selectPageId).toBe('A-copy');
+  expect(result?.summary.copyWithoutEffects).toBe(false);
+});
+
 test('extending scopes from either neighbor is atomic and idempotent', () => {
   const inherited = ['A', 'C'];
   const visual: AuthoredEffect = {

@@ -81,7 +81,13 @@ export const useBookPages = ({
       return pageCur.id === activeIdRef.current;
     });
 
-    if (!active || JSON.stringify(active.document) === JSON.stringify(document)) {
+    if (!active) {
+      return;
+    }
+
+    const hasDocumentChanged = JSON.stringify(active.document) !== JSON.stringify(document);
+
+    if (!hasDocumentChanged) {
       return;
     }
 
@@ -224,7 +230,9 @@ export const useBookPages = ({
 
         const current = bookRef.current;
 
-        if (JSON.stringify(effects) !== JSON.stringify(current.effects)) {
+        const hasEffectsChanged = JSON.stringify(effects) !== JSON.stringify(current.effects);
+
+        if (hasEffectsChanged) {
           publish({
             ...current,
             effects,
