@@ -236,7 +236,7 @@ export const getCatalog = ({
     return !isFiltering || matchingFolders.has(id) || byFolder.has(id);
   });
   const visible = visibleFolders.sort(compare).map((folder) => {
-    return { folder, effects: (byFolder.get(folder.id) ?? []).sort(compare) };
+    return { folderCur: folder, effects: (byFolder.get(folder.id) ?? []).sort(compare) };
   });
 
   return { root: root.sort(compare), folders: visible };

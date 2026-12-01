@@ -58,11 +58,11 @@ test('clearing the page filter reveals empty folders and unassigned effects', ()
   });
   const first = view('p1', true);
   expect(first.root.map(({ id }) => id)).toEqual(['tone']);
-  expect(first.folders.map(({ folder }) => folder.id)).toEqual(['earlier']);
-  expect(view('p2', true).folders.map(({ folder }) => folder.id)).toEqual(['later']);
+  expect(first.folders.map(({ folderCur }) => folderCur.id)).toEqual(['earlier']);
+  expect(view('p2', true).folders.map(({ folderCur }) => folderCur.id)).toEqual(['later']);
 
   const all = view('p1', false);
-  expect(all.folders.map(({ folder }) => folder.id)).toEqual([
+  expect(all.folders.map(({ folderCur }) => folderCur.id)).toEqual([
     'empty',
     'earlier',
     'later',
@@ -90,7 +90,7 @@ test('folder name search shows eligible children and applies kind and page filte
   });
 
   expect(filtered.root).toEqual([]);
-  expect(filtered.folders.map(({ folder, effects }) => [folder.id, effects.map(({ id }) => id)])).toEqual([
+  expect(filtered.folders.map(({ folderCur, effects }) => [folderCur.id, effects.map(({ id }) => id)])).toEqual([
     ['earlier', ['voice']],
     ['later', []],
     ['empty', []],

@@ -34,7 +34,11 @@ export const PanelBody = ({
         {content}
       </div>
 
-      {notice && <p className={styles.Notice} inert={isLoading}>{notice}</p>}
+      {notice && (
+        <p className={styles.Notice} inert={isLoading}>
+          {notice}
+        </p>
+      )}
     </div>
   );
 };
