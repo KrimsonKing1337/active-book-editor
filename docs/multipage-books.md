@@ -168,36 +168,27 @@ The built Reader derives the page count from the array. BookPage receives conten
 and a permanent ID. AppWrapper owns the runtime collections across navigation.
 
 
-## Stage 5 integration boundary
+## Core integration
 
-Core now adapts the existing Background/Frame declarations to the common visual
-session. Its implementation lives under src/controllers/visualEffects, and its
-factory is exported through @active-book/core/controllers/visualEffects. The editor panels,
-PageEffectsProvider, project format and builder are unchanged.
-
-AppWrapper owns one stable default session and updates its page-count bounds from
-book.pages.length. Implicit page declarations wait for a valid current page when
-navigation, project replacement and count updates commit separately. Core's
-PageWrapper no longer bulk-clears Background/Frame registrations, so book-owned
-range declarations retain their activation across page switches.
-
-The full integration remains a later stage: create a session for each opened book,
-compile and reconcile registrations directly by stable IDs, connect the panels to
-that model, and adapt TGZ definitions without replacing the existing loader. No
-range UI or book-data migration is introduced here.
+Core's `AppWrapper` owns a visual session for the opened book. It adjusts the
+session's page-count bounds when the book structure changes. Reader registers the
+Builder's runtime effects and definitions. Editor derives registrations from the
+author model and live styles. The normal canvas and the isolated stand use the
+same Core session and replace their registration owner when the mode changes.
 
 ## Checks
 
-Use the preceding core PR's archive (0.0.37 for this implementation). The existing
-npm run core:package workflow rebuilds core and updates the local archive dependency
-when needed; its version/lockfile changes are expected. After npm ci:
+Install the sibling Common, Types and Core checkouts at compatible revisions.
+Editor resolves Core through its local directory dependency. `npm run core:package`
+builds and packs the sibling checkout for packaging verification. After `npm ci`:
 
 ```sh
-npm run typecheck
+npm run check
 npm run test:unit
 npm run test:component
 PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium npm run test:browser
 PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium npm run test:runtime
+PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium npm run test:tgz:workflow
 npm run build:editor
 ```
 
