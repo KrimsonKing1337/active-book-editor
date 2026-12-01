@@ -88,8 +88,14 @@ function assertEffect(effect: unknown, validation: EffectValidation): asserts ef
   }
 
   if (Object.hasOwn(effect, 'folderId')) {
-    if (typeof folderId !== 'string' || !knownFolders.has(folderId)) {
-      throw new Error(`${address}.folderId: unknown effect folder ID "${String(folderId)}"`);
+    const folderError = `${address}.folderId: unknown effect folder ID "${String(folderId)}"`;
+
+    if (typeof folderId !== 'string') {
+      throw new Error(folderError);
+    }
+
+    if (!knownFolders.has(folderId)) {
+      throw new Error(folderError);
     }
   }
 
@@ -152,7 +158,7 @@ function assertEffect(effect: unknown, validation: EffectValidation): asserts ef
 
 type ValidateAuthoredEffectsReferences = {
   pages: ReadonlySet<string>;
-  folders: ReadonlySet<string>
+  folders: ReadonlySet<string>;
 };
 
 export const validateAuthoredEffects = (

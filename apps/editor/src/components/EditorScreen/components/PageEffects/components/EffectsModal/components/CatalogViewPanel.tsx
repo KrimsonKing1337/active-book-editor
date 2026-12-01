@@ -1,6 +1,5 @@
 import type { EffectFolder } from '@active-book/types';
 
-
 import type { CatalogView, EffectsModalProps } from '../@types';
 
 import { FolderName } from './FolderName';
@@ -67,10 +66,6 @@ export const CatalogViewPanel = ({
     );
   }
 
-  if (!folder) {
-    return null;
-  }
-
   if (view.kind === 'folderName') {
     return (
       <FolderName
@@ -79,6 +74,10 @@ export const CatalogViewPanel = ({
         onSaved={onFolderSaved}
       />
     );
+  }
+
+  if (!folder) {
+    return null;
   }
 
   if (view.kind === 'folderScope') {

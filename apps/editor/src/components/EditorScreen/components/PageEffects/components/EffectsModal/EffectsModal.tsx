@@ -10,8 +10,6 @@ import { createPortal } from 'react-dom';
 
 import { Rnd } from 'react-rnd';
 
-import { type AuthoredEffect } from '@active-book/types';
-
 import { usePageEffects } from '../../context';
 
 import type { CatalogView, EffectsModalProps } from './@types';
@@ -20,8 +18,9 @@ import {
   assignEffectFolder,
   missingEffectAsset,
   viewTitle,
-  getModalContent,
 } from './utils';
+
+import { getModalContent } from './utils/content';
 
 import { usePanelGeometry } from './hooks';
 
@@ -120,20 +119,22 @@ export const EffectsModal = ({
   const moveToFolder = (folderId: string | undefined) => {
     const currentCatalog = catalog.read();
 
-    const latest = currentCatalog?.effects.find(({ id }) => {
-      return id === effect?.id;
-    });
-
-    if (!currentCatalog || !latest || latest.folderId === folderId) {
+    if (!currentCatalog || !effect) {
       return;
     }
 
-    const catalogIsTheSame = currentCatalog.effectFolders.some(({ id }) => {
-      return id === folderId;
-    });
+    const latest = currentCatalog.effects.find(({ id }) => id === effect.id);
 
-    if (folderId && !catalogIsTheSame) {
+    if (!latest || latest.folderId === folderId) {
       return;
+    }
+
+    if (folderId) {
+      const folderExists = currentCatalog.effectFolders.some(({ id }) => id === folderId);
+
+      if (!folderExists) {
+        return;
+      }
     }
 
     const moved = assignEffectFolder(latest, folderId);
@@ -198,11 +199,19 @@ export const EffectsModal = ({
     }
   };
 
-  const assetIsMissing = missingEffectAsset(effect as AuthoredEffect);
+  const renderPanelBodyContent = () => {
+    let catalogViewPanelKey = '';
+    let effectScopeKey = '';
+    let assetIsMissing = false;
 
-  const PanelBodyContent = () => {
-    const catalogViewPanelKey = activeView ? `${activeView.kind}:${activeView.folderId ?? ''}` : '';
-    const effectScopeKey = effect ? `scope:${effect.id}` : '';
+    if (activeView) {
+      catalogViewPanelKey = `${activeView.kind}:${activeView.folderId ?? ''}`;
+    }
+
+    if (effect) {
+      effectScopeKey = `scope:${effect.id}`;
+      assetIsMissing = missingEffectAsset(effect);
+    }
 
     const handleFolderSaved = (id: string, created: boolean) => {
       if (created) {
@@ -321,7 +330,7 @@ export const EffectsModal = ({
         onScroll={handlePanelBodyScroll}
         isLoading={Boolean(activeLoadingMessage)}
         notice={footer}
-        content={<PanelBodyContent />}
+        content={renderPanelBodyContent()}
       />
 
       {styleSaveError && (

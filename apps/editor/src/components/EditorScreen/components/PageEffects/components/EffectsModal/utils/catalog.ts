@@ -69,21 +69,36 @@ export const getCatalog = ({
   const isFiltering = Boolean(search || type || onlyCurrentPage);
   const byFolder = new Map<string, AuthoredEffect[]>();
   const root: AuthoredEffect[] = [];
-  const matchingFolders = new Set(folders.filter(({ name }) => search && matches(name)).map(({ id }) => id));
+  const matchingFolders = new Set<string>();
+
+  if (search) {
+    for (const folderCur of folders) {
+      if (matches(folderCur.name)) {
+        matchingFolders.add(folderCur.id);
+      }
+    }
+  }
 
   for (const effect of effects) {
-    if (onlyCurrentPage && !effect.pageIds.includes(pageId)) {
-      continue;
+    if (onlyCurrentPage) {
+      const isAssignedToPage = effect.pageIds.includes(pageId);
+
+      if (!isAssignedToPage) {
+        continue;
+      }
     }
 
     if (type && effectCategory(effect) !== type) {
       continue;
     }
 
-    const folderMatches = effect.folderId && matchingFolders.has(effect.folderId);
+    if (search) {
+      const nameMatches = matches(effect.name);
+      const folderMatches = effect.folderId && matchingFolders.has(effect.folderId);
 
-    if (search && !matches(effect.name) && !folderMatches) {
-      continue;
+      if (!nameMatches && !folderMatches) {
+        continue;
+      }
     }
 
     if (effect.folderId) {
@@ -102,11 +117,18 @@ export const getCatalog = ({
   const visibleFolders = folders.filter(({ id }) => {
     return !isFiltering || matchingFolders.has(id) || byFolder.has(id);
   });
-  const visible = visibleFolders.sort(compare).map((folder) => {
-    return { folderCur: folder, effects: (byFolder.get(folder.id) ?? []).sort(compare) };
+  visibleFolders.sort(compare);
+  root.sort(compare);
+
+  const visible = visibleFolders.map((folderCur) => {
+    const effects = byFolder.get(folderCur.id) ?? [];
+
+    effects.sort(compare);
+
+    return { folderCur, effects };
   });
 
-  return { root: root.sort(compare), folders: visible };
+  return { root, folders: visible };
 };
 
 export const missingEffectAsset = (effect: AuthoredEffect): boolean => {

@@ -108,6 +108,10 @@ export const usePageEffectsState = ({
 
       const effect = draftToEffect({ ...editCur, pageIds }, original);
 
+      if (effect === original) {
+        return effect;
+      }
+
       if (original?.folderId) {
         return { ...effect, folderId: original.folderId };
       }

@@ -21,14 +21,16 @@ type FolderRemovalProps = {
 
 type FolderRemovalPending = {
   signature: string;
-  withEffects: boolean
+  withEffects: boolean;
 };
 
-const signature = (data: CatalogData, folder: EffectFolder) => {
+const getRemovalSignature = (data: CatalogData, folder: EffectFolder) => {
   const members = folderMembers(data, folder.id);
-  const membersIds = members.map(({ id }) => id).sort();
+  const memberIds = members.map(({ id }) => id);
 
-  return JSON.stringify([folder.name, membersIds]);
+  memberIds.sort();
+
+  return JSON.stringify([folder.name, memberIds]);
 };
 
 export const FolderRemoval = ({
@@ -57,7 +59,7 @@ export const FolderRemoval = ({
     });
 
     if (current && latest) {
-      const sig = signature(current, latest);
+      const sig = getRemovalSignature(current, latest);
 
       setNotice('');
       setPending({ withEffects, signature: sig });
@@ -81,7 +83,7 @@ export const FolderRemoval = ({
       return;
     }
 
-    const latestSignature = signature(current, latest);
+    const latestSignature = getRemovalSignature(current, latest);
 
     if (latestSignature !== pending.signature) {
       setPending({

@@ -267,13 +267,19 @@ export const useBookPages = ({
       };
     },
     write: (next, expectedRevision) => {
-      if (sessionRef.current !== session || revisionRef.current !== expectedRevision) {
+      const isCurrentSession = sessionRef.current === session;
+      const isCurrentRevision = revisionRef.current === expectedRevision;
+
+      if (!isCurrentSession || !isCurrentRevision) {
         return false;
       }
 
       const current = bookRef.current;
 
-      if (next.effects !== current.effects || next.effectFolders !== current.effectFolders) {
+      const hasEffectsChanged = next.effects !== current.effects;
+      const hasFoldersChanged = next.effectFolders !== current.effectFolders;
+
+      if (hasEffectsChanged || hasFoldersChanged) {
         publish({
           ...current,
           effects: next.effects,

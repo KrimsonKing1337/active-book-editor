@@ -98,7 +98,9 @@ export const FolderScope = ({
       return;
     }
 
-    if (mode === 'replace' && pending !== proposal.signature) {
+    const requiresConfirmation = mode === 'replace' && pending !== proposal.signature;
+
+    if (requiresConfirmation) {
       if (pending) {
         setNotice('Состав папки или назначения изменились. Проверьте обновлённые данные');
       } else {
@@ -150,9 +152,13 @@ export const FolderScope = ({
   const actionButtonDisabled = scope.invalid || scope.stale;
 
   const handleSelectScopeModeChange = (e: ChangeEvent<HTMLSelectElement>) => {
-    const mode = e.currentTarget.value as ScopeMode;
+    const nextMode = e.currentTarget.value;
 
-    setMode(mode);
+    if (nextMode !== 'append' && nextMode !== 'replace') {
+      return;
+    }
+
+    setMode(nextMode);
     setPending(null);
     setNotice('');
   };

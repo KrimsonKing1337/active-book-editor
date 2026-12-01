@@ -78,6 +78,25 @@ afterEach(async () => {
   await project.dispose();
 });
 
+test('catalog forms and filters survive a page change without remounting', async () => {
+  await openBook();
+
+  await search().fill('Незавершённый поиск');
+  await button('Создать папку').click();
+
+  const name = dialog().getByRole('textbox', { name: 'Название папки' });
+
+  await name.fill('Новая папка');
+  await button('Страница 2').click();
+
+  await expect.element(name).toHaveValue('Новая папка');
+  await back();
+  await expect.element(search()).toHaveValue('Незавершённый поиск');
+
+  await createFolder('Новая папка');
+  await expect.element(button('Новая папка')).toHaveAttribute('aria-expanded', 'true');
+});
+
 test('grouped effects survive reopening and compile to current ranges', async () => {
   await openBook();
   await createFolder('Погода');

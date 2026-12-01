@@ -3,13 +3,15 @@ import { projectPageIds } from '@active-book/book-builder/authoredEffects';
 export const formatScope = (order: readonly string[], pageIds: readonly string[]): string => {
   const ranges = projectPageIds(order, pageIds);
 
-  return ranges.map(({ from, to }) => {
+  const labels = ranges.map(({ from, to }) => {
     if (from === to) {
       return String(from);
     }
 
     return `${from}–${to}`;
-  }).join(', ');
+  });
+
+  return labels.join(', ');
 };
 
 export const parseScope = (value: string, order: readonly string[]): string[] | null => {

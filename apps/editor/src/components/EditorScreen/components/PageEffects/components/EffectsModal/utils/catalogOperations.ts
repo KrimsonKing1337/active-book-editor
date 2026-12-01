@@ -24,7 +24,7 @@ export const folderMembers = (data: CatalogData, id: string) => data.effects.fil
 
 export const deleteFolder = (data: CatalogData, options: {
   id: string;
-  withEffects: boolean
+  withEffects: boolean;
 }): CatalogData => {
   const { id, withEffects } = options;
   const effectFolders = data.effectFolders.filter((folder) => folder.id !== id);
@@ -87,7 +87,7 @@ export const prepareFolderScope = (snapshot: CatalogSnapshot, options: FolderSco
   const members: string[] = [];
   const changes = new Map<string, {
     before: string[];
-    after: string[]
+    after: string[];
   }>();
   const effects = snapshot.effects.map((effect) => {
     if (effect.folderId !== folderId) {
@@ -105,11 +105,16 @@ export const prepareFolderScope = (snapshot: CatalogSnapshot, options: FolderSco
       return effect;
     }
 
-    changes.set(effect.id, { before: [...effect.pageIds].sort(), after: [...next].sort() });
+    const before = [...effect.pageIds].sort();
+    const after = [...next].sort();
+
+    changes.set(effect.id, { before, after });
 
     return { ...effect, pageIds: next };
   });
-  const orderedChanges = members.sort().map((id) => [id, changes.get(id)]);
+  members.sort();
+
+  const orderedChanges = members.map((id) => [id, changes.get(id)]);
 
   return {
     revision: snapshot.revision,

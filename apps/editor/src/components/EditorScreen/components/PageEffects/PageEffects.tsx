@@ -10,12 +10,11 @@ import type { BookProject } from '@project/@types';
 
 import type { CatalogAccess } from '@components/EditorScreen/book/effectCatalog';
 
-
 import type { AudioEffectDraft, EditorEffectDraft } from './@types';
 
 import { usePageEffects } from './context';
 import { EffectsModal } from './components';
-import type { EffectCategory } from './components/EffectsModal/@types';
+import type { OnAddEffectDefinition } from './components/EffectsModal/@types';
 import { assignEffectFolder } from './components/EffectsModal/utils';
 import { draftToEffect } from './context/drafts';
 
@@ -199,14 +198,14 @@ export const PageEffects = ({
     afterStylesSaved(() => setSelectedEffectId(id));
   };
 
-  const addEffect = (definition: {
-    category: EffectCategory;
-    kind: string;
-    folderId?: string
-  }) => {
+  const addEffect = (definition: OnAddEffectDefinition) => {
     const current = catalog.read();
 
-    if (!current || !current.pageIds.includes(pageId)) {
+    if (!current) {
+      return false;
+    }
+
+    if (!current.pageIds.includes(pageId)) {
       return false;
     }
 
@@ -216,8 +215,12 @@ export const PageEffects = ({
       folderId,
     } = definition;
 
-    if (folderId && !current.effectFolders.some(({ id }) => id === folderId)) {
-      return false;
+    if (folderId) {
+      const folderExists = current.effectFolders.some(({ id }) => id === folderId);
+
+      if (!folderExists) {
+        return false;
+      }
     }
 
     let draft: EditorEffectDraft;

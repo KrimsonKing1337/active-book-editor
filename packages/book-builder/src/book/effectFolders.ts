@@ -20,8 +20,14 @@ export const readEffectFolders = (value: unknown): EffectFolder[] => {
 
     const { id, name } = folder;
 
-    if (typeof id !== 'string' || !uuidPattern.test(id)) {
-      throw new Error(`${address}.id: expected a UUID`);
+    const idError = `${address}.id: expected a UUID`;
+
+    if (typeof id !== 'string') {
+      throw new Error(idError);
+    }
+
+    if (!uuidPattern.test(id)) {
+      throw new Error(idError);
     }
 
     const canonicalId = id.toLowerCase();
