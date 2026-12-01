@@ -131,6 +131,7 @@ export const EditorWorkspace = () => {
     getRevision,
     getSnapshot,
     bookEffects,
+    catalog,
     replaceBook,
     revision,
     selectPage,
@@ -279,7 +280,13 @@ export const EditorWorkspace = () => {
   };
 
   const pageEffects = (
-    <PageEffects key={pageScope} project={project} onSaveProject={saveCurrentProject} />
+    <PageEffects
+      key={session}
+      pageId={activePage.id}
+      catalog={catalog}
+      project={project}
+      onSaveProject={saveCurrentProject}
+    />
   );
 
   const mediaInsert = (

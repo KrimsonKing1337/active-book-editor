@@ -113,6 +113,7 @@ test('preserves the supported ProseMirror JSON without mutating it during compil
   ];
   const book = {
     type: 'book',
+    effectFolders: [],
     pages: [{ id: 'page-one', document: { type: 'doc', content } }],
     effects: [],
   };

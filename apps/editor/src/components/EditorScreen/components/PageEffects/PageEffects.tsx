@@ -8,10 +8,16 @@ import type { BackgroundEffectKind, FrameEffectKind } from '@active-book/book-bu
 
 import type { BookProject } from '@project/@types';
 
+import type { CatalogAccess } from '@components/EditorScreen/book/effectCatalog';
+
+
 import type { AudioEffectDraft, EditorEffectDraft } from './@types';
 
 import { usePageEffects } from './context';
 import { EffectsModal } from './components';
+import type { EffectCategory } from './components/EffectsModal/catalog';
+import { assignEffectFolder } from './components/EffectsModal/catalogOperations';
+import { draftToEffect } from './context/drafts';
 
 import {
   createAudioEffect,
@@ -24,11 +30,18 @@ import {
 import styles from './PageEffects.module.scss';
 
 export type PageEffectsProps = {
+  pageId: string;
+  catalog: CatalogAccess;
   project: BookProject | null;
   onSaveProject: () => Promise<BookProject | null>;
 };
 
-export const PageEffects = ({ project, onSaveProject }: PageEffectsProps) => {
+export const PageEffects = ({
+  pageId,
+  catalog,
+  project,
+  onSaveProject,
+}: PageEffectsProps) => {
   const {
     effects,
     allEffects,
@@ -42,8 +55,40 @@ export const PageEffects = ({ project, onSaveProject }: PageEffectsProps) => {
   } = usePageEffects();
 
   const [isOpen, setIsOpen] = useState(false);
-  const [showAllEffects, setShowAllEffects] = useState(false);
-  const [selectedEffectId, setSelectedEffectId] = useState<string | null>(null);
+  const [selection, setSelection] = useState<{
+    pageId: string;
+    id: string
+  } | null>(null);
+  const pageVisit = useRef({ pageId });
+
+  if (pageVisit.current.pageId !== pageId) {
+    pageVisit.current = { pageId };
+  }
+
+  const visit = pageVisit.current;
+
+  useLayoutEffect(() => {
+    setSelection((previous) => {
+      if (previous?.pageId === pageId) {
+        return previous;
+      }
+
+      return null;
+    });
+  }, [pageId]);
+  let selectedEffectId: string | null = null;
+
+  if (selection?.pageId === pageId) {
+    selectedEffectId = selection.id;
+  }
+
+  const setSelectedEffectId = (id: string | null) => {
+    if (id) {
+      setSelection({ pageId, id });
+    } else {
+      setSelection(null);
+    }
+  };
   const [isSavingStyles, setIsSavingStyles] = useState(false);
   const [styleSaveError, setStyleSaveError] = useState('');
 
@@ -107,7 +152,7 @@ export const PageEffects = ({ project, onSaveProject }: PageEffectsProps) => {
 
   const afterStylesSaved = (action: () => void) => {
     void persistStyles().then((saved) => {
-      if (saved && mountedRef.current) {
+      if (saved && mountedRef.current && pageVisit.current === visit) {
         action();
       }
     });
@@ -121,7 +166,7 @@ export const PageEffects = ({ project, onSaveProject }: PageEffectsProps) => {
     let activeId: string | null = null;
 
     if (isOpen) {
-      activeId = selectedEffectId;
+      activeId = selectedEffect?.id ?? null;
     }
 
     setActiveEffectId(activeId);
@@ -131,7 +176,7 @@ export const PageEffects = ({ project, onSaveProject }: PageEffectsProps) => {
     };
   }, [
     isOpen,
-    selectedEffectId,
+    selectedEffect?.id,
     setActiveEffectId,
   ]);
 
@@ -154,47 +199,63 @@ export const PageEffects = ({ project, onSaveProject }: PageEffectsProps) => {
     afterStylesSaved(() => setSelectedEffectId(id));
   };
 
-  const addEffect = (effect: EditorEffectDraft) => {
-    const currentEffects = getCurrentEffects();
-    const saved = writeEffects([...currentEffects, effect]);
+  const addEffect = (definition: {
+    category: EffectCategory;
+    kind: string;
+    folderId?: string
+  }) => {
+    const current = catalog.read();
+
+    if (!current || !current.pageIds.includes(pageId)) {
+      return false;
+    }
+
+    const {
+      category,
+      kind,
+      folderId,
+    } = definition;
+
+    if (folderId && !current.effectFolders.some(({ id }) => id === folderId)) {
+      return false;
+    }
+
+    let draft: EditorEffectDraft;
+
+    switch (category) {
+      case 'audio':
+        draft = createAudioEffect(kind as AudioEffectDraft['options']['type']);
+        break;
+      case 'background':
+        draft = createBackgroundEffect(kind as BackgroundEffectKind);
+        break;
+      case 'frame':
+        draft = createFrameEffect(kind as FrameEffectKind);
+        break;
+      case 'flashlight':
+        draft = createFlashlightEffect();
+        break;
+      case 'vibration':
+        draft = createVibrationEffect();
+        break;
+    }
+
+    const effect = draftToEffect({ ...draft, pageIds: [pageId] });
+    const assigned = assignEffectFolder(effect, folderId);
+    const saved = catalog.write({
+      effects: [...current.effects, assigned],
+      effectFolders: current.effectFolders,
+    }, current.revision);
 
     if (saved) {
       setSelectedEffectId(effect.id);
     }
-  };
 
-  const addAudio = (type: AudioEffectDraft['options']['type'] = 'sfx') => {
-    const effect = createAudioEffect(type);
-
-    addEffect(effect);
-  };
-
-  const addVibration = () => {
-    const effect = createVibrationEffect();
-
-    addEffect(effect);
-  };
-
-  const addBackground = (kind: BackgroundEffectKind) => {
-    const effect = createBackgroundEffect(kind);
-
-    addEffect(effect);
-  };
-
-  const addFrame = (kind: FrameEffectKind) => {
-    const effect = createFrameEffect(kind);
-
-    addEffect(effect);
-  };
-
-  const addFlashlight = () => {
-    const effect = createFlashlightEffect();
-
-    addEffect(effect);
+    return saved;
   };
 
   const updateEffect = (id: string, updated: EditorEffectDraft) => {
-    if (!mountedRef.current || updated.id !== id) {
+    if (!mountedRef.current || pageVisit.current !== visit || updated.id !== id) {
       return;
     }
 
@@ -205,27 +266,6 @@ export const PageEffects = ({ project, onSaveProject }: PageEffectsProps) => {
         return {
           ...updated,
           pageIds: effectCur.pageIds,
-        };
-      }
-
-      return effectCur;
-    });
-
-    writeEffects(next);
-  };
-
-  const updateScope = (pageIds: string[]) => {
-    if (!flushStylePreviews()) {
-      return;
-    }
-
-    const current = getCurrentEffects();
-
-    const next = current.map((effectCur) => {
-      if (effectCur.id === selectedEffectId) {
-        return {
-          ...effectCur,
-          pageIds,
         };
       }
 
@@ -251,39 +291,27 @@ export const PageEffects = ({ project, onSaveProject }: PageEffectsProps) => {
 
   const deleteEffect = () => {
     afterStylesSaved(() => {
-      const currentEffects = getCurrentEffects();
+      const current = catalog.read();
+      const effect = current?.effects.find(({ id }) => id === selectedEffectId);
 
-      const selectedEffect = currentEffects.find((effectCur) => {
-        return effectCur.id === selectedEffectId;
-      });
-
-      if (!selectedEffect) {
+      if (!current || !effect) {
         return;
       }
 
-      const shouldDelete = window.confirm(`Удалить эффект «${selectedEffect.name}»?`);
+      const shouldDelete = window.confirm(`Удалить эффект «${effect.name}»?`);
 
       if (!shouldDelete) {
         return;
       }
 
-      const filteredEffects = currentEffects.filter((effectCur) => {
-        return effectCur.id !== selectedEffect.id;
-      });
-
-      const saved = writeEffects(filteredEffects);
+      const effects = current.effects.filter(({ id }) => id !== effect.id);
+      const saved = catalog.write({ effects, effectFolders: current.effectFolders }, current.revision);
 
       if (saved) {
         setSelectedEffectId(null);
       }
     });
   };
-
-  let visibleEffects = effects;
-
-  if (showAllEffects) {
-    visibleEffects = allEffects;
-  }
 
   const modalSelectedEffect = selectedEffect ?? null;
 
@@ -313,22 +341,16 @@ export const PageEffects = ({ project, onSaveProject }: PageEffectsProps) => {
 
       {isOpen && (
         <EffectsModal
-          effects={visibleEffects}
-          showAllEffects={showAllEffects}
+          catalog={catalog}
+          pageId={pageId}
           project={project}
           selectedEffect={modalSelectedEffect}
           isSavingStyles={isSavingStyles}
           styleSaveError={styleSaveError}
 
-          onShowAllEffects={setShowAllEffects}
-          onUpdateScope={updateScope}
           onClose={closeEffects}
           onBack={goBackToEffects}
-          onAddAudio={addAudio}
-          onAddVibration={addVibration}
-          onAddFlashlight={addFlashlight}
-          onAddBackground={addBackground}
-          onAddFrame={addFrame}
+          onAddEffect={addEffect}
           onSelectEffect={selectEffect}
           onUpdateEffect={updateEffect}
           onDuplicateEffect={handleDuplicateEffect}

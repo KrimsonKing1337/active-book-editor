@@ -1,31 +1,28 @@
-import type {
-  AudioOptions,
-  BackgroundEffectKind,
-  FrameEffectKind,
-} from '@active-book/book-builder/effects';
-
 import type { BookProject } from '@project/@types';
+
+import type { CatalogAccess } from '@components/EditorScreen/book/effectCatalog';
+
 
 import type { EditorEffectDraft } from '../../@types';
 import type { EditableEffect } from '../../context/drafts';
 
+import type { EffectCategory } from './catalog';
+
 export type EffectsModalProps = {
-  effects: EditorEffectDraft[];
+  catalog: CatalogAccess;
+  pageId: string;
   project: BookProject | null;
   selectedEffect: EditableEffect | null;
-  showAllEffects: boolean;
   isSavingStyles: boolean;
   styleSaveError: string;
 
-  onShowAllEffects: (show: boolean) => void;
-  onUpdateScope: (pageIds: string[]) => void;
   onClose: () => void;
   onBack: () => void;
-  onAddAudio: (type: AudioOptions['type']) => void;
-  onAddVibration: () => void;
-  onAddFlashlight: () => void;
-  onAddBackground: (kind: BackgroundEffectKind) => void;
-  onAddFrame: (kind: FrameEffectKind) => void;
+  onAddEffect: (definition: {
+    category: EffectCategory;
+    kind: string;
+    folderId?: string
+  }) => boolean;
   onSelectEffect: (id: string) => void;
   onUpdateEffect: (previousId: string, effect: EditorEffectDraft) => void;
   onDuplicateEffect: () => void;

@@ -1,7 +1,10 @@
+import type { AuthoredEffect, EffectFolder } from '@active-book/types';
+
+import { getVisualCategory, visualNeedsAsset } from '@active-book/book-builder/visualEffects';
+
 import type { EditorEffectDraft } from '../../@types';
 
 export type EffectCategory = EditorEffectDraft['type'];
-export type GroupingMode = 'none' | 'type';
 
 export type EffectGroup = {
   value: string;
@@ -119,22 +122,8 @@ export const EFFECT_CATEGORIES: EffectCategoryDefinition[] = [
   },
 ];
 
-export const getEffectGroup = (effect: EditorEffectDraft): string => {
-  if (effect.type === 'audio') {
-    return effect.options.type;
-  }
-
-  if (effect.type === 'background' || effect.type === 'frame') {
-    return effect.kind;
-  }
-
-  return effect.type;
-};
-
 export const getCategoryDefinition = (category: EffectCategory): EffectCategoryDefinition => {
-  const definition = EFFECT_CATEGORIES.find((categoryCur) => {
-    return categoryCur.value === category;
-  });
+  const definition = EFFECT_CATEGORIES.find((entry) => entry.value === category);
 
   if (!definition) {
     throw new Error(`Неизвестная категория эффектов: ${category}`);
@@ -143,78 +132,124 @@ export const getCategoryDefinition = (category: EffectCategory): EffectCategoryD
   return definition;
 };
 
-export const getEffectPath = (effect: EditorEffectDraft): string => {
-  const category = getCategoryDefinition(effect.type);
-  const effectGroup = getEffectGroup(effect);
+export const effectCategory = (effect: AuthoredEffect): EffectCategory => {
+  if (effect.kind === 'visual') {
+    return getVisualCategory(effect.options.definitionId);
+  }
 
-  const group = category.groups.find((groupCur) => {
-    return groupCur.value === effectGroup;
-  });
-
-  const filteredLabels = [category.label, group?.label].filter(Boolean);
-
-  return filteredLabels.join(' / ');
+  return effect.kind;
 };
 
-export type FilterEffectsOptions = {
-  effects: EditorEffectDraft[];
-  category: EffectCategory | null;
-  group: string | null;
+const names = new Intl.Collator('ru', { sensitivity: 'base', numeric: true });
+
+export type SortDirection = 'ascending' | 'descending';
+
+export const compareByName = (
+  direction: SortDirection,
+  pair: readonly [{
+    id: string;
+    name: string
+  }, {
+    id: string;
+    name: string
+  }],
+) => {
+  const [left, right] = pair;
+  const byName = names.compare(left.name, right.name);
+
+  if (byName && direction === 'descending') {
+    return -byName;
+  }
+
+  return byName || left.id.localeCompare(right.id, 'en');
+};
+
+export type CatalogFilters = {
   query: string;
+  type: EffectCategory | '';
+  onlyCurrentPage: boolean;
+  direction: SortDirection;
 };
 
-export const getFilteredEffects = ({
+export const defaultCatalogFilters: CatalogFilters = {
+  query: '',
+  type: '',
+  onlyCurrentPage: true,
+  direction: 'ascending',
+};
+
+type CatalogInput = {
+  folders: readonly EffectFolder[];
+  effects: readonly AuthoredEffect[];
+  pageId: string;
+  filters: CatalogFilters;
+};
+
+export const getCatalog = ({
+  folders,
   effects,
-  category,
-  group,
-  query,
-}: FilterEffectsOptions): EditorEffectDraft[] => {
-  const normalizedQuery = query.trim().toLocaleLowerCase();
+  pageId,
+  filters,
+}: CatalogInput) => {
+  const {
+    query,
+    type,
+    onlyCurrentPage,
+    direction,
+  } = filters;
+  const search = query.trim().toLocaleLowerCase('ru');
+  const matches = (name: string) => name.toLocaleLowerCase('ru').includes(search);
+  const isFiltering = Boolean(search || type || onlyCurrentPage);
+  const byFolder = new Map<string, AuthoredEffect[]>();
+  const root: AuthoredEffect[] = [];
+  const matchingFolders = new Set(folders.filter(({ name }) => search && matches(name)).map(({ id }) => id));
 
-  return effects.filter((effectCur) => {
-    if (category && effectCur.type !== category) {
-      return false;
+  for (const effect of effects) {
+    if (onlyCurrentPage && !effect.pageIds.includes(pageId)) {
+      continue;
     }
 
-    const effectGroup = getEffectGroup(effectCur);
-
-    if (group && effectGroup !== group) {
-      return false;
+    if (type && effectCategory(effect) !== type) {
+      continue;
     }
 
-    if (!normalizedQuery) {
-      return true;
+    const folderMatches = effect.folderId && matchingFolders.has(effect.folderId);
+
+    if (search && !matches(effect.name) && !folderMatches) {
+      continue;
     }
 
-    const categoryDefinition = getCategoryDefinition(effectCur.type);
+    if (effect.folderId) {
+      const items = byFolder.get(effect.folderId) ?? [];
 
-    const groupDefinition = categoryDefinition.groups.find((groupCur) => {
-      return groupCur.value === effectGroup;
-    });
-
-    const searchable = [
-      effectCur.id,
-      effectCur.name,
-      effectCur.type,
-      categoryDefinition.label,
-      groupDefinition?.label,
-      groupDefinition?.value,
-    ];
-
-    if (effectCur.type === 'audio') {
-      searchable.push(effectCur.options.src);
-    } else if (effectCur.type === 'background') {
-      searchable.push(effectCur.options.image?.src);
-      searchable.push(effectCur.options.video?.src);
-      searchable.push(effectCur.options.component?.name);
-    } else if (effectCur.type === 'frame') {
-      searchable.push(effectCur.options.text?.leftText);
-      searchable.push(effectCur.options.text?.rightText);
-      searchable.push(effectCur.options.component?.name);
+      items.push(effect);
+      byFolder.set(effect.folderId, items);
+    } else {
+      root.push(effect);
     }
+  }
 
-    return searchable.some((valueCur) => {
-      return valueCur?.toLocaleLowerCase().includes(normalizedQuery);
-    });
+  const compare = (left: AuthoredEffect | EffectFolder, right: AuthoredEffect | EffectFolder) => {
+    return compareByName(direction, [left, right]);
+  };
+  const visibleFolders = folders.filter(({ id }) => {
+    return !isFiltering || matchingFolders.has(id) || byFolder.has(id);
   });
+  const visible = visibleFolders.sort(compare).map((folder) => {
+    return { folder, effects: (byFolder.get(folder.id) ?? []).sort(compare) };
+  });
+
+  return { root: root.sort(compare), folders: visible };
+};
+
+export const missingEffectAsset = (effect: AuthoredEffect): boolean => {
+  if (effect.kind === 'audio') {
+    return !effect.options.src;
+  }
+
+  if (effect.kind === 'visual') {
+    return visualNeedsAsset(effect.options);
+  }
+
+  return false;
 };

@@ -488,6 +488,7 @@ test('changes and saves the gain of a playing audio preview without replacing it
   const { default: soundUrl } = await import('@root/tests/fixtures/multipage-book/assets/tone.wav?url');
   await writeBookFixture(project.directory, {
     type: 'book',
+    effectFolders: [],
     pages: [
       {
         id: 'preview',
@@ -560,6 +561,7 @@ test.each([
 
   await writeBookFixture(project.directory, {
     type: 'book',
+    effectFolders: [],
     pages: [
       {
         id: 'preview',
@@ -633,6 +635,7 @@ test('discarded preview loads cannot change playback status on another page or i
   };
   await writeBookFixture(project.directory, {
     type: 'book',
+    effectFolders: [],
     pages: [opening, next],
     effects: [
       {
@@ -676,6 +679,7 @@ test('discarded preview loads cannot change playback status on another page or i
   const nextDirectory = await project.directory.getDirectoryHandle('next-project', { create: true });
   await writeBookFixture(nextDirectory, {
     type: 'book',
+    effectFolders: [],
     pages: [next],
     effects: [
       {

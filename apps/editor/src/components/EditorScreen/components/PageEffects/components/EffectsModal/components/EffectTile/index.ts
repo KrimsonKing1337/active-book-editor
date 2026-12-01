@@ -1,1 +1,0 @@
-export { EffectTile } from './EffectTile';

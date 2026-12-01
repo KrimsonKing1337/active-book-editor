@@ -1,161 +1,173 @@
+import { expect, test } from 'vitest';
 
-import assert from 'node:assert/strict';
+import type { AuthoredEffect } from '@active-book/types';
 
-import { test } from 'vitest';
-
-import type { EditorEffectDraft } from '../../@types';
-
+import { defaultCatalogFilters, getCatalog } from './catalog';
 import {
-  EFFECT_CATEGORIES,
-  getEffectGroup,
-  getEffectPath,
-  getFilteredEffects,
-} from './catalog';
+  deleteFolder,
+  prepareFolderScope,
+  upsertFolder,
+} from './catalogOperations';
 
-const effects = [
-  {
-    id: 'rain',
-    type: 'audio',
-    name: 'Шум дождя',
-    options: {
-      type: 'sfx',
-      src: 'assets/rain.mp3',
-    },
-  },
-  {
-    id: 'soundtrack',
-    type: 'audio',
-    name: 'Саундтрек',
-    options: {
-      type: 'music',
-      src: 'assets/music.ogg',
-    },
-  },
-  {
-    id: 'forest',
-    type: 'background',
-    kind: 'image',
-    name: 'Лес',
-    options: {
-      image: {
-        id: 'image-1',
-        src: 'assets/forest.webp',
-      },
-    },
-  },
-  {
-    id: 'shadow',
-    type: 'frame',
-    kind: 'shadow',
-    name: 'Затемнение',
-    options: {
-      shadow: {
-        id: 'shadow-1',
-      },
-    },
-  },
-] as EditorEffectDraft[];
+const folders = [
+  { id: 'later', name: 'Эхо 10' },
+  { id: 'empty', name: 'Эхо 2' },
+  { id: 'earlier', name: 'Эхо 10' },
+];
 
-test('lists every top-level effect category with its supported subtypes', () => {
-  assert.deepEqual(EFFECT_CATEGORIES.map((cur) => cur.value), [
-    'audio',
-    'background',
-    'frame',
-    'vibration',
-    'flashlight',
+const fixture: AuthoredEffect[] = [
+  {
+    id: 'flash',
+    kind: 'flashlight',
+    pageIds: ['p1'],
+    name: 'Туман',
+    options: { duration: 80 },
+    folderId: 'earlier',
+  },
+  {
+    id: 'voice',
+    kind: 'audio',
+    pageIds: [],
+    name: 'Шорох',
+    options: {},
+    folderId: 'earlier',
+  },
+  {
+    id: 'vibration',
+    kind: 'vibration',
+    pageIds: ['p2'],
+    name: 'Туман',
+    options: { duration: 90 },
+    folderId: 'later',
+  },
+  {
+    id: 'tone',
+    kind: 'audio',
+    pageIds: ['p1'],
+    name: 'Фон',
+    options: {},
+  },
+];
+
+test('clearing the page filter reveals empty folders and unassigned effects', () => {
+  const view = (pageId: string, onlyCurrentPage: boolean) => getCatalog({
+    folders,
+    effects: fixture,
+    pageId,
+    filters: { ...defaultCatalogFilters, onlyCurrentPage },
+  });
+  const first = view('p1', true);
+  expect(first.root.map(({ id }) => id)).toEqual(['tone']);
+  expect(first.folders.map(({ folder }) => folder.id)).toEqual(['earlier']);
+  expect(view('p2', true).folders.map(({ folder }) => folder.id)).toEqual(['later']);
+
+  const all = view('p1', false);
+  expect(all.folders.map(({ folder }) => folder.id)).toEqual([
+    'empty',
+    'earlier',
+    'later',
   ]);
-
-  const audio = EFFECT_CATEGORIES[0];
-
-  assert.deepEqual(audio.groups.map((cur) => cur.value), [
-    'sfx',
-    'music',
-    'bg',
+  expect(all.folders[1].effects.map(({ id }) => id)).toEqual(['flash', 'voice']);
+  expect(view('p2', false)).toEqual(all);
+  expect(folders.map(({ id }) => id)).toEqual([
+    'later',
+    'empty',
+    'earlier',
   ]);
 });
 
-test('filters globally without changing the order of effects', () => {
-  assert.deepEqual(
-    getFilteredEffects({
-      effects,
-      category: null,
-      group: null,
-      query: '',
-    }).map((cur) => cur.id),
-    [
-      'rain',
-      'soundtrack',
-      'forest',
-      'shadow',
-    ],
-  );
+test('folder name search shows eligible children and applies kind and page filters to those children', () => {
+  const filtered = getCatalog({
+    folders,
+    effects: fixture,
+    pageId: 'p1',
+    filters: {
+      query: ' ЭХО ',
+      type: 'audio',
+      onlyCurrentPage: false,
+      direction: 'descending',
+    },
+  });
 
-  assert.deepEqual(
-    getFilteredEffects({
-      effects,
-      category: null,
-      group: null,
-      query: 'лес',
-    }).map((cur) => cur.id),
-    ['forest'],
-  );
+  expect(filtered.root).toEqual([]);
+  expect(filtered.folders.map(({ folder, effects }) => [folder.id, effects.map(({ id }) => id)])).toEqual([
+    ['earlier', ['voice']],
+    ['later', []],
+    ['empty', []],
+  ]);
 });
 
-test('limits a search to the current category or type', () => {
-  assert.deepEqual(
-    getFilteredEffects({
-      effects,
-      category: 'audio',
-      group: null,
-      query: 'assets',
-    }).map((cur) => cur.id),
-    ['rain', 'soundtrack'],
-  );
+test('folder mutations preserve the members or delete them according to the requested mode', () => {
+  const data = { effectFolders: folders, effects: fixture };
+  const renamed = upsertFolder(data, { id: 'earlier', name: 'Ветер' });
+  expect(renamed.effectFolders[2]).toEqual({ id: 'earlier', name: 'Ветер' });
+  expect(renamed.effects).toBe(fixture);
+  const moved = deleteFolder(renamed, { id: 'earlier', withEffects: false });
+  expect(moved.effects.map(({ folderId }) => folderId)).toEqual([
+    undefined,
+    undefined,
+    'later',
+    undefined,
+  ]);
+  expect(moved.effects[0]).toEqual({
+    id: 'flash',
+    kind: 'flashlight',
+    pageIds: ['p1'],
+    name: 'Туман',
+    options: { duration: 80 },
+  });
+  const removed = deleteFolder(renamed, { id: 'earlier', withEffects: true });
+  expect(removed.effects.map(({ id }) => id)).toEqual(['vibration', 'tone']);
+  expect(deleteFolder(data, { id: 'empty', withEffects: true }).effects).toEqual(fixture);
+});
 
-  assert.deepEqual(
-    getFilteredEffects({
-      effects,
-      category: 'audio',
-      group: 'music',
-      query: '',
-    }).map((cur) => cur.id),
-    ['soundtrack'],
-  );
+test('bulk add and replace operate on sets of page IDs across every member including unassigned effects', () => {
+  const snapshot = {
+    effectFolders: folders,
+    effects: fixture,
+    pageIds: ['p1', 'p2'],
+    revision: 3,
+  };
+  const folderId = 'earlier';
+  const append = prepareFolderScope(snapshot, {
+    folderId,
+    mode: 'append',
+    pageIds: ['p1', 'p2'],
+  });
 
-  assert.deepEqual(
-    getFilteredEffects({
-      effects,
-      category: 'background',
-      group: 'video',
-      query: '',
-    }).map((cur) => cur.id),
+  expect(append?.data.effects.map(({ pageIds }) => pageIds)).toEqual([
+    ['p1', 'p2'],
+    ['p1', 'p2'],
+    ['p2'],
+    ['p1'],
+  ]);
+  expect(append?.changed).toBe(2);
+
+  const repeated = prepareFolderScope(
+    { ...snapshot, effects: append?.data.effects ?? [] },
+    {
+      folderId,
+      mode: 'replace',
+      pageIds: ['p2', 'p1'],
+    },
+  );
+  expect(repeated?.changed).toBe(0);
+  expect(prepareFolderScope(snapshot, {
+    folderId,
+    mode: 'append',
+    pageIds: [],
+  })?.changed).toBe(0);
+  const cleared = prepareFolderScope(snapshot, {
+    folderId,
+    mode: 'replace',
+    pageIds: [],
+  });
+  expect(cleared?.changed).toBe(1);
+  expect(cleared?.data.effects.map(({ pageIds }) => pageIds)).toEqual([
     [],
-  );
-});
-
-test('searches names, IDs and media paths without case sensitivity', () => {
-  assert.equal(getFilteredEffects({
-    effects,
-    category: null,
-    group: null,
-    query: 'RAIN.MP3',
-  })[0].id, 'rain');
-  assert.equal(getFilteredEffects({
-    effects,
-    category: null,
-    group: null,
-    query: 'SOUNDTRACK',
-  })[0].id, 'soundtrack');
-  assert.equal(getFilteredEffects({
-    effects,
-    category: 'frame',
-    group: null,
-    query: 'SHADOW',
-  })[0].id, 'shadow');
-});
-
-test('keeps subtype and breadcrumb information independent of search', () => {
-  assert.equal(getEffectGroup(effects[0]), 'sfx');
-  assert.equal(getEffectPath(effects[2]), 'Background / Image');
-  assert.equal(getEffectPath(effects[3]), 'Frame / Shadow');
+    [],
+    ['p2'],
+    ['p1'],
+  ]);
+  expect(cleared?.data.effects[0]).toMatchObject({ ...fixture[0], pageIds: [] });
 });

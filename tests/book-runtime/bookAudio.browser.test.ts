@@ -80,6 +80,7 @@ test('a built book shares assets and applies both autoplay modes', { timeout: 90
   ];
   const book = {
     type: 'book',
+    effectFolders: [],
     effects,
     pages: [
       'opening',

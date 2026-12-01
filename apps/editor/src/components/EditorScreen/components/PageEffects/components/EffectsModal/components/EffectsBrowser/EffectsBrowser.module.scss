@@ -1,0 +1,83 @@
+.Browser,
+.Filters,
+.List {
+  display: grid;
+  gap: 10px;
+}
+
+.Filters {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  align-items: end;
+}
+
+.Create,
+.FolderHeader {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.List {
+  margin: 0;
+  padding: 0;
+
+  list-style: none;
+}
+
+.Folder {
+  min-width: 0;
+
+  background: #262626;
+  border: 1px solid #494949;
+  border-radius: 6px;
+}
+
+.FolderHeader,
+.FolderBody {
+  padding: 8px;
+}
+
+.FolderHeader {
+  justify-content: space-between;
+
+  button {
+    overflow-wrap: anywhere;
+  }
+
+  summary {
+    cursor: pointer;
+  }
+}
+
+.FolderBody {
+  display: grid;
+  gap: 8px;
+}
+
+.Effect {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: baseline;
+  width: 100%;
+  padding: 9px 10px;
+
+  color: #f5f5f5;
+  text-align: left;
+  overflow-wrap: anywhere;
+
+  background: #303030;
+  border: 1px solid #565656;
+  border-radius: 6px;
+  cursor: pointer;
+
+  &:hover {
+    background: #393939;
+  }
+
+  span {
+    color: #c3cce4;
+    font-size: 12px;
+  }
+}

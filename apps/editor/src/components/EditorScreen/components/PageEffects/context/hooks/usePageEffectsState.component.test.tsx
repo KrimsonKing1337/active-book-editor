@@ -14,6 +14,7 @@ test('the same book effect is editable on either assigned page and stale writes 
       id,
       kind: 'vibration',
       name: 'Shared',
+      folderId: crypto.randomUUID(),
       pageIds: ['old-page', 'current-page'],
       options: { duration: 50 },
     },
@@ -34,6 +35,7 @@ test('the same book effect is editable on either assigned page and stale writes 
   }), { initialProps: { pageId: 'old-page' } });
 
   expect(result.current.effects[0].id).toBe(id);
+  const folderId = stored[0].folderId;
   const staleWrite = result.current.writeEffects;
   rerender({ pageId: 'current-page' });
   expect(result.current.effects[0].id).toBe(id);
@@ -45,6 +47,7 @@ test('the same book effect is editable on either assigned page and stale writes 
   rerender({ pageId: 'old-page' });
   expect(result.current.effects[0]).toMatchObject({ id, name: 'Edited' });
   expect(stored[0].pageIds).toEqual(['old-page', 'current-page']);
+  expect(stored[0].folderId).toBe(folderId);
 });
 
 test('duplicates the stored visual parameters independently of the editor draft', () => {
@@ -52,6 +55,7 @@ test('duplicates the stored visual parameters independently of the editor draft'
     id: crypto.randomUUID(),
     kind: 'visual',
     name: 'Native renderer',
+    folderId: crypto.randomUUID(),
     pageIds: ['page-a', 'page-b'],
     options: {
       definitionId: 'custom.frame/@fixture/visual/widget',
@@ -109,6 +113,7 @@ test('duplicates the stored visual parameters independently of the editor draft'
   expect(customCopy.id).not.toBe(source.id);
   expect(customCopy).toMatchObject({
     name: 'Native renderer (копия)',
+    folderId: source.folderId,
     pageIds: source.pageIds,
     options: source.options,
   });

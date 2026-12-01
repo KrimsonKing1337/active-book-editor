@@ -23,6 +23,7 @@ import { useGoToPage } from '@active-book/core/hooks/control';
 import type { BookDocument } from '@active-book/book-builder/book';
 
 import type { PreparedPageChange } from './pageChanges';
+import type { CatalogAccess } from './effectCatalog';
 import { createEmptyBook, replaceEditorDocument } from './documents';
 import { usePageStructure } from './usePageStructure';
 
@@ -248,6 +249,42 @@ export const useBookPages = ({
     publish,
   ]);
 
+  const catalog: CatalogAccess = {
+    effects: book.effects,
+    effectFolders: book.effectFolders,
+    read: () => {
+      if (sessionRef.current !== session) {
+        return null;
+      }
+
+      const current = bookRef.current;
+
+      return {
+        revision: revisionRef.current,
+        effects: current.effects,
+        effectFolders: current.effectFolders,
+        pageIds: current.pages.map(({ id }) => id),
+      };
+    },
+    write: (next, expectedRevision) => {
+      if (sessionRef.current !== session || revisionRef.current !== expectedRevision) {
+        return false;
+      }
+
+      const current = bookRef.current;
+
+      if (next.effects !== current.effects || next.effectFolders !== current.effectFolders) {
+        publish({
+          ...current,
+          effects: next.effects,
+          effectFolders: next.effectFolders,
+        });
+      }
+
+      return true;
+    },
+  };
+
   useLayoutEffect(() => {
     if (!editor) {
       return;
@@ -334,6 +371,7 @@ export const useBookPages = ({
     activePage,
     activePosition,
     bookEffects,
+    catalog,
     getSnapshot,
     getRevision,
     replaceBook,

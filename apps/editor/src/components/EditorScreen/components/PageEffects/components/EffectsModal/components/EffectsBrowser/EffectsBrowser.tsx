@@ -1,334 +1,223 @@
-import type { ChangeEvent, KeyboardEvent } from 'react';
+import { useEffect, useState } from 'react';
 
-import type {
-  AudioOptions,
-  BackgroundEffectKind,
-  FrameEffectKind,
-} from '@active-book/book-builder/effects';
-
-import type { EffectsModalProps } from '../../@types';
-import type { EffectCategory, GroupingMode } from '../../catalog';
-
-import { Select, TextInput } from '../../../EffectControls';
+import type { AuthoredEffect, EffectFolder } from '@active-book/types';
 
 import {
+  Button,
+  Select,
+  TextInput,
+} from '../../../EffectControls';
+
+import {
+  type EffectCategory,
+  type SortDirection,
   EFFECT_CATEGORIES,
+  defaultCatalogFilters,
+  effectCategory,
+  getCatalog,
   getCategoryDefinition,
-  getEffectGroup,
-  getEffectPath,
-  getFilteredEffects,
+  missingEffectAsset,
 } from '../../catalog';
 
-import { EffectTile } from '../EffectTile';
+import type { CatalogView } from '../../catalogViews';
+import { folderLabel } from '../../FolderSelect';
+import { formatScope } from '../../scopeRange';
 
-import styles from '../../EffectsModal.module.scss';
+import styles from './EffectsBrowser.module.scss';
 
-type EffectsBrowserPicked = Pick<
-  EffectsModalProps,
-  | 'effects'
-  | 'onAddAudio'
-  | 'onAddVibration'
-  | 'onAddFlashlight'
-  | 'onAddBackground'
-  | 'onAddFrame'
-  | 'onSelectEffect'
->;
-
-type EffectsBrowserProps = EffectsBrowserPicked & {
-  category: EffectCategory | null;
-  group: string | null;
-  grouping: GroupingMode;
-  search: string;
-
-  onCategoryChange: (category: EffectCategory) => void;
-  onGroupChange: (group: string) => void;
-  onGroupingChange: (grouping: GroupingMode) => void;
-  onSearchChange: (query: string) => void;
-};
-
-type AddTileProps = {
-  label: string;
-  onClick: () => void;
-};
-
-const AddTile = ({ label, onClick }: AddTileProps) => {
-  return (
-    <button className={styles.AddTile} type="button" onClick={onClick}>
-      <span className={styles.AddIcon} aria-hidden="true">
-        +
-      </span>
-
-      {label}
-    </button>
-  );
+type EffectsBrowserProps = {
+  effects: AuthoredEffect[];
+  folders: EffectFolder[];
+  pageId: string;
+  pageIds: string[];
+  revealFolder: string | null;
+  onSelectEffect: (id: string) => void;
+  onOpenView: (view: CatalogView) => void;
 };
 
 export const EffectsBrowser = ({
   effects,
-  category,
-  group,
-  grouping,
-  search,
-  onAddAudio,
-  onAddVibration,
-  onAddFlashlight,
-  onAddBackground,
-  onAddFrame,
+  folders,
+  pageId,
+  pageIds,
+  revealFolder,
   onSelectEffect,
-  onCategoryChange,
-  onGroupChange,
-  onGroupingChange,
-  onSearchChange,
+  onOpenView,
 }: EffectsBrowserProps) => {
-  const categoryDefinition = category ? getCategoryDefinition(category) : null;
-  const availableGroups = categoryDefinition?.groups ?? [];
+  const [filters, setFilters] = useState(defaultCatalogFilters);
+  const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
 
-  const filteredEffects = getFilteredEffects({
+  const resetFilters = () => {
+    setFilters((current) => ({
+      ...defaultCatalogFilters,
+      onlyCurrentPage: false,
+      direction: current.direction,
+    }));
+  };
+
+  useEffect(() => {
+    if (!revealFolder) {
+      return;
+    }
+
+    resetFilters();
+    setExpanded((previous) => new Set([...previous, revealFolder]));
+  }, [revealFolder]);
+
+  const visible = getCatalog({
+    folders,
     effects,
-    category,
-    group,
-    query: search,
+    pageId,
+    filters,
   });
+  const toggle = (id: string) => {
+    setExpanded((previous) => {
+      const next = new Set(previous);
 
-  const isSearching = search.trim().length > 0;
-  const hasAvailableGroups = availableGroups.length > 1;
+      if (!next.delete(id)) {
+        next.add(id);
+      }
 
-  const showGroupsRaw =
-    category
-      && !group
-      && grouping === 'type'
-      && hasAvailableGroups
-      && !isSearching;
-
-  const showGroups = Boolean(showGroupsRaw);
-
-  const showCategories = !category && !isSearching;
-  const showEffects = !showCategories && !showGroups;
-
-  const handleSearchChange = (e: ChangeEvent<HTMLInputElement>) => {
-    onSearchChange(e.target.value);
+      return next;
+    });
   };
 
-  const handleSearchKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
-    if (e.key !== 'Escape') {
-      return;
-    }
+  const renderEffect = (effect: AuthoredEffect) => {
+    const label = formatScope(pageIds, effect.pageIds) || 'Без страниц';
+    const kind = getCategoryDefinition(effectCategory(effect)).label;
+    const name = effect.name.trim() || 'Без названия';
 
-    if (search) {
-      e.preventDefault();
-      e.stopPropagation();
-
-      onSearchChange('');
-
-      return;
-    }
-
-    e.currentTarget.blur();
+    return (
+      <li key={effect.id}>
+        <button className={styles.Effect} type="button" onClick={() => onSelectEffect(effect.id)}>
+          <strong>{name}</strong>
+          <span>{kind} · {label}</span>
+          {missingEffectAsset(effect) && <span>Ассет не выбран</span>}
+        </button>
+      </li>
+    );
   };
-
-  const handleGroupingChange = (e: ChangeEvent<HTMLSelectElement>) => {
-    onGroupingChange(e.target.value as GroupingMode);
-  };
-
-  const handleSelectEffect = (id: string) => {
-    onSearchChange('');
-    onSelectEffect(id);
-  };
-
-  const addEffect = (effectCategory: EffectCategory, effectGroup: string) => {
-    if (effectCategory === 'audio') {
-      onAddAudio(effectGroup as AudioOptions['type']);
-    } else if (effectCategory === 'background') {
-      onAddBackground(effectGroup as BackgroundEffectKind);
-    } else if (effectCategory === 'frame') {
-      onAddFrame(effectGroup as FrameEffectKind);
-    } else if (effectCategory === 'vibration') {
-      onAddVibration();
-    } else if (effectCategory === 'flashlight') {
-      onAddFlashlight();
-    }
-  };
-
-  const selectedGroup = availableGroups.find((cur) => cur.value === group);
-  const searchScope = selectedGroup?.label ?? categoryDefinition?.label;
-
-  const searchPlaceholder = searchScope
-    ? `Поиск в ${searchScope}…`
-    : 'Поиск по всем эффектам…';
-
-  const emptyMessage = isSearching
-    ? 'По запросу ничего не найдено'
-    : 'В этом разделе пока нет эффектов';
-
-  const showFilter = categoryDefinition && availableGroups.length > 1 && !group;
-  const showEffectsCount = showEffects && isSearching && filteredEffects.length > 0;
 
   return (
-    <div className={styles.Browser}>
-      <div className={styles.BrowserControls}>
+    <section className={styles.Browser} aria-label="Каталог эффектов">
+      <div className={styles.Filters}>
         <TextInput
           type="search"
           aria-label="Поиск эффектов"
-          placeholder={searchPlaceholder}
-          value={search}
-          onChange={handleSearchChange}
-          onKeyDown={handleSearchKeyDown}
+          placeholder="Название эффекта или папки"
+          value={filters.query}
+          onChange={(event) => setFilters({ ...filters, query: event.currentTarget.value })}
         />
 
-        {showFilter && (
-          <label className={styles.GroupingControl}>
-            <span>
-              Группировка
-            </span>
+        <label>
+          Разновидность
+          <Select
+            value={filters.type}
+            onChange={(event) => setFilters({ ...filters, type: event.currentTarget.value as EffectCategory | '' })}
+          >
+            <option value="">Все разновидности</option>
+            {EFFECT_CATEGORIES.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
+          </Select>
+        </label>
 
-            <Select value={grouping} onChange={handleGroupingChange}>
-              <option value="none">
-                Без группировки
-              </option>
+        <label>
+          Сортировка
+          <Select
+            value={filters.direction}
+            onChange={(event) => setFilters({ ...filters, direction: event.currentTarget.value as SortDirection })}
+          >
+            <option value="ascending">По названию ↑</option>
+            <option value="descending">По названию ↓</option>
+          </Select>
+        </label>
 
-              <option value="type">
-                По типу
-              </option>
-            </Select>
-          </label>
-        )}
+        <label>
+          <input
+            type="checkbox"
+            checked={!filters.onlyCurrentPage}
+            onChange={(event) => setFilters({ ...filters, onlyCurrentPage: !event.currentTarget.checked })}
+          />
+          Все эффекты книги
+        </label>
+
+        <Button type="button" onClick={resetFilters}>Сбросить фильтры</Button>
       </div>
 
-      {showCategories && (
-        <div className={styles.Tiles}>
-          {EFFECT_CATEGORIES.map((categoryCur) => {
-            const {
-              value,
-              label,
-              description,
-            } = categoryCur;
+      <div className={styles.Create} role="group" aria-label="Создать эффект в корне">
+        <Button type="button" onClick={() => onOpenView({ kind: 'folderName' })}>Создать папку</Button>
 
-            const filteredEffects = effects.filter((cur) => cur.type === value);
-            const count = filteredEffects.length;
+        {EFFECT_CATEGORIES.map(({ value, label }) => (
+          <Button
+            key={value}
+            type="button"
+            aria-label={`Категория ${label} — создать эффект`}
+            onClick={() => onOpenView({ kind: 'createEffect', category: value })}
+          >
+            + {label}
+          </Button>
+        ))}
+      </div>
 
-            const handleOpenCategory = () => {
-              onCategoryChange(value);
-            };
+      <ul className={styles.List}>
+        {visible.folders.map(({ folder, effects: items }) => {
+          const label = folderLabel(folder, folders);
+          const isExpanded = expanded.has(folder.id);
 
-            return (
-              <button
-                key={value}
-                type="button"
-                className={styles.FolderTile}
-                onClick={handleOpenCategory}
-              >
-                <span className={styles.Kind}>
-                  Категория
-                </span>
-
-                <strong>
+          return (
+            <li key={folder.id} className={styles.Folder}>
+              <div className={styles.FolderHeader}>
+                <button type="button" aria-expanded={isExpanded} onClick={() => toggle(folder.id)}>
                   {label}
-                </strong>
+                </button>
 
-                <span className={styles.Source}>
-                  {description}
-                </span>
+                <details>
+                  <summary aria-label={`Действия папки ${label}`}>Действия</summary>
 
-                <span className={styles.FolderCount}>
-                  {count} эффектов
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      )}
+                  <div className={styles.Create}>
+                    <Button type="button" onClick={() => onOpenView({ kind: 'folderName', folderId: folder.id })}>
+                      Переименовать
+                    </Button>
 
-      {showGroups && (
-        <div className={styles.Tiles}>
-          {availableGroups.map((groupCur) => {
-            const { value, label } = groupCur;
+                    <Button type="button" onClick={() => onOpenView({ kind: 'folderScope', folderId: folder.id })}>
+                      Назначить страницы
+                    </Button>
 
-            const filteredEffects = effects.filter((effectCur) => {
-              const effectGroup = getEffectGroup(effectCur);
+                    <Button type="button" onClick={() => onOpenView({ kind: 'folderRemoval', folderId: folder.id })}>
+                      Удалить папку
+                    </Button>
+                  </div>
+                </details>
+              </div>
 
-              return effectCur.type === category && effectGroup === value;
-            });
+              {isExpanded && (
+                <div className={styles.FolderBody}>
+                  <div className={styles.Create} role="group" aria-label={`Создать эффект в папке ${label}`}>
+                    {EFFECT_CATEGORIES.map(({ value, label: category }) => (
+                      <Button
+                        key={value}
+                        type="button"
+                        onClick={() => onOpenView({
+                          kind: 'createEffect',
+                          category: value,
+                          folderId: folder.id,
+                        })}
+                      >
+                        + {category}
+                      </Button>
+                    ))}
+                  </div>
 
-            const count = filteredEffects.length;
+                  <ul className={styles.List}>{items.map(renderEffect)}</ul>
+                </div>
+              )}
+            </li>
+          );
+        })}
 
-            const handleOpenGroup = () => {
-              onGroupChange(value);
-            };
+        {visible.root.map(renderEffect)}
+      </ul>
 
-            return (
-              <button
-                key={value}
-                type="button"
-                className={styles.FolderTile}
-                onClick={handleOpenGroup}
-              >
-                <span className={styles.Kind}>
-                  Тип эффекта
-                </span>
-
-                <strong>
-                  {label}
-                </strong>
-
-                <span className={styles.FolderCount}>
-                  {count} эффектов
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      )}
-
-      {showEffects && (
-        <>
-          {filteredEffects.length === 0 && (
-            <div className={styles.Empty}>
-              {emptyMessage}
-            </div>
-          )}
-
-          <div className={styles.Tiles}>
-            {filteredEffects.map((effectCur) => {
-              let path;
-
-              if (!category) {
-                path = getEffectPath(effectCur);
-              }
-
-              return (
-                <EffectTile
-                  key={effectCur.id}
-                  effect={effectCur}
-                  path={path}
-                  onSelect={handleSelectEffect}
-                />
-              );
-            })}
-
-            {!isSearching && categoryDefinition && availableGroups.map((groupCur) => {
-              const { value, addLabel } = groupCur;
-
-              if (group && value !== group) {
-                return null;
-              }
-
-              const handleAdd = () => {
-                addEffect(categoryDefinition.value, value);
-              };
-
-              return (
-                <AddTile key={value} label={addLabel} onClick={handleAdd} />
-              );
-            })}
-          </div>
-        </>
-      )}
-
-      {showEffectsCount && (
-        <p className={styles.ResultCount}>
-          Найдено эффектов: {filteredEffects.length}
-        </p>
-      )}
-    </div>
+      {!visible.folders.length && !visible.root.length && <p>Подходящих эффектов и папок нет</p>}
+    </section>
   );
 };

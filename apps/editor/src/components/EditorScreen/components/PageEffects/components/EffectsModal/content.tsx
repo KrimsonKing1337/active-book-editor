@@ -21,7 +21,6 @@ type ContentParamsEffectsModalPicked = Pick<
 
 type ContentParams = ContentParamsEffectsModalPicked & {
   onLoadingChange: (loading: boolean, message?: string) => void;
-  browserContent: ReactNode;
 };
 
 type ModalContent = {
@@ -38,12 +37,11 @@ export const getModalContent = ({
   onDuplicateEffect,
   onDeleteEffect,
   onLoadingChange,
-  browserContent,
 }: ContentParams): ModalContent => {
   let modalTitle = 'Эффекты страницы';
   let modalDescription = 'Эффекты текущей страницы';
   let notice = 'Эффекты с автозапуском срабатывают при чтении собранной книги';
-  let modalContent: ReactNode = browserContent;
+  let modalContent: ReactNode = null;
 
   if (selectedEffect?.type === 'audio') {
     modalTitle = 'Настройки Audio';

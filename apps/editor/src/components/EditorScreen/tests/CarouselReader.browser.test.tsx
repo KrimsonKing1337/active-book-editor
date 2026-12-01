@@ -64,6 +64,7 @@ test('saves, opens, compiles and recursively renders slide blocks and components
   try {
     await createLocalProject({
       type: 'book',
+      effectFolders: [],
       pages: [{ id: 'carousel-page', document: { type: 'doc', content: [carousel] } }],
       effects: [],
     });
