@@ -1,4 +1,5 @@
 import {
+  type UIEvent,
   useCallback,
   useLayoutEffect,
   useRef,
@@ -9,12 +10,19 @@ import { createPortal } from 'react-dom';
 
 import { Rnd } from 'react-rnd';
 
+import { type AuthoredEffect } from '@active-book/types';
+
 import { usePageEffects } from '../../context';
 
 import type { CatalogView, EffectsModalProps } from './@types';
 
-import { assignEffectFolder, missingEffectAsset, viewTitle } from './utils';
-import { getModalContent } from './utils/content';
+import {
+  assignEffectFolder,
+  missingEffectAsset,
+  viewTitle,
+  getModalContent,
+} from './utils';
+
 import { usePanelGeometry } from './hooks';
 
 import {
@@ -44,13 +52,15 @@ export const EffectsModal = ({
   onDeleteEffect,
   onBeforeCollapse,
 }: EffectsModalProps) => {
+  const { pages } = usePageEffects();
+
   const [loadingMessage, setLoadingMessage] = useState<string | null>(null);
   const [view, setView] = useState<CatalogView | null>(null);
   const [revealFolder, setRevealFolder] = useState<string | null>(null);
+
   const bodyRef = useRef<HTMLDivElement>(null);
   const catalogScroll = useRef(0);
 
-  const { pages } = usePageEffects();
   const pageIds = pages.map(({ id }) => id);
   const folder = catalog.effectFolders.find(({ id }) => id === view?.folderId);
   const effect = catalog.effects.find(({ id }) => id === selectedEffect?.id);
@@ -62,6 +72,7 @@ export const EffectsModal = ({
   }
 
   const showCatalog = !effect && !activeView;
+
   const {
     isCollapsed,
     rndOptions,
@@ -90,7 +101,9 @@ export const EffectsModal = ({
 
   const handleLoadingChange = useCallback((loading: boolean, message?: string) => {
     if (loading) {
-      setLoadingMessage(message ?? 'Загружаем файл...');
+      const msg = message ?? 'Загружаем файл...';
+
+      setLoadingMessage(msg);
     } else {
       setLoadingMessage(null);
     }
@@ -105,27 +118,40 @@ export const EffectsModal = ({
   };
 
   const moveToFolder = (folderId: string | undefined) => {
-    const current = catalog.read();
-    const latest = current?.effects.find(({ id }) => id === effect?.id);
+    const currentCatalog = catalog.read();
 
-    if (!current || !latest || latest.folderId === folderId) {
+    const latest = currentCatalog?.effects.find(({ id }) => {
+      return id === effect?.id;
+    });
+
+    if (!currentCatalog || !latest || latest.folderId === folderId) {
       return;
     }
 
-    if (folderId && !current.effectFolders.some(({ id }) => id === folderId)) {
+    const catalogIsTheSame = currentCatalog.effectFolders.some(({ id }) => {
+      return id === folderId;
+    });
+
+    if (folderId && !catalogIsTheSame) {
       return;
     }
 
     const moved = assignEffectFolder(latest, folderId);
-    const effects = current.effects.map((item) => {
-      if (item.id === latest.id) {
+
+    const effects = currentCatalog.effects.map((effectCur) => {
+      if (effectCur.id === latest.id) {
         return moved;
       }
 
-      return item;
+      return effectCur;
     });
 
-    catalog.write({ effects, effectFolders: current.effectFolders }, current.revision);
+    const catalogData = {
+      effects,
+      effectFolders: currentCatalog.effectFolders,
+    };
+
+    catalog.write(catalogData, currentCatalog.revision);
   };
 
   const {
@@ -166,6 +192,106 @@ export const EffectsModal = ({
     footer = notice;
   }
 
+  const handlePanelBodyScroll = (e: UIEvent<HTMLDivElement>) => {
+    if (showCatalog && !isCollapsed) {
+      catalogScroll.current = e.currentTarget.scrollTop;
+    }
+  };
+
+  const assetIsMissing = missingEffectAsset(effect as AuthoredEffect);
+
+  const PanelBodyContent = () => {
+    const catalogViewPanelKey = activeView ? `${activeView.kind}:${activeView.folderId ?? ''}` : '';
+    const effectScopeKey = effect ? `scope:${effect.id}` : '';
+
+    const handleFolderSaved = (id: string, created: boolean) => {
+      if (created) {
+        setRevealFolder(id);
+      }
+
+      setView(null);
+    };
+
+    const handleCopyUuid = () => {
+      if (!effect) {
+        return;
+      }
+
+      void navigator.clipboard.writeText(effect.id);
+    };
+
+    return (
+      <>
+        <div hidden={!showCatalog}>
+          <EffectsBrowser
+            effects={catalog.effects}
+            folders={catalog.effectFolders}
+            pageId={pageId}
+            pageIds={pageIds}
+            revealFolder={revealFolder}
+            onSelectEffect={onSelectEffect}
+            onOpenView={setView}
+          />
+        </div>
+
+        {activeView && !effect && !isCollapsed && (
+          <CatalogViewPanel
+            key={catalogViewPanelKey}
+            view={activeView}
+            folder={folder}
+            catalog={catalog}
+            pageIds={pageIds}
+            onAddEffect={onAddEffect}
+            onDone={() => setView(null)}
+            onFolderSaved={handleFolderSaved}
+          />
+        )}
+
+        {effect && !isCollapsed && (
+          <>
+            <FolderSelect
+              folders={catalog.effectFolders}
+              folderId={effect.folderId}
+              onChange={moveToFolder}
+            />
+
+            <EffectScope
+              key={effectScopeKey}
+              effect={effect}
+              catalog={catalog}
+            />
+
+            <details>
+              <summary>
+                Дополнительные настройки
+              </summary>
+
+              <label>
+                <span>
+                  UUID эффекта
+                </span>
+
+                <input readOnly={true} value={effect.id} />
+              </label>
+
+              <button type="button" onClick={handleCopyUuid}>
+                Скопировать UUID
+              </button>
+            </details>
+
+            {assetIsMissing && (
+              <p role="status">
+                Ассет не выбран
+              </p>
+            )}
+
+            {content}
+          </>
+        )}
+      </>
+    );
+  };
+
   return createPortal(
     <Rnd
       className={styles.Dialog}
@@ -192,80 +318,25 @@ export const EffectsModal = ({
       <PanelBody
         hidden={isCollapsed}
         scrollRef={bodyRef}
-        onScroll={(event) => {
-          if (showCatalog && !isCollapsed) {
-            catalogScroll.current = event.currentTarget.scrollTop;
-          }
-        }}
+        onScroll={handlePanelBodyScroll}
         isLoading={Boolean(activeLoadingMessage)}
         notice={footer}
-        content={
-          <>
-            <div hidden={!showCatalog}>
-              <EffectsBrowser
-                effects={catalog.effects}
-                folders={catalog.effectFolders}
-                pageId={pageId}
-                pageIds={pageIds}
-                revealFolder={revealFolder}
-                onSelectEffect={onSelectEffect}
-                onOpenView={setView}
-              />
-            </div>
-
-            {activeView && !effect && !isCollapsed && (
-              <CatalogViewPanel
-                key={`${activeView.kind}:${activeView.folderId ?? ''}`}
-                view={activeView}
-                folder={folder}
-                catalog={catalog}
-                pageIds={pageIds}
-                onAddEffect={onAddEffect}
-                onDone={() => setView(null)}
-                onFolderSaved={(id, created) => {
-                  if (created) {
-                    setRevealFolder(id);
-                  }
-
-                  setView(null);
-                }}
-              />
-            )}
-
-            {effect && !isCollapsed && (
-              <>
-                <FolderSelect folders={catalog.effectFolders} folderId={effect.folderId} onChange={moveToFolder} />
-                <EffectScope key={`scope:${effect.id}`} effect={effect} catalog={catalog} />
-
-                <details>
-                  <summary>Дополнительные настройки</summary>
-
-                  <label>
-                    UUID эффекта
-                    <input readOnly={true} value={effect.id} />
-                  </label>
-
-                  <button type="button" onClick={() => void navigator.clipboard.writeText(effect.id)}>
-                    Скопировать UUID
-                  </button>
-                </details>
-
-                {missingEffectAsset(effect) && <p role="status">Ассет не выбран</p>}
-                {content}
-              </>
-            )}
-          </>
-        }
+        content={<PanelBodyContent />}
       />
 
       {styleSaveError && (
-        <p className={styles.SaveError} role="alert">{styleSaveError}</p>
+        <p className={styles.SaveError} role="alert">
+          {styleSaveError}
+        </p>
       )}
 
       {activeLoadingMessage && (
         <div className={styles.LoadingOverlay} role="status" aria-live="polite">
           <span className={styles.LoadingSpinner} aria-hidden="true" />
-          <span>{activeLoadingMessage}</span>
+
+          <span>
+            {activeLoadingMessage}
+          </span>
         </div>
       )}
     </Rnd>,

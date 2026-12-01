@@ -1,8 +1,8 @@
 import type { AuthoredEffect } from '@active-book/types';
 
-import { assertAudioOptions } from '../audioEffects/validation';
+import { assertAudioOptions } from '../audioEffects';
+import { assertVisualOptions } from '../visualEffects';
 import { isRecord } from '../effects/utils';
-import { assertVisualOptions } from '../visualEffects/validation';
 
 import { assertHardwareOptions } from './hardware';
 import { readVisualSource } from './resources';
@@ -150,12 +150,14 @@ function assertEffect(effect: unknown, validation: EffectValidation): asserts ef
   ids.add(canonicalId);
 }
 
+type ValidateAuthoredEffectsReferences = {
+  pages: ReadonlySet<string>;
+  folders: ReadonlySet<string>
+};
+
 export const validateAuthoredEffects = (
   effects: unknown,
-  references: {
-    pages: ReadonlySet<string>;
-    folders: ReadonlySet<string>
-  },
+  references: ValidateAuthoredEffectsReferences,
 ): AuthoredEffect[] => {
   if (!Array.isArray(effects)) {
     throw new Error('effects: expected an array');

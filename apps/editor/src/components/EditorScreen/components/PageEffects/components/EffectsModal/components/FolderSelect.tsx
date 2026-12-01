@@ -1,3 +1,5 @@
+import type { ChangeEvent } from 'react';
+
 import type { EffectFolder } from '@active-book/types';
 
 import { Select } from '../../EffectControls';
@@ -15,17 +17,36 @@ export const FolderSelect = ({
   folderId,
   onChange,
 }: FolderSelectProps) => {
-  const sorted = [...folders].sort((a, b) => compareByName('ascending', [a, b]));
+  const sorted = [...folders].sort((a, b) => {
+    return compareByName('ascending', [a, b]);
+  });
+
+  const handleChange = (e: ChangeEvent<HTMLSelectElement>) => {
+    const value = e.currentTarget.value || undefined;
+
+    onChange(value);
+  };
 
   return (
     <label>
-      Папка эффекта
-      <Select value={folderId ?? ''} onChange={(event) => onChange(event.currentTarget.value || undefined)}>
-        <option value="">Корень каталога</option>
+      <span>
+        Папка эффекта
+      </span>
 
-        {sorted.map((folder) => (
-          <option key={folder.id} value={folder.id}>{folderLabel(folder, folders)}</option>
-        ))}
+      <Select value={folderId ?? ''} onChange={handleChange}>
+        <option value="">
+          Корень каталога
+        </option>
+
+        {sorted.map((folderCur) => {
+          const label = folderLabel(folderCur, folders);
+
+          return (
+            <option key={folderCur.id} value={folderCur.id}>
+              {label}
+            </option>
+          );
+        })}
       </Select>
     </label>
   );

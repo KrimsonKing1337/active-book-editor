@@ -18,6 +18,7 @@ export const Header = ({
   description,
   isCollapsed,
   showBackButton,
+
   onBack,
   onToggleCollapsed,
   onClose,

@@ -1,4 +1,5 @@
 import {
+  type MouseEvent,
   useLayoutEffect,
   useRef,
   useState,
@@ -18,10 +19,16 @@ type FolderRemovalProps = {
   onDone: () => void;
 };
 
-const signature = (data: CatalogData, folder: EffectFolder) => {
-  const memberIds = folderMembers(data, folder.id).map(({ id }) => id).sort();
+type FolderRemovalPending = {
+  signature: string;
+  withEffects: boolean
+};
 
-  return JSON.stringify([folder.name, memberIds]);
+const signature = (data: CatalogData, folder: EffectFolder) => {
+  const members = folderMembers(data, folder.id);
+  const membersIds = members.map(({ id }) => id).sort();
+
+  return JSON.stringify([folder.name, membersIds]);
 };
 
 export const FolderRemoval = ({
@@ -29,10 +36,7 @@ export const FolderRemoval = ({
   folder,
   onDone,
 }: FolderRemovalProps) => {
-  const [pending, setPending] = useState<{
-    signature: string;
-    withEffects: boolean
-  } | null>(null);
+  const [pending, setPending] = useState<FolderRemovalPending | null>(null);
   const [notice, setNotice] = useState('');
 
   const cancelRef = useRef<HTMLButtonElement>(null);
@@ -42,15 +46,21 @@ export const FolderRemoval = ({
       cancelRef.current?.focus();
     }
   }, [pending]);
-  const count = folderMembers(catalog, folder.id).length;
+
+  const members = folderMembers(catalog, folder.id);
 
   const select = (withEffects: boolean) => {
     const current = catalog.read();
-    const latest = current?.effectFolders.find(({ id }) => id === folder.id);
+
+    const latest = current?.effectFolders.find(({ id }) => {
+      return id === folder.id;
+    });
 
     if (current && latest) {
+      const sig = signature(current, latest);
+
       setNotice('');
-      setPending({ withEffects, signature: signature(current, latest) });
+      setPending({ withEffects, signature: sig });
     }
   };
 
@@ -60,7 +70,10 @@ export const FolderRemoval = ({
     }
 
     const current = catalog.read();
-    const latest = current?.effectFolders.find(({ id }) => id === folder.id);
+
+    const latest = current?.effectFolders.find(({ id }) => {
+      return id === folder.id;
+    });
 
     if (!current || !latest) {
       onDone();
@@ -71,17 +84,33 @@ export const FolderRemoval = ({
     const latestSignature = signature(current, latest);
 
     if (latestSignature !== pending.signature) {
-      setPending({ ...pending, signature: latestSignature });
+      setPending({
+        ...pending,
+        signature: latestSignature,
+      });
+
       setNotice('Состав или название папки изменились. Подтвердите обновлённое действие');
 
       return;
     }
 
-    const result = deleteFolder(current, { id: folder.id, withEffects: pending.withEffects });
+    const deleteFolderOptions = {
+      id: folder.id,
+      withEffects: pending.withEffects,
+    };
+
+    const result = deleteFolder(current, deleteFolderOptions);
 
     if (catalog.write(result, current.revision)) {
       setPending(null);
+
       onDone();
+    }
+  };
+
+  const handleDeleteFolder = (e: MouseEvent<HTMLButtonElement>) => {
+    if (e.detail < 2) {
+      confirm();
     }
   };
 
@@ -91,13 +120,20 @@ export const FolderRemoval = ({
     consequence = 'Эффекты папки будут удалены из произведения';
   }
 
+  const label = `Папка "${folder.name}", эффектов: ${members.length}.`;
+
   return (
     <div>
-      <p>Папка "{folder.name}", эффектов: {count}. Учитываются и скрытые фильтрами эффекты</p>
+      <p>
+        {label}
+        Учитываются и скрытые фильтрами эффекты
+      </p>
 
       {!pending && (
         <>
-          <Button type="button" onClick={() => select(false)}>Удалить только папку</Button>
+          <Button type="button" onClick={() => select(false)}>
+            Удалить только папку
+          </Button>
 
           <Button type="button" variant="danger" onClick={() => select(true)}>
             Удалить папку вместе с эффектами
@@ -107,18 +143,28 @@ export const FolderRemoval = ({
 
       {pending && (
         <>
-          <p>{consequence}</p>
-          {notice && <p role="status">{notice}</p>}
-          <Button ref={cancelRef} type="button" onClick={() => setPending(null)}>Отмена</Button>
+          <p>
+            {consequence}
+          </p>
+
+          {notice && (
+            <p role="status">
+              {notice}
+            </p>
+          )}
+
+          <Button
+            ref={cancelRef}
+            type="button"
+            onClick={() => setPending(null)}
+          >
+            Отмена
+          </Button>
 
           <Button
             type="button"
             variant="danger"
-            onClick={(event) => {
-              if (event.detail < 2) {
-                confirm();
-              }
-            }}
+            onClick={handleDeleteFolder}
           >
             Подтвердить удаление папки
           </Button>

@@ -1,13 +1,14 @@
 import type { EffectFolder } from '@active-book/types';
 
-import { Button } from '../../EffectControls';
 
 import type { CatalogView, EffectsModalProps } from '../@types';
 
-import { getCategoryDefinition } from '../utils';
 import { FolderName } from './FolderName';
 import { FolderRemoval } from './FolderRemoval';
 import { FolderScope } from './FolderScope';
+import { Button } from '../../EffectControls';
+
+import { getCategoryDefinition } from '../utils';
 
 type CatalogViewPanelProps = {
   view: CatalogView;
@@ -33,45 +34,69 @@ export const CatalogViewPanel = ({
 
     return (
       <div>
-        {folder && <p>Папка "{folder.name}"</p>}
+        {folder && (
+          <p>
+            Папка "{folder.name}"
+          </p>
+        )}
 
-        {definition.groups.map(({ value, addLabel }) => (
-          <Button
-            key={value}
-            type="button"
-            onClick={() => {
-              if (onAddEffect({
-                category: view.category,
-                kind: value,
-                folderId: folder?.id,
-              })) {
-                onDone();
-              }
-            }}
-          >
-            {addLabel}
-          </Button>
-        ))}
+        {definition.groups.map(({ value, addLabel }) => {
+          const handleAddEffect = () => {
+            const wasAdded = onAddEffect({
+              category: view.category,
+              kind: value,
+              folderId: folder?.id,
+            });
+
+            if (wasAdded) {
+              onDone();
+            }
+          };
+
+          return (
+            <Button
+              key={value}
+              type="button"
+              onClick={handleAddEffect}
+            >
+              {addLabel}
+            </Button>
+          );
+        })}
       </div>
     );
-  }
-
-  if (view.kind === 'folderName') {
-    return <FolderName catalog={catalog} folder={folder} onSaved={onFolderSaved} />;
   }
 
   if (!folder) {
     return null;
   }
 
-  if (view.kind === 'folderScope') {
-    return <FolderScope
-      catalog={catalog}
-      folder={folder}
-      pageIds={pageIds}
-      onDone={onDone}
-    />;
+  if (view.kind === 'folderName') {
+    return (
+      <FolderName
+        catalog={catalog}
+        folder={folder}
+        onSaved={onFolderSaved}
+      />
+    );
   }
 
-  return <FolderRemoval catalog={catalog} folder={folder} onDone={onDone} />;
+  if (view.kind === 'folderScope') {
+    return (
+      <FolderScope
+        catalog={catalog}
+        folder={folder}
+        pageIds={pageIds}
+        onDone={onDone}
+      />
+    );
+  }
+
+  return (
+    <FolderRemoval
+      catalog={catalog}
+      folder={folder}
+      onDone={onDone}
+    />
+  );
 };

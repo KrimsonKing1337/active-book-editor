@@ -1,6 +1,6 @@
 import type { EffectFolder } from '@active-book/types';
 
-import { uuidPattern } from '../authoredEffects/validation';
+import { uuidPattern } from '../authoredEffects';
 import { isRecord } from '../effects/utils';
 
 export const readEffectFolders = (value: unknown): EffectFolder[] => {
@@ -34,9 +34,9 @@ export const readEffectFolders = (value: unknown): EffectFolder[] => {
       throw new Error(`${address}.name: expected a nonempty name`);
     }
 
-    for (const key of Object.keys(folder)) {
-      if (key !== 'id' && key !== 'name') {
-        throw new Error(`${address}.${key}: unknown folder field`);
+    for (const keyCur of Object.keys(folder)) {
+      if (keyCur !== 'id' && keyCur !== 'name') {
+        throw new Error(`${address}.${keyCur}: unknown folder field`);
       }
     }
 

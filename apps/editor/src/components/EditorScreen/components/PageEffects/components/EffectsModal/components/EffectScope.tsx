@@ -1,3 +1,5 @@
+import { type ChangeEvent } from 'react';
+
 import type { AuthoredEffect } from '@active-book/types';
 
 import type { CatalogAccess } from '@components/EditorScreen/book/effectCatalog';
@@ -7,10 +9,11 @@ import { usePageEffects } from '../../../context';
 import { Button } from '../../EffectControls';
 
 import { ScopeRangeInput } from './ScopeRangeInput';
-import { formatScope, samePageSet } from '../utils';
-import { useScopeInput } from '../hooks';
 
-type EffectScopeProps = {
+import { useScopeInput } from '../hooks';
+import { formatScope, samePageSet } from '../utils';
+
+export type EffectScopeProps = {
   effect: AuthoredEffect;
   catalog: CatalogAccess;
 };
@@ -21,7 +24,9 @@ export const EffectScope = ({ effect, catalog }: EffectScopeProps) => {
   const label = formatScope(order, effect.pageIds);
   const scope = useScopeInput(order, label);
 
-  const update = (getPageIds: (order: string[], current: string[]) => string[] | null) => {
+  type GetPageIds = (order: string[], current: string[]) => string[] | null;
+
+  const update = (getPageIds: GetPageIds) => {
     if (!flushStylePreviews()) {
       return;
     }
@@ -32,7 +37,9 @@ export const EffectScope = ({ effect, catalog }: EffectScopeProps) => {
       return;
     }
 
-    const selected = current.effects.find(({ id }) => id === effect.id);
+    const selected = current.effects.find(({ id }) => {
+      return id === effect.id;
+    });
 
     if (!selected) {
       return;
@@ -50,15 +57,23 @@ export const EffectScope = ({ effect, catalog }: EffectScopeProps) => {
       return;
     }
 
-    const effects = current.effects.map((item) => {
-      if (item.id === selected.id) {
-        return { ...item, pageIds: next };
+    const effects = current.effects.map((effectCur) => {
+      if (effectCur.id === selected.id) {
+        return {
+          ...effectCur,
+          pageIds: next,
+        };
       }
 
-      return item;
+      return effectCur;
     });
 
-    if (catalog.write({ effects, effectFolders: current.effectFolders }, current.revision)) {
+    const catalogData = {
+      effects,
+      effectFolders: current.effectFolders,
+    };
+
+    if (catalog.write(catalogData, current.revision)) {
       scope.reset();
     }
   };
@@ -81,33 +96,51 @@ export const EffectScope = ({ effect, catalog }: EffectScopeProps) => {
     });
   };
 
+  const summaryLabel = label || 'Без страниц';
+
+  const applyButtonDisabled = scope.invalid || scope.stale;
+  const resetButtonDisabled = !effect.pageIds.length;
+
   return (
     <details>
-      <summary>Область действия — {label || 'Без страниц'}</summary>
+      <summary>
+        Область действия — {summaryLabel}
+      </summary>
+
       <ScopeRangeInput scope={scope} />
 
-      <Button type="button" disabled={scope.invalid || scope.stale} onClick={() => update(scope.read)}>
+      <Button type="button" disabled={applyButtonDisabled} onClick={() => update(scope.read)}>
         Применить область действия
       </Button>
 
-      <Button type="button" disabled={!effect.pageIds.length} onClick={() => update(() => [])}>
+      <Button type="button" disabled={resetButtonDisabled} onClick={() => update(() => [])}>
         Снять все назначения
       </Button>
 
       <fieldset>
-        <legend>Назначить страницам</legend>
+        <legend>
+          Назначить страницам
+        </legend>
 
-        {pages.map(({ id }, index) => (
-          <label key={id}>
-            <input
-              type="checkbox"
-              checked={effect.pageIds.includes(id)}
-              onChange={(event) => toggle(id, event.currentTarget.checked)}
-            />
+        {pages.map(({ id: pageId }, index) => {
+          const checked = effect.pageIds.includes(pageId);
 
-            Страница {index + 1}
-          </label>
-        ))}
+          const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
+            toggle(pageId, e.currentTarget.checked);
+          };
+
+          return (
+            <label key={pageId}>
+              <input
+                type="checkbox"
+                checked={checked}
+                onChange={handleChange}
+              />
+
+              Страница {index + 1}
+            </label>
+          );
+        })}
       </fieldset>
     </details>
   );
