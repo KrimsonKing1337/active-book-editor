@@ -11,6 +11,8 @@ import type { BookDocument } from '@active-book/book-builder/book';
 import { chromium } from 'playwright';
 import { createServer as createViteServer } from 'vite';
 
+import { organiseCatalogEffects } from './effectCatalogWorkflow';
+
 const repoRoot = fileURLToPath(new URL('../../', import.meta.url));
 const projectRoot = path.join(repoRoot, 'tests/fixtures/multipage-book');
 const outDir = path.join(repoRoot, 'dist-book');
@@ -279,6 +281,21 @@ test('built Reader keeps page IDs, viewport and effects after a confirmed reorde
   await editor.reload();
   await editor.getByText('Первый слайд из редактора', { exact: true }).waitFor();
   assert.deepEqual(await readSaved(), withCarousel);
+  await organiseCatalogEffects(editor);
+  const withCatalog = await save();
+  const catalogFolder = withCatalog.effectFolders.find(({ name }) => name === 'Каталог');
+  const catalogVibration = withCatalog.effects.find(({ name }) => name === 'Каталожный импульс');
+  const catalogBackground = withCatalog.effects.find(({ name }) => name === 'Каталожный фон');
+
+  assert(catalogFolder && catalogVibration && catalogBackground);
+  assert.equal(catalogVibration.folderId, catalogFolder.id);
+  assert.deepEqual(catalogVibration.pageIds, ['stable-alpha', 'stable-gamma']);
+  assert.equal(catalogBackground.folderId, undefined);
+  assert.deepEqual(catalogBackground.pageIds, ['stable-beta', 'stable-gamma']);
+
+  await editor.reload();
+  await editor.getByText('Первый слайд из редактора', { exact: true }).waitFor();
+  assert.deepEqual(await readSaved(), withCatalog);
   await editor.getByRole('textbox', { name: 'Текст страницы', exact: true }).click();
   await editor.keyboard.press('Control+Home');
   await editor.keyboard.type('Из редактора. ');
@@ -290,6 +307,9 @@ test('built Reader keeps page IDs, viewport and effects after a confirmed reorde
   await consequences.getByRole('button', { name: 'Продолжить', exact: true }).click();
   const finalSaved = await save();
   const compiled = compileBookDocument(finalSaved);
+  await editor.reload();
+  await editor.getByText('Из редактора. Альфа: первая страница', { exact: true }).waitFor();
+  assert.deepEqual(await readSaved(), finalSaved);
   await editor.getByRole('button', { name: 'Собрать книгу', exact: true }).click();
   await editor.getByText('Готово: результат в dist-book/', { exact: true }).waitFor({ timeout: 60000 });
   assert.deepEqual(editorErrors, []);
@@ -299,13 +319,21 @@ test('built Reader keeps page IDs, viewport and effects after a confirmed reorde
     .map(({ id }) => id).sort();
   assert.deepEqual(compiled.visualEffects.map((cur) => cur.effect.id).sort(), assignedVisualIds);
   assert(!('effects' in compiled));
+  assert(!('effectFolders' in compiled));
+  assert(compiled.hardwareEffects.every((entry) => !('folderId' in entry)));
+  assert(compiled.visualEffects.every(({ effect }) => !('folderId' in effect)));
+  const catalogHardware = compiled.hardwareEffects.find(({ id }) => id === catalogVibration.id);
+  assert.deepEqual(catalogHardware?.lifetime, { type: 'range', range: [{ from: 1, to: 2 }] });
+  const catalogVisual = compiled.visualEffects.find(({ effect }) => effect.id === catalogBackground.id);
+  assert.deepEqual(catalogVisual?.lifetime, { type: 'range', range: [{ from: 2, to: 3 }] });
   const rangeImageId = 'fa348f7c-26d6-594d-95fa-fb1b5daf6844';
   const compiledRangeImage = compiled.visualEffects.find(({ effect }) => effect.id === rangeImageId);
   assert.deepEqual(compiledRangeImage?.lifetime, { type: 'range', range: [{ from: 1, to: 2 }] });
   await editor.getByText(/Без выбранного файла.*Ассет не выбран/).waitFor();
   assert(compiled.pages.every((cur) => !cur.document.attrs?.visualEffects && !cur.document.attrs?.pageEffects));
 
-  const hardware = compiled.hardwareEffects.map(({ type, autoPlay, lifetime }) => ({
+  const fixtureHardware = compiled.hardwareEffects.filter(({ id }) => id !== catalogVibration.id);
+  const hardware = fixtureHardware.map(({ type, autoPlay, lifetime }) => ({
     type,
     autoPlay,
     lifetime,
@@ -471,6 +499,14 @@ test('built Reader keeps page IDs, viewport and effects after a confirmed reorde
       return badge?.getAttribute('data-audio-alpha') === String(id === 'alpha' || id === 'gamma')
         && badge?.getAttribute('data-audio-beta') === String(id === 'beta');
     }, id);
+    const catalogSurface = page.locator(`[data-effect-id="${catalogBackground.id}"]`);
+
+    if (id === 'alpha') {
+      await catalogSurface.waitFor({ state: 'detached' });
+    } else {
+      await catalogSurface.waitFor({ state: 'attached' });
+    }
+
     if (id === 'beta') {
       await page.locator(rangeImageSelector).waitFor({ state: 'detached' });
     } else {

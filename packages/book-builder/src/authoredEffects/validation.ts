@@ -1,18 +1,19 @@
 import type { AuthoredEffect } from '@active-book/types';
 
-import { assertAudioOptions } from '../audioEffects/validation';
+import { assertAudioOptions } from '../audioEffects';
+import { assertVisualOptions } from '../visualEffects';
 import { isRecord } from '../effects/utils';
-import { assertVisualOptions } from '../visualEffects/validation';
 
 import { assertHardwareOptions } from './hardware';
 import { readVisualSource } from './resources';
 
-const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+export const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 const authoredFields = new Set([
   'id',
   'name',
   'pageIds',
+  'folderId',
   'kind',
   'options',
 ]);
@@ -39,6 +40,7 @@ export const getEffectAddress = (params: EffectAddressParams, index: number): st
 type EffectValidation = {
   position: number;
   knownPages: ReadonlySet<string>;
+  knownFolders: ReadonlySet<string>;
   ids: Set<string>;
 };
 
@@ -46,6 +48,7 @@ function assertEffect(effect: unknown, validation: EffectValidation): asserts ef
   const {
     position,
     knownPages,
+    knownFolders,
     ids,
   } = validation;
 
@@ -59,6 +62,7 @@ function assertEffect(effect: unknown, validation: EffectValidation): asserts ef
     id,
     name,
     pageIds,
+    folderId,
     kind,
     options,
   } = effect;
@@ -81,6 +85,18 @@ function assertEffect(effect: unknown, validation: EffectValidation): asserts ef
 
   if (typeof name !== 'string') {
     throw new Error(`${address}.name: expected a string`);
+  }
+
+  if (Object.hasOwn(effect, 'folderId')) {
+    const folderError = `${address}.folderId: unknown effect folder ID "${String(folderId)}"`;
+
+    if (typeof folderId !== 'string') {
+      throw new Error(folderError);
+    }
+
+    if (!knownFolders.has(folderId)) {
+      throw new Error(folderError);
+    }
   }
 
   if (!Array.isArray(pageIds)) {
@@ -140,22 +156,27 @@ function assertEffect(effect: unknown, validation: EffectValidation): asserts ef
   ids.add(canonicalId);
 }
 
+type ValidateAuthoredEffectsReferences = {
+  pages: ReadonlySet<string>;
+  folders: ReadonlySet<string>;
+};
+
 export const validateAuthoredEffects = (
   effects: unknown,
-  pageIds: readonly string[],
+  references: ValidateAuthoredEffectsReferences,
 ): AuthoredEffect[] => {
   if (!Array.isArray(effects)) {
     throw new Error('effects: expected an array');
   }
 
-  const knownPages = new Set(pageIds);
   const ids = new Set<string>();
   const validated: AuthoredEffect[] = [];
 
   for (const [position, effect] of effects.entries()) {
     assertEffect(effect, {
       position,
-      knownPages,
+      knownPages: references.pages,
+      knownFolders: references.folders,
       ids,
     });
 

@@ -1,6 +1,6 @@
-import { Button } from '../../../EffectControls';
+import { Button } from '../../EffectControls';
 
-import styles from '../../EffectsModal.module.scss';
+import styles from '../EffectsModal.module.scss';
 
 type HeaderProps = {
   title: string;
@@ -18,6 +18,7 @@ export const Header = ({
   description,
   isCollapsed,
   showBackButton,
+
   onBack,
   onToggleCollapsed,
   onClose,

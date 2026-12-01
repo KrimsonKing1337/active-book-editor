@@ -51,6 +51,7 @@ test('saves and reopens actual project JSON, compiles it and renders the same te
 
     await createLocalProject({
       type: 'book',
+      effectFolders: [],
       pages: [{ id: 'text-page', document }],
       effects: [],
     });
@@ -134,6 +135,7 @@ test('rejects unknown marks when opening a project before TipTap can discard the
 
     await writable.write(JSON.stringify({
       type: 'book',
+      effectFolders: [],
       effects: [],
       pages: [
         {

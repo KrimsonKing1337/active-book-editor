@@ -20,6 +20,7 @@ const name = 'Тестовый дым';
 
 const book = (definitionId: string, pageIds: string[]) => ({
   type: 'book',
+  effectFolders: [],
   pages: [{ id: 'page', document: { type: 'doc', content: [{ type: 'paragraph' }] } }],
   effects: [
     {

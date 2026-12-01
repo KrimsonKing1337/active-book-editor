@@ -14,6 +14,7 @@ The current `book.json` format is an ordered book, not an individual TipTap doc:
       }
     }
   ],
+  "effectFolders": [],
   "effects": []
 }
 ```
@@ -46,6 +47,26 @@ PageWrapper and AudioInstances are keyed by project session and persistent page
 ID. Their legacy cleanup runs on page changes, while AppWrapper/StoryVisualRoot
 remain mounted. Effect forms derive their values from the book. Audio preview and
 asynchronous form callbacks are scoped to the current page and project.
+
+## Effect catalog
+
+The effect window shows the current page by default. Clearing the page filter
+includes every effect and empty folders. A folder name match reveals the folder
+and its effects that pass the page and kind filters. The name sort affects the
+view, with folders before root effects and UUIDs breaking comparisons that
+otherwise tie. Search, filters, open folders and scroll position belong to the
+window and stay available when returning from effect settings.
+
+`book.effectFolders` contains flat UUID/name pairs. An optional effect `folderId`
+links an existing folder. Renaming and moving preserve the effect's behavior.
+Folder deletion can move its effects to the root or remove them from the book.
+Both actions show the number of affected effects and require confirmation.
+
+The range input accepts page numbers and intervals, such as `1, 3–5`. Changes
+are saved as stable page IDs. An unfinished input requires renewal when the
+page order changes. A folder's scope command appends assignments or replaces
+them across all members, including those hidden by filters. Empty replacement
+leaves those effects unassigned. The folder itself has no scope.
 
 ## Page structure and effect scopes
 

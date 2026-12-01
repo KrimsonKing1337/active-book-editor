@@ -1,5 +1,5 @@
-export { projectPageIds } from './scope';
+export * from './scope';
+export * from './resources';
+export * from './validation';
+
 export { isAudioSource } from '../audioEffects/validation';
-export { isVisualMediaSource } from './resources';
-export { getEffectAddress } from './validation';
-export { readVisualSource } from './resources';

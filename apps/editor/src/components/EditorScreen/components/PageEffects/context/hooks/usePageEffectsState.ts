@@ -106,7 +106,17 @@ export const usePageEffectsState = ({
       const original = previousMap.get(editCur.id);
       const pageIds = editCur.pageIds ?? original?.pageIds ?? [ownerPageId];
 
-      return draftToEffect({ ...editCur, pageIds }, original);
+      const effect = draftToEffect({ ...editCur, pageIds }, original);
+
+      if (effect === original) {
+        return effect;
+      }
+
+      if (original?.folderId) {
+        return { ...effect, folderId: original.folderId };
+      }
+
+      return effect;
     });
 
     return write(next);

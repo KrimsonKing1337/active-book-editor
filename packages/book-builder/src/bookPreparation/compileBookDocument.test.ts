@@ -43,6 +43,7 @@ const visual: AuthoredEffect = {
 
 const book = {
   type: 'book',
+  effectFolders: [],
   pages: [
     'one',
     'two',
@@ -135,10 +136,12 @@ test.each([
 ])('rejects visual enum values disguised as arrays %#', (override) => {
   const input = {
     ...book,
-    effects: [{
-      ...visual,
-      options: { ...visual.options, ...override },
-    }],
+    effects: [
+      {
+        ...visual,
+        options: { ...visual.options, ...override },
+      },
+    ],
   };
 
   expect(isBookDocument(input)).toBe(false);
@@ -190,4 +193,16 @@ test('assigned visual assets are checked and external URLs are kept as data', ()
   expect(compile('assets/фон #.png').assets.keys().next().value).toBe('assets/фон #.png');
   expect(compile('https://invalid.example/asset.png').assets.size).toBe(0);
   expect(() => compile('https://')).toThrow(/\.params.image.src/);
+});
+
+test('compiling a book does not depend on its folders or an effect membership', () => {
+  const id = 'a175036d-3086-4ab9-8caa-e9969303aa78';
+  const organised = {
+    ...book,
+    effectFolders: [{ id, name: 'Погода' }],
+    effects: book.effects.map((effect) => ({ ...effect, folderId: id })),
+  };
+
+  expect(compileBook(organised)).toEqual(compileBook(book));
+  expect(compileBook(organised).document).not.toHaveProperty('effectFolders');
 });

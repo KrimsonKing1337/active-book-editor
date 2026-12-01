@@ -41,6 +41,7 @@ test('preserves mixed blocks and media slides through compilation and collects u
   assertContentDocument(document);
   const book = compileBookDocument({
     type: 'book',
+    effectFolders: [],
     pages: [{ id: 'media', document }],
     effects: [],
   });

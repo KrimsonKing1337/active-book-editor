@@ -1,1 +1,1 @@
-export { EffectsBrowser } from './EffectsBrowser';
+export * from './EffectsBrowser';

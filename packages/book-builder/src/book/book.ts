@@ -1,9 +1,11 @@
 import type { JSONContent } from '@tiptap/core';
 
-import type { AuthoredEffect } from '@active-book/types';
+import type { AuthoredEffect, EffectFolder } from '@active-book/types';
 
 import { validateAuthoredEffects } from '../authoredEffects/validation';
 import { isRecord } from '../effects/utils';
+
+import { readEffectFolders } from './effectFolders';
 
 export type BookPage = {
   id: string;
@@ -14,6 +16,7 @@ export type BookDocument = {
   type: 'book';
   pages: BookPage[];
   effects: AuthoredEffect[];
+  effectFolders: EffectFolder[];
 };
 
 const pageEffectsKeys = [
@@ -100,12 +103,15 @@ export const readBookDocument = (value: unknown): BookDocument => {
     pages.push({ id, document });
   }
 
-  const effects = validateAuthoredEffects(value.effects, [...pageIds]);
+  const effectFolders = readEffectFolders(value.effectFolders);
+  const folders = new Set(effectFolders.map(({ id }) => id));
+  const effects = validateAuthoredEffects(value.effects, { pages: pageIds, folders });
 
   return {
     type: 'book',
     pages,
     effects,
+    effectFolders,
   };
 };
 

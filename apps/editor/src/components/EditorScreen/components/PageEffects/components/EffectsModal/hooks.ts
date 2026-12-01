@@ -1,11 +1,16 @@
 import { useState } from 'react';
 
-import type { PanelGeometry, Position } from './utils';
+import type {
+  PanelGeometry,
+  Position,
+  ScopeDraft,
+} from './@types';
 
 import {
   getSavedGeometry,
   getRndOptions,
   PANEL_GEOMETRY_KEY,
+  parseScope,
 } from './utils';
 
 export const usePanelGeometry = () => {
@@ -55,5 +60,44 @@ export const usePanelGeometry = () => {
     toggleCollapsed,
     handleDragStop,
     handleResizeStop,
+  };
+};
+
+export const useScopeInput = (pageIds: readonly string[], initialValue = '') => {
+  const [draft, setDraft] = useState<ScopeDraft | null>(null);
+
+  const order = JSON.stringify(pageIds);
+  const value = draft?.value ?? initialValue;
+  const stale = Boolean(draft && draft.order !== order);
+
+  const parsedScope = parseScope(value, pageIds);
+
+  const invalid = parsedScope === null;
+
+  const reset = () => {
+    setDraft(null);
+  };
+
+  const change = (next: string) => {
+    setDraft({ value: next, order });
+  };
+
+  const read = (latestPageIds: readonly string[]) => {
+    const orderSafe = draft?.order ?? order;
+
+    if (orderSafe !== JSON.stringify(latestPageIds)) {
+      return null;
+    }
+
+    return parseScope(value, latestPageIds);
+  };
+
+  return {
+    value,
+    stale,
+    invalid,
+    reset,
+    change,
+    read,
   };
 };
