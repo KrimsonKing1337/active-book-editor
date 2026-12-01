@@ -4,7 +4,7 @@ import {
   useState,
 } from 'react';
 
-import type { AuthoredEffect, EffectFolder } from '@active-book/types';
+import type { AuthoredEffect } from '@active-book/types';
 
 import {
   Button,
@@ -12,32 +12,22 @@ import {
   TextInput,
 } from '../../../EffectControls';
 
+import type { EffectCategory, SortDirection } from '../../@types';
+
+import { EFFECT_CATEGORIES, defaultCatalogFilters } from '../../constants';
+
 import {
-  type EffectCategory,
-  type SortDirection,
-  EFFECT_CATEGORIES,
-  defaultCatalogFilters,
   effectCategory,
+  folderLabel,
+  formatScope,
   getCatalog,
   getCategoryDefinition,
   missingEffectAsset,
-} from '../../catalog';
+} from '../../utils';
 
-import { type CatalogView } from '../../catalogViews';
-import { folderLabel } from '../../FolderSelect';
-import { formatScope } from '../../scopeRange';
+import type { EffectsBrowserProps, OpenViewArgs } from './@types';
 
 import styles from './EffectsBrowser.module.scss';
-
-type EffectsBrowserProps = {
-  effects: AuthoredEffect[];
-  folders: EffectFolder[];
-  pageId: string;
-  pageIds: string[];
-  revealFolder: string | null;
-  onSelectEffect: (id: string) => void;
-  onOpenView: (view: CatalogView) => void;
-};
 
 export const EffectsBrowser = ({
   effects,
@@ -262,15 +252,6 @@ export const EffectsBrowser = ({
           const label = folderLabel(folderCur, folders);
           const isExpanded = expanded.has(folderCur.id);
           const summaryLabel = `Действия папки ${label}`;
-
-          type OpenViewArgs =
-            | {
-              kind: 'createEffect';
-              category: EffectCategory;
-            }
-            | {
-              kind: Exclude<CatalogView['kind'], 'createEffect'>
-            };
 
           const handleOpenView = (args: OpenViewArgs) => {
             const { kind } = args;

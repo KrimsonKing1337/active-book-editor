@@ -1,16 +1,6 @@
 import type { CSSProperties } from 'react';
 
-export type PanelGeometry = {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-};
-
-export type Position = {
-  x: number;
-  y: number;
-};
+import type { PanelGeometry } from '../@types';
 
 export const PANEL_GEOMETRY_KEY = 'activeBook-editor:effectsPanelGeometry';
 

@@ -1,23 +1,13 @@
 import type { EffectFolder } from '@active-book/types';
 
-import { Select } from '../EffectControls';
+import { Select } from '../../EffectControls';
 
-import { compareByName } from './catalog';
+import { compareByName, folderLabel } from '../utils';
 
 type FolderSelectProps = {
   folders: EffectFolder[];
   folderId?: string;
   onChange: (id: string | undefined) => void;
-};
-
-export const folderLabel = (folder: EffectFolder, folders: EffectFolder[]) => {
-  const duplicates = folders.some(({ id, name }) => id !== folder.id && name === folder.name);
-
-  if (duplicates) {
-    return `${folder.name} · ${folder.id}`;
-  }
-
-  return folder.name;
 };
 
 export const FolderSelect = ({

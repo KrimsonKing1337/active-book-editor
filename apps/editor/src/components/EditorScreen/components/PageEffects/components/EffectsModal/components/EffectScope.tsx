@@ -2,13 +2,13 @@ import type { AuthoredEffect } from '@active-book/types';
 
 import type { CatalogAccess } from '@components/EditorScreen/book/effectCatalog';
 
-import { usePageEffects } from '../../context';
+import { usePageEffects } from '../../../context';
 
-import { Button } from '../EffectControls';
+import { Button } from '../../EffectControls';
 
 import { ScopeRangeInput } from './ScopeRangeInput';
-import { formatScope, samePageSet } from './scopeRange';
-import { useScopeInput } from './useScopeInput';
+import { formatScope, samePageSet } from '../utils';
+import { useScopeInput } from '../hooks';
 
 type EffectScopeProps = {
   effect: AuthoredEffect;

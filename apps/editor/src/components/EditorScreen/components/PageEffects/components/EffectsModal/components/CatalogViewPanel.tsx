@@ -1,10 +1,10 @@
 import type { EffectFolder } from '@active-book/types';
 
-import { Button } from '../EffectControls';
+import { Button } from '../../EffectControls';
 
-import type { EffectsModalProps } from './@types';
-import { getCategoryDefinition } from './catalog';
-import type { CatalogView } from './catalogViews';
+import type { CatalogView, EffectsModalProps } from '../@types';
+
+import { getCategoryDefinition } from '../utils';
 import { FolderName } from './FolderName';
 import { FolderRemoval } from './FolderRemoval';
 import { FolderScope } from './FolderScope';

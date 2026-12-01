@@ -2,12 +2,14 @@ import { expect, test } from 'vitest';
 
 import type { AuthoredEffect } from '@active-book/types';
 
-import { defaultCatalogFilters, getCatalog } from './catalog';
+import { defaultCatalogFilters } from '../../constants';
+
+import { getCatalog } from '../catalog';
 import {
   deleteFolder,
   prepareFolderScope,
   upsertFolder,
-} from './catalogOperations';
+} from '../catalogOperations';
 
 const folders = [
   { id: 'later', name: 'Эхо 10' },

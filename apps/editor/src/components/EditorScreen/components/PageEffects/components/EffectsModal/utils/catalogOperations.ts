@@ -2,6 +2,8 @@ import type { AuthoredEffect, EffectFolder } from '@active-book/types';
 
 import type { CatalogData, CatalogSnapshot } from '@components/EditorScreen/book/effectCatalog';
 
+import type { FolderScope } from '../@types';
+
 import { samePageSet } from './scopeRange';
 
 export const assignEffectFolder = (effect: AuthoredEffect, folderId: string | undefined): AuthoredEffect => {
@@ -68,14 +70,6 @@ export const upsertFolder = (data: CatalogData, folder: EffectFolder): CatalogDa
   });
 
   return { ...data, effectFolders };
-};
-
-export type ScopeMode = 'append' | 'replace';
-
-type FolderScope = {
-  folderId: string;
-  pageIds: string[];
-  mode: ScopeMode;
 };
 
 export const prepareFolderScope = (snapshot: CatalogSnapshot, options: FolderScope) => {

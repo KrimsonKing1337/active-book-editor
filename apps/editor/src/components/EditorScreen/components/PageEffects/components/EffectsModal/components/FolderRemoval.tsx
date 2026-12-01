@@ -8,9 +8,9 @@ import type { EffectFolder } from '@active-book/types';
 
 import type { CatalogAccess, CatalogData } from '@components/EditorScreen/book/effectCatalog';
 
-import { Button } from '../EffectControls';
+import { Button } from '../../EffectControls';
 
-import { deleteFolder, folderMembers } from './catalogOperations';
+import { deleteFolder, folderMembers } from '../utils';
 
 type FolderRemovalProps = {
   catalog: CatalogAccess;

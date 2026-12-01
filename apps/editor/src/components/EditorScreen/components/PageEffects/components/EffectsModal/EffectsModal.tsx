@@ -11,37 +11,22 @@ import { Rnd } from 'react-rnd';
 
 import { usePageEffects } from '../../context';
 
-import type { EffectsModalProps } from './@types';
-import { getCategoryDefinition, missingEffectAsset } from './catalog';
-import { assignEffectFolder } from './catalogOperations';
-import type { CatalogView } from './catalogViews';
-import { CatalogViewPanel } from './CatalogViewPanel';
-import { getModalContent } from './content';
-import { EffectScope } from './EffectScope';
-import { FolderSelect } from './FolderSelect';
+import type { CatalogView, EffectsModalProps } from './@types';
+
+import { assignEffectFolder, missingEffectAsset, viewTitle } from './utils';
+import { getModalContent } from './utils/content';
 import { usePanelGeometry } from './hooks';
 
-import { Header, PanelBody } from './components';
-import { EffectsBrowser } from './components/EffectsBrowser';
+import {
+  CatalogViewPanel,
+  EffectScope,
+  EffectsBrowser,
+  FolderSelect,
+  Header,
+  PanelBody,
+} from './components';
 
 import styles from './EffectsModal.module.scss';
-
-const viewTitle = (view: CatalogView) => {
-  switch (view.kind) {
-    case 'createEffect':
-      return getCategoryDefinition(view.category).label;
-    case 'folderScope':
-      return 'Назначить страницы папке';
-    case 'folderRemoval':
-      return 'Удалить папку';
-    case 'folderName':
-      if (view.folderId) {
-        return 'Переименовать папку';
-      }
-
-      return 'Создать папку';
-  }
-};
 
 export const EffectsModal = ({
   catalog,

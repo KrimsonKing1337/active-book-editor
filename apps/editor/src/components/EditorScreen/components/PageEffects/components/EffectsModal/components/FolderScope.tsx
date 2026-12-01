@@ -8,12 +8,13 @@ import type { EffectFolder } from '@active-book/types';
 
 import type { CatalogAccess } from '@components/EditorScreen/book/effectCatalog';
 
-import { Button, Select } from '../EffectControls';
+import { Button, Select } from '../../EffectControls';
 
 import { ScopeRangeInput } from './ScopeRangeInput';
-import { type ScopeMode, prepareFolderScope } from './catalogOperations';
-import { formatScope } from './scopeRange';
-import { useScopeInput } from './useScopeInput';
+import type { ScopeMode } from '../@types';
+
+import { formatScope, prepareFolderScope } from '../utils';
+import { useScopeInput } from '../hooks';
 
 type FolderScopeProps = {
   catalog: CatalogAccess;

@@ -1,6 +1,6 @@
-import { Button, TextInput } from '../EffectControls';
+import { Button, TextInput } from '../../EffectControls';
 
-import type { useScopeInput } from './useScopeInput';
+import type { useScopeInput } from '../hooks';
 
 type ScopeRangeInputProps = {
   scope: ReturnType<typeof useScopeInput>;

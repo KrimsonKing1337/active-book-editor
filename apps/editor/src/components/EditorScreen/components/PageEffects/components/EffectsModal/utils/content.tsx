@@ -1,34 +1,12 @@
 import type { ReactNode } from 'react';
 
-import type { EffectsModalProps } from './@types';
+import type { ContentParams, ModalContent } from '../@types';
 
-import {
-  AudioSettings,
-  VibrationSettings,
-  FlashlightSettings,
-  BackgroundSettings,
-  FrameSettings,
-} from '../';
-
-type ContentParamsEffectsModalPicked = Pick<
-  EffectsModalProps,
-  | 'project'
-  | 'selectedEffect'
-  | 'onUpdateEffect'
-  | 'onDuplicateEffect'
-  | 'onDeleteEffect'
->;
-
-type ContentParams = ContentParamsEffectsModalPicked & {
-  onLoadingChange: (loading: boolean, message?: string) => void;
-};
-
-type ModalContent = {
-  title: string;
-  description: string;
-  notice: string;
-  content: ReactNode;
-};
+import { AudioSettings } from '../../AudioSettings';
+import { VibrationSettings } from '../../VibrationSettings';
+import { FlashlightSettings } from '../../FlashlightSettings';
+import { BackgroundSettings } from '../../BackgroundSettings';
+import { FrameSettings } from '../../FrameSettings';
 
 export const getModalContent = ({
   project,

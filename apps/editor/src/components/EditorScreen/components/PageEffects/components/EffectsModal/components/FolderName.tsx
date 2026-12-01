@@ -4,9 +4,9 @@ import type { EffectFolder } from '@active-book/types';
 
 import type { CatalogAccess } from '@components/EditorScreen/book/effectCatalog';
 
-import { Button, TextInput } from '../EffectControls';
+import { Button, TextInput } from '../../EffectControls';
 
-import { upsertFolder } from './catalogOperations';
+import { upsertFolder } from '../utils';
 
 type FolderNameProps = {
   catalog: CatalogAccess;

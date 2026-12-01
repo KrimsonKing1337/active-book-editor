@@ -15,8 +15,8 @@ import type { AudioEffectDraft, EditorEffectDraft } from './@types';
 
 import { usePageEffects } from './context';
 import { EffectsModal } from './components';
-import type { EffectCategory } from './components/EffectsModal/catalog';
-import { assignEffectFolder } from './components/EffectsModal/catalogOperations';
+import type { EffectCategory } from './components/EffectsModal/@types';
+import { assignEffectFolder } from './components/EffectsModal/utils';
 import { draftToEffect } from './context/drafts';
 
 import {

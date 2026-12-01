@@ -4,7 +4,7 @@ import type {
   UIEventHandler,
 } from 'react';
 
-import styles from '../../EffectsModal.module.scss';
+import styles from '../EffectsModal.module.scss';
 
 type PanelBodyProps = {
   content: ReactNode;

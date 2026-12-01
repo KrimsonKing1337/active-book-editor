@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 
-import { formatScope, parseScope } from './scopeRange';
+import { formatScope, parseScope } from '../scopeRange';
 
 const pages = [
   'a',
