@@ -9,7 +9,7 @@ import styles from '../EffectsModal.module.scss';
 type PanelBodyProps = {
   content: ReactNode;
   notice: string;
-  isLoading: boolean;
+  loadingMessage: string | null;
   hidden: boolean;
   scrollRef: Ref<HTMLDivElement>;
   onScroll: UIEventHandler<HTMLDivElement>;
@@ -18,11 +18,13 @@ type PanelBodyProps = {
 export const PanelBody = ({
   content,
   notice,
-  isLoading,
+  loadingMessage,
   hidden,
   scrollRef,
   onScroll,
 }: PanelBodyProps) => {
+  const isLoading = Boolean(loadingMessage);
+
   return (
     <div
       ref={scrollRef}
@@ -38,6 +40,13 @@ export const PanelBody = ({
         <p className={styles.Notice} inert={isLoading}>
           {notice}
         </p>
+      )}
+
+      {loadingMessage && (
+        <div className={styles.LoadingOverlay} role="status" aria-live="polite">
+          <span className={styles.LoadingSpinner} aria-hidden="true" />
+          <span>{loadingMessage}</span>
+        </div>
       )}
     </div>
   );

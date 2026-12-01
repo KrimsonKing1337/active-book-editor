@@ -122,6 +122,40 @@ Moving or adding pages preserves assignments. Deleting a page removes its ID
 from all effects in the same revision. Effects with empty assignments stay editable.
 Effect edits use the book revision and autosave independently of TipTap history.
 
+## Isolated effect preview
+
+Open **Открыть стенд** in an effect's settings. The existing canvas shows a
+read-only sample and just the selected authored effect, including effects
+assigned to other pages or with an empty scope. **Вернуться к странице**
+restores the actual page and keeps its effect settings open. Going to the
+catalog, closing the window, deleting the selected effect, selecting another
+page or opening another book ends the stand. Collapsing the settings window
+keeps the stand open and releases any playback owned by the collapsed form.
+
+The authoring TipTap instance stays alive. Its React content host and node
+views are detached while the sample is visible. The same document, selection,
+history and narrative scroll are available on return to the same page. Saved
+and autosaved snapshots always come from the authoring editor. Settings on
+the stand edit the original effect and preserve its UUID, scope and folder.
+
+The stand registers a single visual effect against the current canvas
+position. It keeps the Core story regions, theme, renderer definitions and
+visual controllers. Registration owners change at mode boundaries so a
+previous playback session cannot control a reopened effect. The editor's
+technical video and frame previews remain available. Author autoplay stays
+reserved for the Reader. Manual audio and hardware checks use the existing
+controllers. Project assets stay in the shared project cache for reuse.
+
+The stand reports an unset asset, a failed media load and a missing visual
+definition separately. Other effects are absent from its authored
+registrations. Context switches discard old form callbacks, including loading
+messages and writes from an import completed after a settings instance closes.
+
+The sample, canvas activation and catalog preferences are Editor state.
+The authored and built formats keep the same pages and effect contracts.
+Hardware transport automation uses test doubles. Physical Native and Web
+device checks are listed in [the acceptance follow-up](effect-system-follow-up.md).
+
 ## Builder and Reader
 
 Builder validates authored data, resolves page IDs to inclusive intervals and

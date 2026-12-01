@@ -22,8 +22,12 @@ export type EffectsModalProps = {
   selectedEffect: EditableEffect | null;
   isSavingStyles: boolean;
   styleSaveError: string;
+  previewScope: string;
+  isIsolated: boolean;
 
   onClose: () => void;
+  onOpenPreview: () => void;
+  onReturnToPage: () => void;
   onBack: () => void;
   onAddEffect: (definition: OnAddEffectDefinition) => boolean;
   onSelectEffect: (id: string) => void;

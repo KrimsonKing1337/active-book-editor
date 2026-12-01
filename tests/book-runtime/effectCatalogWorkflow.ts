@@ -19,7 +19,17 @@ export const organiseCatalogEffects = async (editor: Page) => {
   await button('Страница 2').click();
   await folder.getByRole('button', { name: '+ Background', exact: true }).click();
   await button('Добавить фон').click();
+  await window.getByText(/^Область действия —/).click();
+  await button('Снять все назначения').click();
+  await button('Открыть стенд').click();
+  const sample = editor.getByRole('article', { name: 'Тестовый текст для предпросмотра' });
+  await sample.waitFor();
   await name.fill('Каталожный фон');
+  await button('Сохранить').click();
+  await editor.getByText('Сохранено', { exact: true }).and(editor.locator('[aria-hidden="false"]')).waitFor();
+  await button('Вернуться к странице').click();
+  await sample.waitFor({ state: 'detached' });
+  await window.getByRole('checkbox', { name: 'Страница 2', exact: true }).check();
   await back.click();
 
   await window.getByLabel('Действия папки Каталог').click();

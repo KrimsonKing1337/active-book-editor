@@ -1,4 +1,8 @@
-import { useEffect, useState } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 
 import type {
   FilterFunction,
@@ -52,7 +56,7 @@ const getDrafts = (operations: FilterOperation[] | undefined): FilterDraft[] => 
     }
 
     return {
-      id: operationCur.id,
+      id: operationCur.id ?? crypto.randomUUID(),
       property: operationCur.property,
       function: operationCur.function,
       value,
@@ -64,8 +68,14 @@ export const FilterSettings = ({ operations, onApply }: FilterSettingsProps) => 
   const [drafts, setDrafts] = useState<FilterDraft[]>(() => getDrafts(operations));
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [error, setError] = useState('');
+  const applied = useRef(operations);
 
   useEffect(() => {
+    if (JSON.stringify(applied.current) === JSON.stringify(operations)) {
+      return;
+    }
+
+    applied.current = operations;
     setDrafts(getDrafts(operations));
   }, [operations]);
 

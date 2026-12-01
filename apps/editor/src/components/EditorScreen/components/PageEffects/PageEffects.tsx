@@ -33,6 +33,11 @@ export type PageEffectsProps = {
   catalog: CatalogAccess;
   project: BookProject | null;
   onSaveProject: () => Promise<BookProject | null>;
+  onOpenPreview: (id: string) => void;
+  onClosePreview: () => void;
+  onReturnToPage: () => void;
+  previewScope: string;
+  isIsolated: boolean;
 };
 
 export const PageEffects = ({
@@ -40,6 +45,11 @@ export const PageEffects = ({
   catalog,
   project,
   onSaveProject,
+  onOpenPreview,
+  onClosePreview,
+  onReturnToPage,
+  previewScope,
+  isIsolated,
 }: PageEffectsProps) => {
   const {
     effects,
@@ -82,6 +92,10 @@ export const PageEffects = ({
   }
 
   const setSelectedEffectId = (id: string | null) => {
+    if (isIsolated && id !== selectedEffectId) {
+      onClosePreview();
+    }
+
     if (id) {
       setSelection({ pageId, id });
     } else {
@@ -316,6 +330,12 @@ export const PageEffects = ({
     });
   };
 
+  const handleOpenPreview = () => {
+    if (selectedEffect) {
+      afterStylesSaved(() => onOpenPreview(selectedEffect.id));
+    }
+  };
+
   const modalSelectedEffect = selectedEffect ?? null;
 
   return (
@@ -350,6 +370,8 @@ export const PageEffects = ({
           selectedEffect={modalSelectedEffect}
           isSavingStyles={isSavingStyles}
           styleSaveError={styleSaveError}
+          previewScope={previewScope}
+          isIsolated={isIsolated}
 
           onClose={closeEffects}
           onBack={goBackToEffects}
@@ -359,6 +381,8 @@ export const PageEffects = ({
           onDuplicateEffect={handleDuplicateEffect}
           onDeleteEffect={deleteEffect}
           onBeforeCollapse={persistStyles}
+          onOpenPreview={handleOpenPreview}
+          onReturnToPage={onReturnToPage}
         />
       )}
     </>

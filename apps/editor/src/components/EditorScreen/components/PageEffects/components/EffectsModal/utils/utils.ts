@@ -30,6 +30,22 @@ const getDefaultGeometry = (): PanelGeometry => {
   };
 };
 
+export const fitPanelToViewport = (geometry: PanelGeometry): PanelGeometry => {
+  const availableWidth = Math.max(240, window.innerWidth - 32);
+  const availableHeight = Math.max(240, window.innerHeight - 32);
+  const width = Math.min(Math.max(getMinimumWidth(), geometry.width), availableWidth);
+  const height = Math.min(Math.max(240, geometry.height), availableHeight);
+  const x = Math.max(16, Math.min(geometry.x, window.innerWidth - width - 16));
+  const y = Math.max(16, Math.min(geometry.y, window.innerHeight - 60));
+
+  return {
+    x,
+    y,
+    width,
+    height,
+  };
+};
+
 export const getSavedGeometry = (): PanelGeometry => {
   const fallback = getDefaultGeometry();
 
@@ -57,21 +73,12 @@ export const getSavedGeometry = (): PanelGeometry => {
       return fallback;
     }
 
-    const innerWidth = window.innerWidth - 32;
-
-    const width = Math.min(Math.max(getMinimumWidth(), value.width!), innerWidth);
-    const availableHeight = window.innerHeight - 32;
-    const height = Math.min(Math.max(240, value.height!), Math.max(240, availableHeight));
-
-    const x = Math.max(16, Math.min(value.x!, window.innerWidth - width - 16));
-    const y = Math.max(16, Math.min(value.y!, window.innerHeight - 60));
-
-    return {
-      x,
-      y,
-      width,
-      height,
-    };
+    return fitPanelToViewport({
+      x: value.x!,
+      y: value.y!,
+      width: value.width!,
+      height: value.height!,
+    });
   } catch {
     return fallback;
   }

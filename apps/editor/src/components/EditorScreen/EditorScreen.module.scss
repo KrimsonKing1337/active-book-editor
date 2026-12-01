@@ -66,7 +66,8 @@
   min-height: 0;
   margin: 0 auto;
 
-  :global(.tiptap) {
+  :global(.tiptap),
+  .PreviewSample {
     min-height: 60vh;
 
     outline: none;
@@ -112,4 +113,26 @@
   .Canvas :global(#narrative) {
     visibility: hidden;
   }
+}
+
+.PreviewBar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+
+  color: #f5f5f5;
+
+  background: #262626;
+  border-bottom: 1px solid #494949;
+}
+
+.PreviewContents {
+  display: contents;
+}
+
+.PreviewNotice {
+  padding: 8px 12px;
 }

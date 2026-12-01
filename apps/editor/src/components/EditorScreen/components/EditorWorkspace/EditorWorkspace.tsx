@@ -20,7 +20,7 @@ import { ContentError } from '@components/ContentError';
 import { MediaInsert } from '@components/MediaInsert';
 
 import { Pages, PageChangeDialog } from '../Pages';
-import { VisualBookPreview } from '../VisualBookPreview';
+import { PreviewSample, VisualBookPreview } from '../VisualBookPreview';
 
 import { useBookPages } from '../../book/useBookPages';
 
@@ -50,6 +50,7 @@ import {
 } from '../../utils';
 
 import { useCanvasInteraction, useLibraryImport } from './hooks';
+import { useIsolatedPreview } from './hooks/useIsolatedPreview';
 
 import styles from '../../EditorScreen.module.scss';
 
@@ -143,6 +144,23 @@ export const EditorWorkspace = () => {
   });
 
   const pageScope = `${session}:${activePage.id}`;
+  const preview = useIsolatedPreview({ effects: book.effects, pageScope });
+  const isIsolated = Boolean(preview.active);
+  let previewScope = pageScope;
+
+  if (preview.active) {
+    previewScope = `${pageScope}:preview:${preview.active.number}`;
+  }
+
+  const returnToPage = () => {
+    if (!flushStyles()) {
+      setProjectMessage('Не удалось зафиксировать изменения стилей');
+
+      return;
+    }
+
+    preview.close();
+  };
 
   const previewConfig = {
     ...editorConfig,
@@ -257,13 +275,13 @@ export const EditorWorkspace = () => {
 
   const projectName = project?.name ?? 'Без названия';
   const buttonIsDisabled = !editor || isProjectBusy;
-  const structureButtonIsDisabled = !editor;
+  const structureButtonIsDisabled = !editor || isIsolated;
   const buildStateLabel = getBuildStateLabel(buildState);
 
   const editorScreenClassNames = classNames({
     [styles.EditorScreen]: true,
-    [styles.isStructureVisible]: showStructure,
-    [styles.isNarrativeHidden]: !showNarrative,
+    [styles.isStructureVisible]: showStructure && !isIsolated,
+    [styles.isNarrativeHidden]: !showNarrative && !isIsolated,
     [styles.isNodeSelectionActive]: isNodeSelectionActive,
   });
 
@@ -286,6 +304,11 @@ export const EditorWorkspace = () => {
       catalog={catalog}
       project={project}
       onSaveProject={saveCurrentProject}
+      onOpenPreview={preview.open}
+      onClosePreview={preview.close}
+      onReturnToPage={returnToPage}
+      previewScope={previewScope}
+      isIsolated={isIsolated}
     />
   );
 
@@ -294,7 +317,7 @@ export const EditorWorkspace = () => {
       editor={editor}
       project={project}
       scope={pageScope}
-      disabled={buttonIsDisabled}
+      disabled={buttonIsDisabled || isIsolated}
     />
   );
 
@@ -319,6 +342,7 @@ export const EditorWorkspace = () => {
     showBackgrounds,
     showFrameEffects,
     structureButtonIsDisabled,
+    previewActive: isIsolated,
     onToggleStructure: toggleStructure,
     onToggleNarrative: () => setShowNarrative((visible) => !visible),
     onToggleBackgrounds: () => setShowBackgrounds((visible) => !visible),
@@ -327,7 +351,7 @@ export const EditorWorkspace = () => {
 
   const headerInsertControls = {
     mediaTools: mediaInsert,
-    disabled: buttonIsDisabled,
+    disabled: buttonIsDisabled || isIsolated,
     onInsertTextBlock: handleInsertTextBlock,
     onInsertCarousel: () => editor?.commands.insertCarousel(),
   };
@@ -335,6 +359,7 @@ export const EditorWorkspace = () => {
   const headerLibraryControls = {
     definitions: customComponentDefinitions,
     disabled: buttonIsDisabled,
+    insertDisabled: isIsolated,
     onImport: handleImportCustomComponents,
     onInsertComponent: handleInsertCustomComponent,
   };
@@ -349,7 +374,7 @@ export const EditorWorkspace = () => {
     <ProjectAssetsProvider project={project}>
       <CustomComponentsContext value={libraries.registry}>
         <PageEffectsProvider
-          pageId={pageScope}
+          pageId={previewScope}
           ownerPageId={activePage.id}
           bookEffects={bookEffects}
           pages={book.pages}
@@ -407,9 +432,24 @@ export const EditorWorkspace = () => {
               {buildStateLabel}
             </div>
 
-            <main className={styles.Canvas} onKeyDownCapture={handleCanvasKeyDown}>
+            <main
+              ref={preview.canvasRef}
+              className={styles.Canvas}
+              onKeyDownCapture={(event) => {
+                if (!isIsolated) {
+                  handleCanvasKeyDown(event);
+                }
+              }}
+            >
+              {preview.active && (
+                <section className={styles.PreviewBar} aria-label="Режим предпросмотра">
+                  <strong>Изолированный предпросмотр · {preview.active.effect.name}</strong>
+                </section>
+              )}
+
               <VisualBookPreview
                 book={book}
+                isolatedPreview={preview.active}
                 pageId={activePage.id}
                 session={session}
                 definitions={libraries.definitions}
@@ -418,11 +458,20 @@ export const EditorWorkspace = () => {
                 config={previewConfig}
                 editorTools={pageEffects}
               >
-                <AudioInstances key={`audio:${pageScope}`} project={project} page={activePosition} />
+                <AudioInstances
+                  key={previewScope}
+                  isolatedEffectId={preview.active?.effect.id}
+                  project={project}
+                  page={activePosition}
+                />
 
-                <div data-editor-page-id={activePage.id}>
-                  <EditorContent editor={editor} />
-                </div>
+                {isIsolated && <PreviewSample />}
+
+                {!isIsolated && (
+                  <div data-editor-page-id={activePage.id}>
+                    <EditorContent editor={editor} />
+                  </div>
+                )}
               </VisualBookPreview>
             </main>
           </div>
