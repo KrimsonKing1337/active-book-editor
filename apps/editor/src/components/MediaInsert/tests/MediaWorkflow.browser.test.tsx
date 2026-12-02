@@ -52,8 +52,16 @@ test('imports images, saves attributes and restores media after page/project cha
   render(<EditorScreen />);
   await expect.element(page.getByRole('button', { name: 'Новый проект', exact: true })).toBeEnabled();
   await page.getByRole('button', { name: 'Новый проект', exact: true }).click();
+  const addImage = page.getByRole('button', { name: 'Добавить изображение', exact: true });
+  const importHint = page.getByText('Чтобы добавлять файлы, сначала сохраните проект в выбранную папку', {
+    exact: false,
+  });
+  await expect.element(addImage).toBeDisabled();
+  await expect.element(importHint).toBeVisible();
+
   await save();
-  await expect.element(page.getByRole('button', { name: 'Добавить изображение', exact: true })).toBeEnabled();
+  await expect.element(addImage).toBeEnabled();
+  await expect.element(importHint).not.toBeInTheDocument();
   await page.getByRole('textbox', { name: 'Текст страницы', exact: true }).fill('Before after');
   await userEvent.keyboard('{ArrowLeft}{ArrowLeft}{ArrowLeft}{ArrowLeft}{ArrowLeft}');
   await page.getByRole('button', { name: 'Добавить изображение', exact: true }).click();

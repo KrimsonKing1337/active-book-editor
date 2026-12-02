@@ -53,3 +53,22 @@ means coordinated work across several owners or contracts.
 | Medium · maintainability | `EffectsBrowser.tsx` | The view combines search controls, folder commands and row rendering. Adding actions risks inconsistent behavior across rows. | Extract independent folder and effect row behavior only when their action contracts stabilize. | Medium. Can proceed after UI action requirements are clear. | Search with combined filters, duplicate names, keyboard navigation and retained state. |
 | Medium · correctness | `VisualBookPreview`, `StoryRoot`, visual controller registration hooks | Switching representation relies on ownership cleanup order in React layout effects and on Core deriving placement from an existing page position. Future hosts could reintroduce duplicate registrations. | Document the owner boundary as an integration contract. Share lifecycle fixtures before considering a host API. | Medium. Depends on agreement about future preview and editor hosts. | Same-UUID handoff, new page count, resize, feedback coexistence and StrictMode. |
 | Low · test stability | `EditorScreen.browser.test.tsx` geometry check | Exact decimal equality can fail at subpixel boundaries in Chromium. | Assert meaningful geometry tolerances and keep exact equality only for intentionally snapped values. | Low. Confirm the expected tolerances with Core canvas tests. | Geometry at several scales and widths. |
+
+## Editor workspace and built-book preview
+
+The workspace currently passes project, book, preview and command data through
+multiple layers. During the next refactoring, map each owner's state and
+commands first. Prefer narrow domain contexts or selector-based access for
+shared state (project/session, authored book, editor and preview). Keep local
+UI state local and explicit props for reusable presentation components.
+Avoid one all-purpose workspace context and evaluate FSD boundaries only
+after identifying the domain owners. Test project replacement, save and build,
+page navigation, preview isolation and rerender boundaries.
+
+A separate usability task is opening the built Reader directly from Editor.
+The existing build endpoint returns a build result, but does not publish an
+HTTP preview route. Provide a development-only serving route or equivalent
+host integration, preserve the editor context, and expose an explicit open
+and return flow. Define behavior on failed builds and stale output; do not
+ship Editor navigation in the published Reader. Do not combine this work
+with the effects-system acceptance or architectural refactoring.

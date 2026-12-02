@@ -14,11 +14,13 @@ const assetPaths = (value: JsonValue): string[] => {
   const entries = Object.entries(value);
 
   return entries.flatMap(([key, entry]) => {
-    const keyAndValueAreValid = key === 'src' && typeof entry === 'string' && entry.trim();
-    const pathIsValid = /^(https?:|blob:|data:)/i.test(String(entry));
+    if (key === 'src' && typeof entry === 'string') {
+      const hasPath = Boolean(entry.trim());
+      const isExternalSource = /^(https?:|blob:|data:)/i.test(entry);
 
-    if (keyAndValueAreValid && !pathIsValid) {
-      return [entry];
+      if (hasPath && !isExternalSource) {
+        return [entry];
+      }
     }
 
     return assetPaths(entry);
@@ -37,13 +39,12 @@ const resolveSources = (value: JsonValue, urls: Map<string, string>): JsonValue 
   const entries = Object.entries(value);
 
   const resolvedEntries = entries.map(([key, entry]) => {
-    const isSource = key === 'src' && typeof entry === 'string';
-    const hasReplacement = isSource && urls.has(entry);
+    if (key === 'src' && typeof entry === 'string') {
+      const replacement = urls.get(entry);
 
-    if (hasReplacement) {
-      const replacement = urls.get(entry)!;
-
-      return [key, replacement];
+      if (replacement !== undefined) {
+        return [key, replacement];
+      }
     }
 
     const resolvedEntry = resolveSources(entry, urls);

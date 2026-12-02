@@ -114,6 +114,7 @@ export const useScopeInput = (pageIds: readonly string[], initialValue = '') => 
 
   return {
     value,
+    pageCount: pageIds.length,
     stale,
     invalid,
     reset,
@@ -130,14 +131,14 @@ type SettingsActivationOptions = {
 };
 
 type SettingsActivationIdentity = {
-  effectId: string | undefined
-  scope: string
-  isCollapsed: boolean
+  effectId: string | undefined;
+  scope: string;
+  isCollapsed: boolean;
 };
 
 type SettingsActivationLoading = {
   identity: SettingsActivationIdentity;
-  message: string
+  message: string;
 };
 
 export const useSettingsActivation = ({
@@ -146,6 +147,9 @@ export const useSettingsActivation = ({
   isCollapsed,
   onUpdate,
 }: SettingsActivationOptions) => {
+  // Токен активации сохраняется при обычных рендерах, но меняется при смене эффекта,
+  // режима холста или сворачивании. Даже повторное открытие того же эффекта получает
+  // новую ссылку: поздние callbacks прежней формы не могут обновить новую форму.
   const identity = useMemo<SettingsActivationIdentity>(() => {
     return {
       effectId,
@@ -182,9 +186,14 @@ export const useSettingsActivation = ({
   }, [identity]);
 
   const update: EffectsModalProps['onUpdateEffect'] = (id, updated) => {
-    if (active.current === identity && id === identity.effectId) {
-      onUpdate(id, updated);
+    const isActive = active.current === identity;
+    const isSameEffect = id === identity.effectId;
+
+    if (!isActive || !isSameEffect) {
+      return;
     }
+
+    onUpdate(id, updated);
   };
 
   let loadingMessage = null;

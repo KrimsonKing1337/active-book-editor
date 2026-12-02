@@ -20,7 +20,7 @@ type IsolatedPreviewOptions = {
 
 type IsolatedPreviewActiveEffect = {
   effect: AuthoredEffect;
-  number: number
+  number: number;
 };
 
 export const useIsolatedPreview = ({ effects, pageScope }: IsolatedPreviewOptions) => {
@@ -30,7 +30,7 @@ export const useIsolatedPreview = ({ effects, pageScope }: IsolatedPreviewOption
   const serial = useRef(0);
   const canvasRef = useRef<HTMLElement>(null);
 
-  let effect;
+  let effect: AuthoredEffect | undefined;
 
   if (request?.pageScope === pageScope) {
     effect = effects.find(({ id }) => id === request.effectId);
@@ -67,9 +67,9 @@ export const useIsolatedPreview = ({ effects, pageScope }: IsolatedPreviewOption
   ]);
 
   const open = (effectId: string) => {
-    const someEffect = effects.some(({ id }) => id === effectId);
+    const effectExists = effects.some(({ id }) => id === effectId);
 
-    if (!someEffect) {
+    if (!effectExists) {
       return;
     }
 

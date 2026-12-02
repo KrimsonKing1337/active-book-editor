@@ -22,8 +22,9 @@ import {
   assignEffectFolder,
   missingEffectAsset,
   viewTitle,
-  getModalContent,
 } from './utils';
+
+import { getModalContent } from './utils/content';
 
 import {
   CatalogViewPanel,

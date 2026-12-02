@@ -61,3 +61,34 @@ test('a late import can neither clear the next loading message nor write setting
   act(() => reopened.update(draft.id, draft));
   expect(update).toHaveBeenCalledTimes(1);
 });
+
+test('ordinary renders retain the activation but collapsing invalidates it', () => {
+  const draft = createVibrationEffect();
+  const onUpdate = vi.fn();
+  const { result, rerender } = renderHook(({ isCollapsed }) => useSettingsActivation({
+    effectId: draft.id,
+    scope: 'stand',
+    isCollapsed,
+    onUpdate,
+  }), {
+    wrapper: StrictMode,
+    initialProps: { isCollapsed: false },
+  });
+
+  const former = result.current;
+  act(() => former.reportLoading(true, 'Import'));
+  rerender({ isCollapsed: false });
+  expect(result.current.loadingMessage).toBe('Import');
+
+  rerender({ isCollapsed: true });
+  expect(result.current.loadingMessage).toBeNull();
+  rerender({ isCollapsed: false });
+
+  act(() => {
+    result.current.reportLoading(true, 'New import');
+    former.reportLoading(false);
+    former.update(draft.id, draft);
+  });
+  expect(result.current.loadingMessage).toBe('New import');
+  expect(onUpdate).not.toHaveBeenCalled();
+});

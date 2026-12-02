@@ -200,6 +200,12 @@ export const MediaSource = ({
         onChange={handleSourceChange}
       />
 
+      {!canImport && (
+        <small className={styles.SourceNote}>
+          Чтобы выбрать файл, сначала сохраните проект в выбранную папку или откройте существующий.
+        </small>
+      )}
+
       <small className={styles.SourceNote}>
         Файлы из assets/ используются без копирования. Внешние файлы копируются в корень assets/
       </small>

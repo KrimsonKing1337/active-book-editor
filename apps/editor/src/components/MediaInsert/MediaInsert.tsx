@@ -97,6 +97,12 @@ export const MediaInsert = ({ disabled, ...options }: MediaInsertProps) => {
         );
       })}
 
+      {!options.project && (
+        <small>
+          Чтобы добавлять файлы, сначала сохраните проект в выбранную папку или откройте существующий.
+        </small>
+      )}
+
       {error && (
         <span role="alert">
           {error}
