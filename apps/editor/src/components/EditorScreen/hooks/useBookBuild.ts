@@ -18,6 +18,11 @@ type UseBookBuildParams = {
   setProjectMessage: StateSetter<string>;
 };
 
+type BuildAttempt = {
+  session: number;
+  state: BuildState;
+};
+
 export const useBookBuild = ({
   session,
   disabled,
@@ -26,12 +31,12 @@ export const useBookBuild = ({
   setIsProjectBusy,
   setProjectMessage,
 }: UseBookBuildParams) => {
-  const [attempt, setAttempt] = useState<{ session: number; state: BuildState }>({
+  const [attempt, setAttempt] = useState<BuildAttempt>({
     session,
     state: 'idle',
   });
 
-  const building = useRef(false);
+  const isBuildingRef = useRef(false);
 
   let state: BuildState = 'idle';
 
@@ -39,36 +44,11 @@ export const useBookBuild = ({
     state = attempt.state;
   }
 
-  const runBuild = async (openPreview: boolean) => {
-    if (disabled || building.current) {
-      return;
-    }
+  const runBuild = async (reader: Window | null) => {
+    const shouldOpenPreview = reader !== null;
+    let pendingReader = reader;
 
-    let reader: Window | null = null;
-
-    // Reserve the tab in the click handler, before awaiting save or build.
-    if (openPreview) {
-      if (!hasProject) {
-        setProjectMessage('Сначала сохраните проект для предпросмотра');
-
-        return;
-      }
-
-      reader = window.open('about:blank', '_blank');
-
-      if (!reader) {
-        setProjectMessage('Разрешите открытие новых вкладок для предпросмотра');
-
-        return;
-      }
-
-      reader.opener = null;
-      if (reader.document.body) {
-        reader.document.body.textContent = 'Собираем книгу...';
-      }
-    }
-
-    building.current = true;
+    isBuildingRef.current = true;
     setIsProjectBusy(true);
     setAttempt({ session, state: 'building' });
 
@@ -81,21 +61,25 @@ export const useBookBuild = ({
         return;
       }
 
-      const result = await buildProject(saved.storage, openPreview);
+      const result = await buildProject(saved.storage, shouldOpenPreview);
       const messages = result.warnings.map(({ message }) => message);
+      const projectMessage = messages.join('\n');
 
-      setProjectMessage(messages.join('\n'));
+      setProjectMessage(projectMessage);
 
-      if (reader) {
-        if (!result.readerUrl) {
+      if (pendingReader) {
+        const { readerUrl } = result;
+
+        if (!readerUrl) {
           throw new Error('Не удалось получить адрес предпросмотра');
         }
 
-        if (!reader.closed) {
-          reader.location.replace(result.readerUrl);
+        if (!pendingReader.closed) {
+          pendingReader.location.replace(readerUrl);
         }
 
-        reader = null;
+        // The Reader owns this tab now; the error cleanup must not close it.
+        pendingReader = null;
       }
 
       setAttempt({ session, state: 'success' });
@@ -108,22 +92,67 @@ export const useBookBuild = ({
 
       console.error('[book-builder]', error);
 
-      const message = error instanceof Error ? error.message : String(error);
+      let message: string;
+
+      if (error instanceof Error) {
+        message = error.message;
+      } else {
+        message = String(error);
+      }
 
       setAttempt({ session, state: 'error' });
       setProjectMessage(message);
     } finally {
-      reader?.close();
-      building.current = false;
+      pendingReader?.close();
+      isBuildingRef.current = false;
       setIsProjectBusy(false);
     }
+  };
+
+  const handleBuild = async () => {
+    if (disabled || isBuildingRef.current) {
+      return;
+    }
+
+    await runBuild(null);
+  };
+
+  const handlePreview = async () => {
+    if (disabled || isBuildingRef.current) {
+      return;
+    }
+
+    if (!hasProject) {
+      setProjectMessage('Сначала сохраните проект для предпросмотра');
+
+      return;
+    }
+
+    // Reserve the tab in the click handler, before awaiting save or build.
+    const reader = window.open('about:blank', '_blank');
+
+    if (!reader) {
+      setProjectMessage('Разрешите открытие новых вкладок для предпросмотра');
+
+      return;
+    }
+
+    reader.opener = null;
+
+    const { body } = reader.document;
+
+    if (body) {
+      body.textContent = 'Собираем книгу...';
+    }
+
+    await runBuild(reader);
   };
 
   return {
     state,
     disabled,
     hasProject,
-    onBuild: () => runBuild(false),
-    onPreview: () => runBuild(true),
+    onBuild: handleBuild,
+    onPreview: handlePreview,
   };
 };

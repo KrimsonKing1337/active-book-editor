@@ -7,13 +7,18 @@ const checkOutput = async (root: string) => {
   const directory = await fs.lstat(root);
   const entry = await fs.lstat(path.join(root, 'index.html'));
 
-  if (!directory.isDirectory() || !entry.isFile()) {
+  const isOutputDirectory = directory.isDirectory();
+  const hasEntryFile = entry.isFile();
+
+  if (!isOutputDirectory || !hasEntryFile) {
     throw new Error('Результат сборки недоступен');
   }
 
   const files = await fs.readdir(root, { recursive: true, withFileTypes: true });
 
-  if (files.some((file) => file.isSymbolicLink())) {
+  const hasSymbolicLinks = files.some((file) => file.isSymbolicLink());
+
+  if (hasSymbolicLinks) {
     throw new Error('Результат сборки содержит символические ссылки');
   }
 };
@@ -21,54 +26,63 @@ const checkOutput = async (root: string) => {
 // One local Vite preview server per Editor server, without a separate npm process.
 export const createReaderPreview = (root: string) => {
   let server: PreviewServer | undefined;
-  let available = false;
-  let closed = false;
+  let isAvailable = false;
+  let isClosed = false;
 
-  const setAvailable = (value: boolean) => {
-    available = value;
+  const setAvailable = (available: boolean) => {
+    isAvailable = available;
   };
 
   const restore = async () => {
-    if (server) {
-      await checkOutput(root);
+    if (!server || isClosed) {
+      return;
+    }
+
+    await checkOutput(root);
+
+    if (!isClosed) {
       setAvailable(true);
     }
+  };
+
+  const startServer = () => {
+    return preview({
+      configFile: false,
+      root: path.dirname(root),
+      appType: 'mpa',
+      build: { outDir: root },
+      preview: {
+        host: '127.0.0.1',
+        headers: { 'Cache-Control': 'no-store' },
+      },
+      plugins: [{
+        name: 'active-book-reader-availability',
+        configurePreviewServer(previewServer) {
+          previewServer.middlewares.use((_req, res, next) => {
+            if (!isAvailable) {
+              res.writeHead(503).end('Reader build is not available');
+
+              return;
+            }
+
+            next();
+          });
+        },
+      }],
+    });
   };
 
   const open = async (): Promise<string> => {
     await checkOutput(root);
 
-    if (closed) {
+    if (isClosed) {
       throw new Error('Сервер редактора уже остановлен');
     }
 
     if (!server) {
-      const started = await preview({
-        configFile: false,
-        root: path.dirname(root),
-        appType: 'mpa',
-        build: { outDir: root },
-        preview: {
-          host: '127.0.0.1',
-          headers: { 'Cache-Control': 'no-store' },
-        },
-        plugins: [{
-          name: 'active-book-reader-availability',
-          configurePreviewServer(previewServer) {
-            previewServer.middlewares.use((_req, res, next) => {
-              if (!available) {
-                res.writeHead(503).end('Reader build is not available');
+      const started = await startServer();
 
-                return;
-              }
-
-              next();
-            });
-          },
-        }],
-      });
-
-      if (closed) {
+      if (isClosed) {
         started.httpServer.close();
 
         throw new Error('Сервер редактора уже остановлен');
@@ -89,7 +103,7 @@ export const createReaderPreview = (root: string) => {
   };
 
   const close = async () => {
-    closed = true;
+    isClosed = true;
     setAvailable(false);
 
     const httpServer = server?.httpServer;

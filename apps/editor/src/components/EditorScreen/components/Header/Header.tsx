@@ -51,13 +51,14 @@ export const Header = ({
     onPreview,
   } = build;
 
+  const isBuilding = buildState === 'building';
   let buttonBuildLabel = 'Собрать книгу';
 
-  if (buildState === 'building') {
+  if (isBuilding) {
     buttonBuildLabel = 'Сборка...';
   }
 
-  const buildButtonIsDisabled = buildIsDisabled || buildState === 'building';
+  const buildButtonIsDisabled = buildIsDisabled || isBuilding;
   const previewButtonIsDisabled = buildButtonIsDisabled || !hasProject;
 
   let previewTitle = 'Собрать текущую книгу и открыть в новой вкладке';
@@ -97,7 +98,7 @@ export const Header = ({
 
         {!hasProject && (
           <small>
-            Сначала сохраните проект для предпросмотра
+            {previewTitle}
           </small>
         )}
       </div>

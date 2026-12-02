@@ -33,7 +33,7 @@ type CompletedBuild = BuildResult & {
 
 type CompleteBuild = (sessionId: string, openPreview: boolean) => Promise<CompletedBuild | null>;
 
-type Data = {
+type JsonResponse = {
   res: ServerResponse;
   statusCode: number;
   payload: unknown;
@@ -43,7 +43,7 @@ const sendJson = ({
   res,
   statusCode,
   payload,
-}: Data): void => {
+}: JsonResponse): void => {
   res.statusCode = statusCode;
   res.setHeader('content-type', 'application/json');
 
@@ -52,7 +52,7 @@ const sendJson = ({
   res.end(body);
 };
 
-type Error = {
+type ErrorResponse = {
   res: ServerResponse;
   statusCode: number;
   message: string;
@@ -62,7 +62,7 @@ const sendError = ({
   res,
   statusCode,
   message,
-}: Error): void => {
+}: ErrorResponse): void => {
   const payload = {
     ok: false,
     error: message,
@@ -248,9 +248,13 @@ const withErrorHandling = (
     } catch (error) {
       console.error('[book-builder]', error);
 
-      const message = error instanceof Error
-        ? error.stack ?? error.message
-        : String(error);
+      let message: string;
+
+      if (error instanceof Error) {
+        message = error.stack ?? error.message;
+      } else {
+        message = String(error);
+      }
 
       sendError({
         res,
@@ -276,6 +280,20 @@ export function bookBuildPlugin({ repoRoot }: BuildPluginParams): Plugin {
 
       let isBuilding = false;
 
+      const buildAndRemoveSession = async (sessionId: string): Promise<BuildResult> => {
+        try {
+          const output = fs.lstatSync(outputRoot, { throwIfNoEntry: false });
+
+          if (output && !output.isDirectory()) {
+            throw new Error('Путь результата сборки dist-book должен быть каталогом');
+          }
+
+          return await completeBuildSession(repoRoot, sessionId);
+        } finally {
+          await removeBuildSession(repoRoot, sessionId);
+        }
+      };
+
       const completeBuild: CompleteBuild = async (sessionId, openPreview) => {
         if (isBuilding) {
           return null;
@@ -285,19 +303,7 @@ export function bookBuildPlugin({ repoRoot }: BuildPluginParams): Plugin {
         reader.setAvailable(false);
 
         try {
-          let result: BuildResult;
-
-          try {
-            const output = fs.lstatSync(outputRoot, { throwIfNoEntry: false });
-
-            if (output && !output.isDirectory()) {
-              throw new Error('Путь результата сборки dist-book должен быть каталогом');
-            }
-
-            result = await completeBuildSession(repoRoot, sessionId);
-          } finally {
-            await removeBuildSession(repoRoot, sessionId);
-          }
+          const result = await buildAndRemoveSession(sessionId);
 
           if (openPreview) {
             const readerUrl = await reader.open();

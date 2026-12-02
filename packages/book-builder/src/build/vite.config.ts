@@ -63,9 +63,11 @@ export const createViteConfig = ({
             const [name = ''] = names;
             const isFont = /\.(eot|otf|ttf|woff2?)$/i.test(name);
 
-            return isFont
-              ? 'app/fonts/[name]-[hash][extname]'
-              : 'app/[name]-[hash][extname]';
+            if (isFont) {
+              return 'app/fonts/[name]-[hash][extname]';
+            }
+
+            return 'app/[name]-[hash][extname]';
           },
         },
       },
