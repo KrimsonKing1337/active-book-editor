@@ -13,7 +13,8 @@ type BuildSessionResponse = {
 };
 
 type BuildCompleteResponse = BuildResult & {
-  ok: true
+  ok: true;
+  readerPath: string;
 };
 
 const getErrorMessage = async (response: Response): Promise<string> => {
@@ -95,7 +96,9 @@ const discardBuildSession = async (
 
 export const buildProject = async (
   storage: ProjectStorage,
-): Promise<BuildCompleteResponse> => {
+): Promise<BuildCompleteResponse & {
+  buildId: string
+}> => {
   const sessionId = await createBuildSession();
 
   try {
@@ -103,7 +106,9 @@ export const buildProject = async (
       await uploadBuildFile(sessionId, buildFile);
     }
 
-    return await completeBuildSession(sessionId);
+    const result = await completeBuildSession(sessionId);
+
+    return { ...result, buildId: sessionId };
   } catch (error) {
     await discardBuildSession(sessionId);
 

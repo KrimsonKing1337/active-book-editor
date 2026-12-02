@@ -25,11 +25,12 @@ import { PreviewSample, VisualBookPreview } from '../VisualBookPreview';
 
 import { useBookPages } from '../../book/useBookPages';
 
-import type { BuildState, TextBlock } from '../../@types';
+import type { TextBlock } from '../../@types';
 
 import {
   useAutosave,
   useBeforeUnload,
+  useBookBuild,
   useProjectActions,
   useProjectRestore,
   useSaveShortcut,
@@ -66,7 +67,6 @@ import {
 } from '../../constants';
 
 export const EditorWorkspace = () => {
-  const [buildState, setBuildState] = useState<BuildState>('idle');
   const [project, setProject] = useState<BookProject | null>(null);
   const [pendingRestore, setPendingRestore] = useState<PendingLocalProject | null>(null);
 
@@ -194,6 +194,7 @@ export const EditorWorkspace = () => {
     clearAutosaveTimer,
     replaceDocument,
     saveCurrentProject,
+    saveProjectSnapshot,
     waitForSaves,
   } = autosave;
 
@@ -212,7 +213,6 @@ export const EditorWorkspace = () => {
     handleSaveProject,
     handleContinueLastProject,
     handleForgetLastProject,
-    buildBook,
   } = useProjectActions({
     editor,
     pendingRestore,
@@ -226,7 +226,6 @@ export const EditorWorkspace = () => {
     setPendingRestore,
     setIsProjectBusy,
     setProjectMessage,
-    setBuildState,
   });
 
   useBeforeUnload(isDirty);
@@ -280,7 +279,16 @@ export const EditorWorkspace = () => {
   const projectName = project?.name ?? 'Без названия';
   const buttonIsDisabled = !editor || isProjectBusy;
   const structureButtonIsDisabled = !editor || isIsolated;
-  const buildStateLabel = getBuildStateLabel(buildState);
+  const headerBuild = useBookBuild({
+    session,
+    revision,
+    librariesRevision,
+    disabled: buttonIsDisabled,
+    saveProjectSnapshot,
+    setIsProjectBusy,
+    setProjectMessage,
+  });
+  const buildStateLabel = getBuildStateLabel(headerBuild.state);
 
   const editorScreenClassNames = classNames({
     [styles.EditorScreen]: true,
@@ -376,12 +384,6 @@ export const EditorWorkspace = () => {
     onInsertComponent: handleInsertCustomComponent,
   };
 
-  const headerBuild = {
-    state: buildState,
-    disabled: buttonIsDisabled,
-    onBuild: buildBook,
-  };
-
   let previewEffectName = '';
 
   if (preview.active) {
@@ -446,7 +448,7 @@ export const EditorWorkspace = () => {
               />
             )}
 
-            <div className={styles.BuildStatus} data-state={buildState}>
+            <div className={styles.BuildStatus} data-state={headerBuild.state}>
               {buildStateLabel}
             </div>
 

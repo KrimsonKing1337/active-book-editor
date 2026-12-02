@@ -74,6 +74,8 @@ export const createHeaderFixture = () => {
     build: {
       state: 'idle',
       disabled: false,
+      readerPath: null,
+      readerNotice: 'Сначала соберите книгу.',
       onBuild: commands.onBuildBook,
     },
   } satisfies ComponentProps<typeof Header>;

@@ -4,8 +4,6 @@ import type { Editor } from '@tiptap/core';
 
 import type { BookDocument } from '@active-book/book-builder/book';
 
-import { buildProject } from '@build/buildProject';
-
 import type { BookProject, PendingLocalProject } from '@project/@types';
 
 import {
@@ -16,8 +14,6 @@ import {
 } from '@project/projectService';
 
 import { getHasPendingProjectChanges } from '@project/pendingOperations';
-
-import type { BuildState } from '../@types';
 
 import { createEmptyBook } from '../book/documents';
 import { getProjectErrorMessage } from '../utils';
@@ -37,7 +33,6 @@ type UseProjectActionsParams = {
   setPendingRestore: StateSetter<PendingLocalProject | null>;
   setIsProjectBusy: StateSetter<boolean>;
   setProjectMessage: StateSetter<string>;
-  setBuildState: StateSetter<BuildState>;
 };
 
 export const useProjectActions = ({
@@ -53,7 +48,6 @@ export const useProjectActions = ({
   setPendingRestore,
   setIsProjectBusy,
   setProjectMessage,
-  setBuildState,
 }: UseProjectActionsParams) => {
   const confirmDiscardChanges = useCallback(() => {
     if (!isDirty && !getHasPendingProjectChanges()) {
@@ -232,60 +226,11 @@ export const useProjectActions = ({
     setProjectMessage,
   ]);
 
-  const buildBook = useCallback(async () => {
-    if (!editor || isProjectBusy) {
-      return;
-    }
-
-    setIsProjectBusy(true);
-    setBuildState('building');
-
-    try {
-      const savedProject = await saveCurrentProject();
-
-      if (!savedProject) {
-        setBuildState('idle');
-
-        return;
-      }
-
-      const { warnings } = await buildProject(savedProject.storage);
-      const messages = warnings.map(({ message }) => message);
-
-      setProjectMessage(messages.join('\n'));
-
-      setBuildState('success');
-    } catch (error) {
-      if (isAbortError(error)) {
-        setBuildState('idle');
-
-        return;
-      }
-
-      console.error('[book-builder]', error);
-
-      const msg = error instanceof Error ? error.message : String(error);
-
-      setBuildState('error');
-      setProjectMessage(msg);
-    } finally {
-      setIsProjectBusy(false);
-    }
-  }, [
-    editor,
-    isProjectBusy,
-    saveCurrentProject,
-    setIsProjectBusy,
-    setBuildState,
-    setProjectMessage,
-  ]);
-
   return {
     handleNewProject,
     handleOpenProject,
     handleSaveProject,
     handleContinueLastProject,
     handleForgetLastProject,
-    buildBook,
   };
 };

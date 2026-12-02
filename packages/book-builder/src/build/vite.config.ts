@@ -23,6 +23,7 @@ export const createViteConfig = ({
 
   return {
     root,
+    base: './',
 
     plugins: [
       react(),

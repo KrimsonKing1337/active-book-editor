@@ -1,6 +1,10 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { expect, test } from 'vitest';
+import {
+  expect,
+  test,
+  vi,
+} from 'vitest';
 
 import { Header } from '../Header';
 
@@ -92,4 +96,54 @@ test('distinguishes build progress from project busy and applies both build disa
   rerender(<Header {...props} build={{ ...props.build, state: 'error' }} />);
   expect(screen.getByRole('button', { name: 'Собрать книгу' })).toBeEnabled();
   expect(commands.onBuildBook).toHaveBeenCalledTimes(1);
+});
+
+test('opens the current build in a separate tab without running a build or save', async () => {
+  const { props, commands } = createHeaderFixture();
+  const user = userEvent.setup();
+  const { rerender } = render(<Header {...props} />);
+  const reader = screen.getByRole('button', { name: 'Открыть собранную книгу' });
+
+  expect(reader).toBeDisabled();
+  expect(reader).toHaveAccessibleDescription('Сначала соберите книгу.');
+
+  const readerPath = '/__active-book/reader/current/';
+  const build = { ...props.build, readerPath };
+
+  rerender(<Header {...props} build={{ ...build, state: 'building' }} />);
+  expect(reader).toBeDisabled();
+
+  const open = vi.spyOn(window, 'open').mockReturnValue(null);
+  const readerNotice = 'Сборка без последних изменений.';
+
+  try {
+    rerender(<Header
+      {...props}
+      build={{
+        ...build,
+        state: 'success',
+        readerNotice,
+      }}
+    />);
+    expect(reader).toBeEnabled();
+    expect(reader).toHaveAccessibleDescription(readerNotice);
+    await user.click(reader);
+    await user.click(reader);
+    expect(open.mock.calls).toEqual([
+      [
+        readerPath,
+        '_blank',
+        'noopener,noreferrer',
+      ],
+      [
+        readerPath,
+        '_blank',
+        'noopener,noreferrer',
+      ],
+    ]);
+    expect(commands.onBuildBook).not.toHaveBeenCalled();
+    expect(commands.onSaveProject).not.toHaveBeenCalled();
+  } finally {
+    open.mockRestore();
+  }
 });

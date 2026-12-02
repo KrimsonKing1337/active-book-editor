@@ -36,7 +36,11 @@ export const createBuildSession = async (repoRoot: string): Promise<string> => {
 export const removeBuildSession = async (
   repoRoot: string,
   sessionId: string): Promise<void> => {
-  const sessionRoot = getActiveSessionRoot(repoRoot, sessionId);
+  if (!activeBuildSessions.has(sessionId)) {
+    return;
+  }
+
+  const sessionRoot = getSessionRoot(repoRoot, sessionId);
 
   try {
     await fs.rm(sessionRoot, {

@@ -167,6 +167,31 @@ or used custom definition causes a build error.
 The built Reader derives the page count from the array. BookPage receives content
 and a permanent ID. AppWrapper owns the runtime collections across navigation.
 
+### Opening a built book from Editor
+
+Start Editor with `npm run dev`. **Собрать книгу** saves the current authored
+snapshot through the normal project save queue and sends it to Builder. After
+success, **Открыть собранную книгу** opens the built Reader in a separate tab.
+The original tab retains the current page, editor history, catalog and effect stand.
+Author changes after the saved revision or new imports make the build appear stale.
+The previous output remains available until a build starts writing `dist-book`.
+Changes made to project files outside Editor are outside this revision check.
+
+The Vite dev plugin serves only the current build under `/__active-book/reader/<build-id>/`.
+It uses `send` for HTTP GET, HEAD, MIME types and media byte ranges. Resolved files
+must be inside `dist-book` even when symlinks are present. The general Vite file
+middleware excludes the output and Builder's temporary directories. Browser
+responses use `Cache-Control: no-store`; a rejected or superseded URL returns 404.
+The plugin forgets its confirmed result on restart. Once Builder starts, the
+previous URL is retired even if the build fails partway through. Replacing
+`index.html` from the CLI also retires the previous URL. Run CLI builds and Editor
+builds in sequence when they share the same workspace.
+
+Builder uses a relative Vite `base`. Reader also resolves the bundled dotLottie
+WASM relative to its HTML. The same files can be served at a site root or under a
+directory. The Editor endpoint and toolbar controls belong to the development
+environment. `npm run build:book` and `npm run preview` remain available for CLI use.
+
 
 ## Core integration
 

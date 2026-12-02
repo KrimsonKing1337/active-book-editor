@@ -14,7 +14,10 @@ const getDefaultGeometry = (): PanelGeometry => {
   const innerWidth = window.innerWidth - 32;
 
   const width = Math.min(500, Math.max(240, innerWidth));
-  const availableHeight = window.innerHeight - 32;
+  const toolbar = document.querySelector('[data-editor-toolbar]');
+  const toolbarBottom = toolbar?.getBoundingClientRect().bottom ?? 0;
+  const y = Math.max(32, Math.min(toolbarBottom + 8, window.innerHeight - 60));
+  const availableHeight = window.innerHeight - y - 16;
   const height = Math.min(680, Math.max(240, availableHeight));
 
   const pageBounds = document.querySelector('#story-viewport')?.getBoundingClientRect();
@@ -24,7 +27,7 @@ const getDefaultGeometry = (): PanelGeometry => {
 
   return {
     x,
-    y: 32,
+    y,
     width,
     height,
   };

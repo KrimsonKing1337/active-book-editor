@@ -1,3 +1,5 @@
+import { useId } from 'react';
+
 import type { BuildState } from '../../@types';
 
 import type {
@@ -21,6 +23,8 @@ import styles from './Header.module.scss';
 type HeaderBuildProp = {
   state: BuildState;
   disabled: boolean;
+  readerPath: string | null;
+  readerNotice: string;
   onBuild: () => Promise<void>;
 };
 
@@ -44,6 +48,8 @@ export const Header = ({
   const {
     state: buildState,
     disabled: buildIsDisabled,
+    readerPath,
+    readerNotice,
     onBuild,
   } = build;
 
@@ -54,9 +60,22 @@ export const Header = ({
   }
 
   const buildButtonIsDisabled = buildIsDisabled || buildState === 'building';
+  const readerIsDisabled = !readerPath || buildState === 'building';
+  const readerNoticeId = useId();
+  let readerDescription: string | undefined;
+
+  if (readerNotice) {
+    readerDescription = readerNoticeId;
+  }
+
+  const handleOpenReader = () => {
+    if (readerPath && !readerIsDisabled) {
+      window.open(readerPath, '_blank', 'noopener,noreferrer');
+    }
+  };
 
   return (
-    <header className={styles.Header}>
+    <header className={styles.Header} data-editor-toolbar>
       <ProjectStatus {...projectStatus} />
 
       <div className={styles.Actions}>
@@ -73,6 +92,19 @@ export const Header = ({
         >
           {buttonBuildLabel}
         </button>
+
+        <div className={styles.ReaderControl}>
+          <button
+            type="button"
+            disabled={readerIsDisabled}
+            aria-describedby={readerDescription}
+            onClick={handleOpenReader}
+          >
+            Открыть собранную книгу
+          </button>
+
+          <span id={readerNoticeId} role="status">{readerNotice}</span>
+        </div>
       </div>
     </header>
   );

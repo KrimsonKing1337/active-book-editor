@@ -14,6 +14,11 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const repoRoot = path.resolve(__dirname, '../..');
 const coreRoot = path.resolve(repoRoot, '../active-book-core');
+const builderFiles = [
+  '**/.active-book-build/**',
+  '**/.active-book-temp/**',
+  '**/dist-book/**',
+];
 
 export default defineConfig(({ mode }) => {
   return {
@@ -36,6 +41,18 @@ export default defineConfig(({ mode }) => {
     server: {
       fs: {
         allow: [repoRoot, path.join(coreRoot, 'lib/src/assets')],
+        deny: [
+          '.env',
+          '.env.*',
+          '*.{crt,pem,key,p12,pfx,cer,der}',
+          '.npmrc',
+          '.yarnrc.yml',
+          '**/.git/**',
+          ...builderFiles,
+        ],
+      },
+      watch: {
+        ignored: builderFiles,
       },
     },
     css: {

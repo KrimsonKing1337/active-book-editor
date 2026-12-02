@@ -15,7 +15,7 @@ import { markProjectStylesSaved } from '@project/pendingOperations';
 
 import { AUTO_SAVE_DELAY, getProjectErrorMessage } from '../utils';
 
-import type { StateSetter } from './@types';
+import type { SavedBookSnapshot, StateSetter } from './@types';
 
 type UseAutosaveParams = {
   editor: Editor | null;
@@ -148,7 +148,7 @@ export const useAutosave = ({
     setShowSavedStatus,
   ]);
 
-  const saveCurrentProject = useCallback((): Promise<BookProject | null> => {
+  const saveProjectSnapshot = useCallback((): Promise<SavedBookSnapshot | null> => {
     if (!editor) {
       return Promise.resolve(null);
     }
@@ -173,8 +173,10 @@ export const useAutosave = ({
         target = await createLocalProject(book);
       }
 
+      const saved = { project: target, revision };
+
       if (session !== sessionRef.current) {
-        return target;
+        return saved;
       }
 
       projectRef.current = target;
@@ -191,7 +193,7 @@ export const useAutosave = ({
         scheduleAutosave();
       }
 
-      return target;
+      return saved;
     });
     // Both manual and automatic writes use this queue, including failures.
     saveQueueRef.current = job.then(() => {}, () => {});
@@ -209,6 +211,12 @@ export const useAutosave = ({
     setIsDirty,
     setShowSavedStatus,
   ]);
+
+  const saveCurrentProject = useCallback(async () => {
+    const saved = await saveProjectSnapshot();
+
+    return saved?.project ?? null;
+  }, [saveProjectSnapshot]);
 
   useEffect(() => {
     projectRef.current = project;
@@ -256,6 +264,7 @@ export const useAutosave = ({
     clearAutosaveTimer,
     replaceDocument,
     saveCurrentProject,
+    saveProjectSnapshot,
     waitForSaves,
   };
 };

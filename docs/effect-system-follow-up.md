@@ -14,6 +14,12 @@ The catalog and effect settings continue in the same floating window.
 Editor mode retains its technical visual playback, including built-in video.
 Author autoplay remains a Reader behavior.
 
+## Built Reader preview
+
+Available from the Editor dev server. Build the saved snapshot with
+**Собрать книгу**, then use **Открыть собранную книгу** to open Reader in a new
+tab. [Workflow and limitations](multipage-books.md#opening-a-built-book-from-editor).
+
 ## Physical hardware acceptance
 
 Automated tests cover device ownership, stale requests, stop signals and
