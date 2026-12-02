@@ -15,6 +15,8 @@ export const LibraryControls = ({
   onImport,
   onInsertComponent,
 }: LibraryControlsProps) => {
+  const addButtonDisabled = disabled || insertDisabled;
+
   return (
     <>
       <button type="button" disabled={disabled} onClick={() => onImport()}>
@@ -34,7 +36,7 @@ export const LibraryControls = ({
           <button
             key={id}
             type="button"
-            disabled={disabled || insertDisabled}
+            disabled={addButtonDisabled}
             title={description}
             onClick={() => onInsertComponent(packageName, name)}
           >

@@ -6,16 +6,15 @@ import {
   visualNeedsAsset,
 } from '@active-book/book-builder/visualEffects';
 
+import type { PageEffectsContextValue } from '@components/EditorScreen/components/PageEffects/context/@types';
+
 import type { EditableEffect } from '../PageEffects/context/drafts';
-import type { usePageEffects, useBackgroundStylePreviews } from '../PageEffects/context';
+import type { useBackgroundStylePreviews } from '../PageEffects/context';
 
 import { resolveBackgroundPreview } from './resolveBackgroundPreview';
 import { resolveFramePreview } from './resolveFramePreview';
 
-type VisualStyles = Pick<
-  ReturnType<typeof usePageEffects>,
-  'frameItemPreviews' | 'frameStylePreviews'
-> & {
+type VisualStyles = Pick<PageEffectsContextValue, 'frameItemPreviews' | 'frameStylePreviews'> & {
   backgroundStyles: ReturnType<typeof useBackgroundStylePreviews>;
 };
 
@@ -38,18 +37,31 @@ export const resolveVisualPreview = ({
       stylePreviews: frameStylePreviews,
     });
 
+    const draftValue = {
+      ...draft,
+      options,
+    };
+
     return draftToVisual({
-      draft: { ...draft, options },
+      draft: draftValue,
       pageIds: effect.pageIds,
       previous: effect,
     });
   }
 
   if (draft?.type === 'background') {
-    const options = resolveBackgroundPreview({ effect: draft, stylePreviews: backgroundStyles });
+    const options = resolveBackgroundPreview({
+      effect: draft,
+      stylePreviews: backgroundStyles,
+    });
+
+    const draftValue = {
+      ...draft,
+      options,
+    };
 
     return draftToVisual({
-      draft: { ...draft, options },
+      draft: draftValue,
       pageIds: effect.pageIds,
       previous: effect,
     });
@@ -67,5 +79,7 @@ export const compileIsolatedPreview = (
   }
 
   // This lifetime binds the registration to the existing canvas position only.
-  return [compileVisualEffect(effect, { type: 'page', page })];
+  const preview = compileVisualEffect(effect, { type: 'page', page });
+
+  return [preview];
 };

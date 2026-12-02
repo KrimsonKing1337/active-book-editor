@@ -1,7 +1,4 @@
-import {
-  type SyntheticEvent,
-  useState,
-} from 'react';
+import { type SyntheticEvent, useState } from 'react';
 
 import type { VisualEffectRegistration } from '@active-book/types';
 
@@ -17,9 +14,10 @@ import {
 import { useBackgroundStylePreviews, usePageEffects } from '../PageEffects/context';
 
 import type { VisualBookPreviewProps } from './@types';
+
+import { useVisualAssets } from './useVisualAssets';
 import { PreviewRegistrations } from './components';
 import { compileIsolatedPreview, resolveVisualPreview } from './utils';
-import { useVisualAssets } from './useVisualAssets';
 
 import previewStyles from '../../EditorScreen.module.scss';
 
@@ -42,21 +40,30 @@ export const VisualBookPreview = ({
     frameStylePreviews,
     activeEffectId,
   } = usePageEffects();
+
   const backgroundStyles = useBackgroundStylePreviews();
+
   const [failedMedia, setFailedMedia] = useState('');
+
   const isolatedEffect = isolatedPreview?.effect;
+
   const styles = {
     frameItemPreviews,
     frameStylePreviews,
     backgroundStyles,
   };
-  const page = book.pages.findIndex(({ id }) => id === pageId) + 1;
+
+  const pageIndex = book.pages.findIndex(({ id }) => id === pageId);
+  const page = pageIndex + 1;
 
   let compiled: VisualEffectRegistration[] = [];
   let assetIsMissing = false;
 
   if (isolatedEffect?.kind === 'visual') {
-    const draft = allEffects.find(({ id }) => id === isolatedEffect?.id);
+    const draft = allEffects.find(({ id }) => {
+      return id === isolatedEffect?.id;
+    });
+
     const effect = resolveVisualPreview({
       effect: isolatedEffect,
       draft,
@@ -66,23 +73,30 @@ export const VisualBookPreview = ({
     assetIsMissing = visualNeedsAsset(effect.options);
     compiled = compileIsolatedPreview(effect, page);
   } else if (!isolatedEffect) {
-    const visualDrafts = new Map(effects.map((effect) => [effect.id, effect]));
-    const previewEffects = book.effects.map((effect) => {
-      if (effect.kind !== 'visual') {
-        return effect;
+    const visualDrafts = new Map(effects.map((cur) => [cur.id, cur]));
+
+    const previewEffects = book.effects.map((effectCur) => {
+      if (effectCur.kind !== 'visual') {
+        return effectCur;
       }
 
+      const draft = visualDrafts.get(effectCur.id);
+
       return resolveVisualPreview({
-        effect,
-        draft: visualDrafts.get(effect.id),
+        effect: effectCur,
+        draft,
         ...styles,
       });
     });
 
-    compiled = compileVisualEffects({ ...book, effects: previewEffects });
+    compiled = compileVisualEffects({
+      ...book,
+      effects: previewEffects,
+    });
   }
 
   const { registrations, errors } = useVisualAssets(compiled);
+
   const hidden = registrations.filter(({ effect }) => {
     if (isolatedEffect) {
       return false;
@@ -95,23 +109,30 @@ export const VisualBookPreview = ({
     }
 
     return !showFrameEffects;
-  }).map(({ effect }) => effect.id);
+  });
+
+  const hiddenIds = hidden.map(({ effect }) => effect.id);
 
   let mediaKey = '';
   let message = '';
 
   if (isolatedPreview && isolatedEffect?.kind === 'visual') {
+    const params = registrations.map(({ effect }) => {
+      return effect.params;
+    });
+
     mediaKey = JSON.stringify([
       isolatedPreview.number,
-      registrations.map(({ effect }) => effect.params),
+      params,
     ]);
 
     const missing = missingVisualDefinitions(compiled, definitions);
+    const missingAsString = missing.join(', ');
 
     if (assetIsMissing) {
       message = 'Ассет не выбран';
     } else if (missing.length) {
-      message = `Не загружено определение эффекта: ${missing.join(', ')}`;
+      message = `Не загружено определение эффекта: ${missingAsString}`;
     } else if (errors.size) {
       message = [...errors.values()].join('\n');
     } else if (failedMedia === mediaKey) {
@@ -141,9 +162,15 @@ export const VisualBookPreview = ({
     return { id: pageCur.id, content };
   });
 
+  const previewKey = isolatedPreview?.number ?? 'page';
+
   return (
     <div className={previewStyles.PreviewContents} onErrorCapture={handleMediaError}>
-      {message && <p className={previewStyles.PreviewNotice} role="status">{message}</p>}
+      {message && (
+        <p className={previewStyles.PreviewNotice} role="status">
+          {message}
+        </p>
+      )}
 
       <AppWrapper
         bookKey={session}
@@ -151,12 +178,12 @@ export const VisualBookPreview = ({
         storyPages={storyPages}
         config={config}
         tableOfContents={[]}
-        hiddenVisualEffects={hidden}
+        hiddenVisualEffects={hiddenIds}
         selectedVisualEffectId={activeEffectId}
         editorTools={
           <>
             <PreviewRegistrations
-              key={`registrations:${isolatedPreview?.number ?? 'page'}`}
+              key={`registrations:${previewKey}`}
               pageCount={book.pages.length}
               registrations={registrations}
               definitions={definitions}

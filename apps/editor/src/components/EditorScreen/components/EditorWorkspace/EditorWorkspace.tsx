@@ -1,4 +1,5 @@
 import {
+  type KeyboardEvent,
   useCallback,
   useEffect,
   useRef,
@@ -34,11 +35,11 @@ import {
   useSaveShortcut,
 } from '../../hooks';
 
-import { CustomComponentsWarningModal } from '../CustomComponentsWarningModal';
 import { Header } from '../Header';
 import { PageEffects, PageEffectsProvider } from '../PageEffects';
 import { AudioInstances } from '../PageEffects/components';
 import { RestoreBanner } from '../RestoreBanner';
+import { CustomComponentsWarningModal } from '../CustomComponentsWarningModal';
 
 import {
   editorConfig,
@@ -49,8 +50,11 @@ import {
   insertTextBlock,
 } from '../../utils';
 
-import { useCanvasInteraction, useLibraryImport } from './hooks';
-import { useIsolatedPreview } from './hooks/useIsolatedPreview';
+import {
+  useCanvasInteraction,
+  useLibraryImport,
+  useIsolatedPreview,
+} from './hooks';
 
 import styles from '../../EditorScreen.module.scss';
 
@@ -144,8 +148,11 @@ export const EditorWorkspace = () => {
   });
 
   const pageScope = `${session}:${activePage.id}`;
+
   const preview = useIsolatedPreview({ effects: book.effects, pageScope });
+
   const isIsolated = Boolean(preview.active);
+
   let previewScope = pageScope;
 
   if (preview.active) {
@@ -238,10 +245,7 @@ export const EditorWorkspace = () => {
     setProjectMessage,
   });
 
-  const {
-    isNodeSelectionActive,
-    handleCanvasKeyDown,
-  } = useCanvasInteraction(editor);
+  const { isNodeSelectionActive, handleCanvasKeyDown } = useCanvasInteraction(editor);
 
   useEffect(() => {
     localStorage.setItem(SHOW_STRUCTURE_STORAGE_KEY, String(showStructure));
@@ -297,18 +301,25 @@ export const EditorWorkspace = () => {
     insertTextBlock(editor, block);
   };
 
+  const handleCanvasKeyDownCapture = (e: KeyboardEvent<HTMLElement>) => {
+    if (!isIsolated) {
+      handleCanvasKeyDown(e);
+    }
+  };
+
   const pageEffects = (
     <PageEffects
       key={session}
       pageId={activePage.id}
       catalog={catalog}
       project={project}
+      isIsolated={isIsolated}
+      previewScope={previewScope}
+
       onSaveProject={saveCurrentProject}
       onOpenPreview={preview.open}
       onClosePreview={preview.close}
       onReturnToPage={returnToPage}
-      previewScope={previewScope}
-      isIsolated={isIsolated}
     />
   );
 
@@ -343,6 +354,7 @@ export const EditorWorkspace = () => {
     showFrameEffects,
     structureButtonIsDisabled,
     previewActive: isIsolated,
+
     onToggleStructure: toggleStructure,
     onToggleNarrative: () => setShowNarrative((visible) => !visible),
     onToggleBackgrounds: () => setShowBackgrounds((visible) => !visible),
@@ -369,6 +381,12 @@ export const EditorWorkspace = () => {
     disabled: buttonIsDisabled,
     onBuild: buildBook,
   };
+
+  let previewEffectName = '';
+
+  if (preview.active) {
+    previewEffectName = preview.active.effect.name;
+  }
 
   return (
     <ProjectAssetsProvider project={project}>
@@ -435,15 +453,13 @@ export const EditorWorkspace = () => {
             <main
               ref={preview.canvasRef}
               className={styles.Canvas}
-              onKeyDownCapture={(event) => {
-                if (!isIsolated) {
-                  handleCanvasKeyDown(event);
-                }
-              }}
+              onKeyDownCapture={handleCanvasKeyDownCapture}
             >
               {preview.active && (
                 <section className={styles.PreviewBar} aria-label="Режим предпросмотра">
-                  <strong>Изолированный предпросмотр · {preview.active.effect.name}</strong>
+                  <strong>
+                    Изолированный предпросмотр · {previewEffectName}
+                  </strong>
                 </section>
               )}
 
@@ -465,7 +481,9 @@ export const EditorWorkspace = () => {
                   page={activePosition}
                 />
 
-                {isIsolated && <PreviewSample />}
+                {isIsolated && (
+                  <PreviewSample />
+                )}
 
                 {!isIsolated && (
                   <div data-editor-page-id={activePage.id}>

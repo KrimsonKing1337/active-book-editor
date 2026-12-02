@@ -10,7 +10,6 @@ import type {
   FilterProperty,
 } from '@active-book/book-builder/effects';
 
-
 import { resolveStyle } from '@active-book/book-builder/effects';
 
 import { Button } from '../../../EffectControls';
@@ -55,8 +54,10 @@ const getDrafts = (operations: FilterOperation[] | undefined): FilterDraft[] => 
       value = rawValue.slice(0, -unit.length);
     }
 
+    const id = operationCur.id ?? crypto.randomUUID();
+
     return {
-      id: operationCur.id ?? crypto.randomUUID(),
+      id,
       property: operationCur.property,
       function: operationCur.function,
       value,
@@ -68,6 +69,7 @@ export const FilterSettings = ({ operations, onApply }: FilterSettingsProps) => 
   const [drafts, setDrafts] = useState<FilterDraft[]>(() => getDrafts(operations));
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [error, setError] = useState('');
+
   const applied = useRef(operations);
 
   useEffect(() => {
@@ -76,6 +78,7 @@ export const FilterSettings = ({ operations, onApply }: FilterSettingsProps) => 
     }
 
     applied.current = operations;
+
     setDrafts(getDrafts(operations));
   }, [operations]);
 

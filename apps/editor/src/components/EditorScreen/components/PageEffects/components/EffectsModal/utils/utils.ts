@@ -33,8 +33,10 @@ const getDefaultGeometry = (): PanelGeometry => {
 export const fitPanelToViewport = (geometry: PanelGeometry): PanelGeometry => {
   const availableWidth = Math.max(240, window.innerWidth - 32);
   const availableHeight = Math.max(240, window.innerHeight - 32);
+
   const width = Math.min(Math.max(getMinimumWidth(), geometry.width), availableWidth);
   const height = Math.min(Math.max(240, geometry.height), availableHeight);
+
   const x = Math.max(16, Math.min(geometry.x, window.innerWidth - width - 16));
   const y = Math.max(16, Math.min(geometry.y, window.innerHeight - 60));
 

@@ -1,6 +1,6 @@
 import {
-  Fragment,
   type UIEvent,
+  Fragment,
   useLayoutEffect,
   useRef,
   useState,
@@ -16,15 +16,14 @@ import { Button } from '../EffectControls';
 
 import type { CatalogView, EffectsModalProps } from './@types';
 
+import { usePanelGeometry, useSettingsActivation } from './hooks';
+
 import {
   assignEffectFolder,
   missingEffectAsset,
   viewTitle,
+  getModalContent,
 } from './utils';
-
-import { getModalContent } from './utils/content';
-
-import { usePanelGeometry, useSettingsActivation } from './hooks';
 
 import {
   CatalogViewPanel,
@@ -46,6 +45,7 @@ export const EffectsModal = ({
   styleSaveError,
   previewScope,
   isIsolated,
+
   onClose,
   onOpenPreview,
   onReturnToPage,
@@ -125,14 +125,18 @@ export const EffectsModal = ({
       return;
     }
 
-    const latest = currentCatalog.effects.find(({ id }) => id === effect.id);
+    const latest = currentCatalog.effects.find(({ id }) => {
+      return id === effect.id;
+    });
 
     if (!latest || latest.folderId === folderId) {
       return;
     }
 
     if (folderId) {
-      const folderExists = currentCatalog.effectFolders.some(({ id }) => id === folderId);
+      const folderExists = currentCatalog.effectFolders.some(({ id }) => {
+        return id === folderId;
+      });
 
       if (!folderExists) {
         return;
@@ -302,7 +306,9 @@ export const EffectsModal = ({
               </p>
             )}
 
-            <Fragment key={previewScope}>{content}</Fragment>
+            <Fragment key={previewScope}>
+              {content}
+            </Fragment>
           </>
         )}
       </>
@@ -326,8 +332,9 @@ export const EffectsModal = ({
         title={title}
         description={description}
         isCollapsed={isCollapsed}
-        showBackButton={!showCatalog && !isCollapsed}
         isIsolated={isIsolated}
+        showBackButton={!showCatalog && !isCollapsed}
+
         onReturnToPage={onReturnToPage}
         onBack={handleBack}
         onToggleCollapsed={handleToggleCollapsed}
@@ -348,7 +355,6 @@ export const EffectsModal = ({
           {styleSaveError}
         </p>
       )}
-
     </Rnd>,
     document.body,
   );

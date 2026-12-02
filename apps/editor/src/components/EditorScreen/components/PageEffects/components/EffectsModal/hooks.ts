@@ -17,8 +17,8 @@ import {
   fitPanelToViewport,
   getSavedGeometry,
   getRndOptions,
-  PANEL_GEOMETRY_KEY,
   parseScope,
+  PANEL_GEOMETRY_KEY,
 } from './utils';
 
 export const usePanelGeometry = () => {
@@ -26,11 +26,15 @@ export const usePanelGeometry = () => {
   const [isCollapsed, setIsCollapsed] = useState(false);
 
   useLayoutEffect(() => {
-    const handleViewportResize = () => setGeometry(fitPanelToViewport);
+    const handleViewportResize = () => {
+      setGeometry(fitPanelToViewport);
+    };
 
     window.addEventListener('resize', handleViewportResize);
 
-    return () => window.removeEventListener('resize', handleViewportResize);
+    return () => {
+      window.removeEventListener('resize', handleViewportResize);
+    };
   }, []);
 
   const saveGeometry = (next: PanelGeometry) => {
@@ -125,26 +129,37 @@ type SettingsActivationOptions = {
   onUpdate: EffectsModalProps['onUpdateEffect'];
 };
 
+type SettingsActivationIdentity = {
+  effectId: string | undefined
+  scope: string
+  isCollapsed: boolean
+};
+
+type SettingsActivationLoading = {
+  identity: SettingsActivationIdentity;
+  message: string
+};
+
 export const useSettingsActivation = ({
   effectId,
   scope,
   isCollapsed,
   onUpdate,
 }: SettingsActivationOptions) => {
-  const identity = useMemo(() => ({
-    effectId,
-    scope,
-    isCollapsed,
-  }), [
+  const identity = useMemo<SettingsActivationIdentity>(() => {
+    return {
+      effectId,
+      scope,
+      isCollapsed,
+    };
+  }, [
     effectId,
     scope,
     isCollapsed,
   ]);
-  const active = useRef<typeof identity | null>(null);
-  const [loading, setLoading] = useState<{
-    identity: typeof identity;
-    message: string
-  } | null>(null);
+
+  const [loading, setLoading] = useState<SettingsActivationLoading | null>(null);
+  const active = useRef<SettingsActivationIdentity | null>(null);
 
   useLayoutEffect(() => {
     active.current = identity;

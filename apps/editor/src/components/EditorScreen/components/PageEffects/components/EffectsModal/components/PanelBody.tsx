@@ -45,7 +45,10 @@ export const PanelBody = ({
       {loadingMessage && (
         <div className={styles.LoadingOverlay} role="status" aria-live="polite">
           <span className={styles.LoadingSpinner} aria-hidden="true" />
-          <span>{loadingMessage}</span>
+
+          <span>
+            {loadingMessage}
+          </span>
         </div>
       )}
     </div>

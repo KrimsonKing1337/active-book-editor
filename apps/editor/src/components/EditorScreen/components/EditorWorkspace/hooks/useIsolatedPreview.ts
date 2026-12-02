@@ -18,8 +18,14 @@ type IsolatedPreviewOptions = {
   pageScope: string;
 };
 
+type IsolatedPreviewActiveEffect = {
+  effect: AuthoredEffect;
+  number: number
+};
+
 export const useIsolatedPreview = ({ effects, pageScope }: IsolatedPreviewOptions) => {
   const [request, setRequest] = useState<PreviewRequest | null>(null);
+
   const former = useRef<PreviewRequest | null>(null);
   const serial = useRef(0);
   const canvasRef = useRef<HTMLElement>(null);
@@ -61,28 +67,33 @@ export const useIsolatedPreview = ({ effects, pageScope }: IsolatedPreviewOption
   ]);
 
   const open = (effectId: string) => {
-    if (!effects.some(({ id }) => id === effectId)) {
+    const someEffect = effects.some(({ id }) => id === effectId);
+
+    if (!someEffect) {
       return;
     }
 
     const narrative = canvasRef.current?.querySelector('#narrative');
 
     serial.current += 1;
+
+    const scrollTop = narrative?.scrollTop ?? 0;
+
     setRequest({
       effectId,
       pageScope,
-      scrollTop: narrative?.scrollTop ?? 0,
+      scrollTop,
       number: serial.current,
     });
   };
 
-  const close = () => setRequest(null);
+  const close = () => {
+    setRequest(null);
+  };
 
   const number = request?.number ?? 0;
-  let active: {
-    effect: AuthoredEffect;
-    number: number
-  } | undefined;
+
+  let active: IsolatedPreviewActiveEffect | undefined;
 
   if (effect) {
     active = { effect, number };

@@ -8,8 +8,8 @@ type HeaderProps = {
   isCollapsed: boolean;
   showBackButton: boolean;
   isIsolated: boolean;
-  onReturnToPage: () => void;
 
+  onReturnToPage: () => void;
   onBack: () => void;
   onToggleCollapsed: () => void;
   onClose: () => void;
@@ -21,8 +21,8 @@ export const Header = ({
   isCollapsed,
   showBackButton,
   isIsolated,
-  onReturnToPage,
 
+  onReturnToPage,
   onBack,
   onToggleCollapsed,
   onClose,

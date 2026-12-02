@@ -228,6 +228,10 @@ const AudioInstance = ({
   );
 };
 
+type EffectWithPageIds = AudioEffectDraft & {
+  pageIds: string[];
+};
+
 export const AudioInstances = ({
   isolatedEffectId,
   project,
@@ -246,9 +250,7 @@ export const AudioInstances = ({
     eligibleIdsSet.add(activeEffectId);
   }
 
-  const audioEffects = allEffects.filter((effectCur): effectCur is AudioEffectDraft & {
-    pageIds: string[]
-  } => {
+  const audioEffects = allEffects.filter((effectCur): effectCur is EffectWithPageIds => {
     if (effectCur.type !== 'audio') {
       return false;
     }
