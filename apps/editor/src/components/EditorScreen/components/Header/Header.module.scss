@@ -1,3 +1,5 @@
+@use '../../../../styles/controls';
+
 .Header {
   position: sticky;
   top: 0;
@@ -8,6 +10,8 @@
   align-items: center;
   justify-content: space-between;
   padding: 12px 16px;
+
+  color: controls.$text;
 
   background: #101010;
   border-bottom: 1px solid #303030;
@@ -20,9 +24,8 @@
   min-width: 180px;
 
   > span {
-    font-size: 12px;
-
-    opacity: 0.65;
+    color: controls.$muted-text;
+    font-size: 0.8125rem;
   }
 }
 
@@ -33,7 +36,8 @@
 }
 
 .SavedStatus {
-  font-size: 12px;
+  color: controls.$muted-text;
+  font-size: 0.75rem;
   font-weight: 400;
 
   opacity: 0;
@@ -41,7 +45,7 @@
   transition: opacity 200ms ease;
 
   &.isVisible {
-    opacity: 0.65;
+    opacity: 1;
   }
 }
 
@@ -52,14 +56,15 @@
   justify-content: flex-end;
 
   button {
-    padding: 8px 12px;
-
-    cursor: pointer;
-
-    &:disabled {
-      cursor: default;
-      opacity: 0.55;
+    &[aria-pressed='true'] {
+      @include controls.selected-button;
     }
+    @include controls.button;
+  }
+
+  > small {
+    color: controls.$muted-text;
+    font-size: 0.8125rem;
   }
 }
 

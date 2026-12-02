@@ -1,3 +1,5 @@
+@use '../../../../../../../../styles/controls';
+
 .Browser,
 .Filters,
 .List {
@@ -8,6 +10,26 @@
 .Filters {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
   align-items: end;
+
+  label {
+    font-size: 0.8125rem;
+  }
+
+  input[type='checkbox'] {
+    width: 16px;
+    height: 16px;
+    margin-inline-end: 4px;
+
+    vertical-align: middle;
+
+    accent-color: controls.$selected-border;
+    color-scheme: dark;
+
+    &:focus-visible {
+      outline: 2px solid controls.$focus-color;
+      outline-offset: 2px;
+    }
+  }
 }
 
 .Create,
@@ -61,23 +83,15 @@
   gap: 8px;
   align-items: baseline;
   width: 100%;
-  padding: 9px 10px;
 
-  color: #f5f5f5;
   text-align: left;
   overflow-wrap: anywhere;
-
-  background: #303030;
-  border: 1px solid #565656;
-  border-radius: 6px;
-  cursor: pointer;
-
-  &:hover {
-    background: #393939;
-  }
 
   span {
     color: #c3cce4;
     font-size: 12px;
   }
+
+  // Keep the taller list row for names and metadata.
+  @include controls.button(40px, 8px);
 }
