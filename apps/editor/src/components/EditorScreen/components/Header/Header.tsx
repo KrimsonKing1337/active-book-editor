@@ -21,7 +21,9 @@ import styles from './Header.module.scss';
 type HeaderBuildProp = {
   state: BuildState;
   disabled: boolean;
+  hasProject: boolean;
   onBuild: () => Promise<void>;
+  onPreview: () => Promise<void>;
 };
 
 export type HeaderProps = {
@@ -44,19 +46,29 @@ export const Header = ({
   const {
     state: buildState,
     disabled: buildIsDisabled,
+    hasProject,
     onBuild,
+    onPreview,
   } = build;
 
+  const isBuilding = buildState === 'building';
   let buttonBuildLabel = 'Собрать книгу';
 
-  if (buildState === 'building') {
+  if (isBuilding) {
     buttonBuildLabel = 'Сборка...';
   }
 
-  const buildButtonIsDisabled = buildIsDisabled || buildState === 'building';
+  const buildButtonIsDisabled = buildIsDisabled || isBuilding;
+  const previewButtonIsDisabled = buildButtonIsDisabled || !hasProject;
+
+  let previewTitle = 'Собрать текущую книгу и открыть в новой вкладке';
+
+  if (!hasProject) {
+    previewTitle = 'Сначала сохраните проект для предпросмотра';
+  }
 
   return (
-    <header className={styles.Header}>
+    <header className={styles.Header} data-editor-toolbar>
       <ProjectStatus {...projectStatus} />
 
       <div className={styles.Actions}>
@@ -73,6 +85,22 @@ export const Header = ({
         >
           {buttonBuildLabel}
         </button>
+
+        <button
+          type="button"
+          disabled={previewButtonIsDisabled}
+          title={previewTitle}
+          aria-description={previewTitle}
+          onClick={() => onPreview()}
+        >
+          Предпросмотр
+        </button>
+
+        {!hasProject && (
+          <small>
+            {previewTitle}
+          </small>
+        )}
       </div>
     </header>
   );

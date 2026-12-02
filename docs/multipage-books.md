@@ -167,6 +167,30 @@ or used custom definition causes a build error.
 The built Reader derives the page count from the array. BookPage receives content
 and a permanent ID. AppWrapper owns the runtime collections across navigation.
 
+### Opening a built book from Editor
+
+Start Editor locally with `npm run dev`. **Собрать книгу** saves the current
+authored document through the normal project save queue and sends it to Builder.
+**Предпросмотр** performs the same build and opens the result in a new tab.
+A project directory must be selected first, to avoid competing browser
+activation requirements for the directory picker and the new tab.
+The tab is reserved synchronously on click to avoid popup blocking; a failed
+or cancelled build closes it. The Editor keeps its page, history, catalog and
+stand. To view later edits, use Preview again.
+
+The build plugin starts one loopback-only Vite preview server on demand using
+Vite's JavaScript API, and reuses it until Editor stops. It serves only
+`dist-book/` with standard Vite static file handling, including media ranges.
+The output is checked for symlinks before serving. Requests are unavailable
+during an Editor build and after a failed build; a successful build restores
+availability. Responses use `Cache-Control: no-store`.
+
+This is a local development workflow with one shared build directory, not a
+deployment service or a snapshot of every build. Previously opened tabs may
+need to be reopened after rebuilding. Do not modify the output or run a CLI
+build concurrently with the Editor or its preview. Builder uses a relative
+Vite base; the dotLottie WASM URL is relative to the Reader HTML.
+`npm run build:book` and `npm run preview` remain available for CLI use.
 
 ## Core integration
 

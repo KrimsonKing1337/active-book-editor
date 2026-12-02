@@ -31,12 +31,12 @@ if (!root) {
 }
 
 const bookRuntime = createBookRuntime('reader');
+const lottieWasmUrl = new URL('./vendors/dotlottie-player.wasm', document.baseURI);
 
 const start = async (): Promise<void> => {
   const { components, libraries } = await loadCustomComponents();
 
   const definitions = createCustomVisualDefinitions(libraries, bookRuntime);
-
   const document = bookDocumentDefault as unknown as BuiltBookDocument;
 
   const missing = missingVisualDefinitions(document.visualEffects, definitions);
@@ -93,6 +93,7 @@ const start = async (): Promise<void> => {
       <AppWrapper
         storyPages={storyPages}
         config={bookConfig}
+        lottieWasmUrl={lottieWasmUrl.href}
         tableOfContents={[]}
         initialPageId={initialPage?.id}
         audioDescriptions={document.audioEffects}

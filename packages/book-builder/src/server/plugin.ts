@@ -6,12 +6,16 @@ import path from 'node:path';
 
 import type { Plugin } from 'vite';
 
+import type { BuildResult } from '../build/build';
+
 import {
   completeBuildSession,
   createBuildSession,
   getBuildSessionFilePath,
   removeBuildSession,
 } from './buildSession';
+
+import { createReaderPreview } from './readerPreview';
 
 type BuildPluginParams = {
   repoRoot: string;
@@ -23,15 +27,23 @@ type BuildRequestParams = {
   repoRoot: string;
 };
 
+type CompletedBuild = BuildResult & {
+  readerUrl?: string;
+};
+
+type CompleteBuild = (sessionId: string, openPreview: boolean) => Promise<CompletedBuild | null>;
+
+type JsonResponse = {
+  res: ServerResponse;
+  statusCode: number;
+  payload: unknown;
+};
+
 const sendJson = ({
   res,
   statusCode,
   payload,
-}: {
-  res: ServerResponse;
-  statusCode: number;
-  payload: unknown;
-}): void => {
+}: JsonResponse): void => {
   res.statusCode = statusCode;
   res.setHeader('content-type', 'application/json');
 
@@ -40,22 +52,26 @@ const sendJson = ({
   res.end(body);
 };
 
+type ErrorResponse = {
+  res: ServerResponse;
+  statusCode: number;
+  message: string;
+};
+
 const sendError = ({
   res,
   statusCode,
   message,
-}: {
-  res: ServerResponse;
-  statusCode: number;
-  message: string;
-}): void => {
+}: ErrorResponse): void => {
+  const payload = {
+    ok: false,
+    error: message,
+  };
+
   sendJson({
     res,
     statusCode,
-    payload: {
-      ok: false,
-      error: message,
-    },
+    payload,
   });
 };
 
@@ -167,11 +183,14 @@ const handleFileRequest = async ({
   });
 };
 
-const handleCompleteRequest = async ({
-  req,
-  res,
-  repoRoot,
-}: BuildRequestParams): Promise<void> => {
+type CompleteRequest = Pick<BuildRequestParams, 'req' | 'res'>;
+
+const handleCompleteRequest = async (
+  request: CompleteRequest,
+  completeBuild: CompleteBuild,
+): Promise<void> => {
+  const { req, res } = request;
+
   if (req.method !== 'POST') {
     sendError({
       res,
@@ -182,7 +201,8 @@ const handleCompleteRequest = async ({
     return;
   }
 
-  const sessionId = getQuery(req).get('sessionId');
+  const query = getQuery(req);
+  const sessionId = query.get('sessionId');
 
   if (!sessionId) {
     sendError({
@@ -194,21 +214,28 @@ const handleCompleteRequest = async ({
     return;
   }
 
-  let result: Awaited<ReturnType<typeof completeBuildSession>>;
+  const openPreview = query.get('preview') === '1';
+  const result = await completeBuild(sessionId, openPreview);
 
-  try {
-    result = await completeBuildSession(repoRoot, sessionId);
-  } finally {
-    await removeBuildSession(repoRoot, sessionId);
+  if (!result) {
+    sendError({
+      res,
+      statusCode: 409,
+      message: 'Уже выполняется сборка книги',
+    });
+
+    return;
   }
+
+  const payload = {
+    ok: true,
+    ...result,
+  };
 
   sendJson({
     res,
     statusCode: 200,
-    payload: {
-      ok: true,
-      ...result,
-    },
+    payload,
   });
 };
 
@@ -221,9 +248,13 @@ const withErrorHandling = (
     } catch (error) {
       console.error('[book-builder]', error);
 
-      const message = error instanceof Error
-        ? error.stack ?? error.message
-        : String(error);
+      let message: string;
+
+      if (error instanceof Error) {
+        message = error.stack ?? error.message;
+      } else {
+        message = String(error);
+      }
 
       sendError({
         res,
@@ -239,6 +270,55 @@ export function bookBuildPlugin({ repoRoot }: BuildPluginParams): Plugin {
     name: 'active-book-build-endpoint',
 
     configureServer(server) {
+      const outputRoot = path.join(fs.realpathSync(repoRoot), 'dist-book');
+
+      const reader = createReaderPreview(outputRoot);
+
+      server.httpServer?.once('close', () => {
+        void reader.close();
+      });
+
+      let isBuilding = false;
+
+      const buildAndRemoveSession = async (sessionId: string): Promise<BuildResult> => {
+        try {
+          const output = fs.lstatSync(outputRoot, { throwIfNoEntry: false });
+
+          if (output && !output.isDirectory()) {
+            throw new Error('Путь результата сборки dist-book должен быть каталогом');
+          }
+
+          return await completeBuildSession(repoRoot, sessionId);
+        } finally {
+          await removeBuildSession(repoRoot, sessionId);
+        }
+      };
+
+      const completeBuild: CompleteBuild = async (sessionId, openPreview) => {
+        if (isBuilding) {
+          return null;
+        }
+
+        isBuilding = true;
+        reader.setAvailable(false);
+
+        try {
+          const result = await buildAndRemoveSession(sessionId);
+
+          if (openPreview) {
+            const readerUrl = await reader.open();
+
+            return { ...result, readerUrl };
+          }
+
+          await reader.restore();
+
+          return result;
+        } finally {
+          isBuilding = false;
+        }
+      };
+
       server.middlewares.use(
         '/__active-book/build/session',
         withErrorHandling((req, res) => {
@@ -264,11 +344,7 @@ export function bookBuildPlugin({ repoRoot }: BuildPluginParams): Plugin {
       server.middlewares.use(
         '/__active-book/build/complete',
         withErrorHandling((req, res) => {
-          return handleCompleteRequest({
-            req,
-            res,
-            repoRoot,
-          });
+          return handleCompleteRequest({ req, res }, completeBuild);
         }),
       );
     },

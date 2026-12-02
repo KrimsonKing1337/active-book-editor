@@ -1,6 +1,10 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { expect, test } from 'vitest';
+import {
+  expect,
+  test,
+  vi,
+} from 'vitest';
 
 import { Header } from '../Header';
 
@@ -92,4 +96,38 @@ test('distinguishes build progress from project busy and applies both build disa
   rerender(<Header {...props} build={{ ...props.build, state: 'error' }} />);
   expect(screen.getByRole('button', { name: 'Собрать книгу' })).toBeEnabled();
   expect(commands.onBuildBook).toHaveBeenCalledTimes(1);
+});
+
+test('preview is available without a previous build and shares build disabling conditions', async () => {
+  const { props, commands, busyProps } = createHeaderFixture();
+  const user = userEvent.setup();
+  const { rerender } = render(<Header {...props} />);
+  const reader = screen.getByRole('button', { name: 'Предпросмотр' });
+
+  rerender(<Header {...props} build={{ ...props.build, hasProject: false }} />);
+  expect(reader).toBeDisabled();
+  expect(reader).toHaveAccessibleDescription('Сначала сохраните проект для предпросмотра');
+  expect(screen.getByRole('button', { name: 'Собрать книгу' })).toBeEnabled();
+  await user.click(reader);
+  expect(commands.onPreviewBook).not.toHaveBeenCalled();
+
+  rerender(<Header {...props} />);
+  expect(reader).toBeEnabled();
+  await user.click(reader);
+  expect(commands.onPreviewBook).toHaveBeenCalledOnce();
+  expect(commands.onBuildBook).not.toHaveBeenCalled();
+
+  rerender(<Header {...props} build={{ ...props.build, state: 'building' }} />);
+  expect(reader).toBeDisabled();
+  await user.click(reader);
+
+  rerender(<Header {...busyProps} />);
+  expect(reader).toBeDisabled();
+  await user.click(reader);
+  expect(commands.onPreviewBook).toHaveBeenCalledOnce();
+
+  rerender(<Header {...props} build={{ ...props.build, state: 'error' }} />);
+  expect(reader).toBeEnabled();
+  await user.click(reader);
+  expect(commands.onPreviewBook).toHaveBeenCalledTimes(2);
 });

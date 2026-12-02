@@ -11,20 +11,31 @@ const getMinimumWidth = () => {
 };
 
 const getDefaultGeometry = (): PanelGeometry => {
+  const storyViewportElement = document.querySelector('#story-viewport');
+  const toolbarElement = document.querySelector('[data-editor-toolbar]');
+
+  const pageBounds = storyViewportElement?.getBoundingClientRect();
+  const toolbarBottom = toolbarElement?.getBoundingClientRect().bottom ?? 0;
+
   const innerWidth = window.innerWidth - 32;
 
   const width = Math.min(500, Math.max(240, innerWidth));
-  const availableHeight = window.innerHeight - 32;
+  const y = Math.max(32, Math.min(toolbarBottom + 8, window.innerHeight - 60));
+
+  const availableHeight = window.innerHeight - y - 16;
   const height = Math.min(680, Math.max(240, availableHeight));
 
-  const pageBounds = document.querySelector('#story-viewport')?.getBoundingClientRect();
+  let preferredX = window.innerWidth - width - 20;
 
-  const preferredX = pageBounds ? pageBounds.right + 20 : window.innerWidth - width - 20;
+  if (pageBounds) {
+    preferredX = pageBounds.right + 20;
+  }
+
   const x = Math.max(16, Math.min(window.innerWidth - width - 16, preferredX));
 
   return {
     x,
-    y: 32,
+    y,
     width,
     height,
   };
@@ -48,6 +59,10 @@ export const fitPanelToViewport = (geometry: PanelGeometry): PanelGeometry => {
   };
 };
 
+const isFiniteNumber = (value: unknown): value is number => {
+  return typeof value === 'number' && Number.isFinite(value);
+};
+
 export const getSavedGeometry = (): PanelGeometry => {
   const fallback = getDefaultGeometry();
 
@@ -58,30 +73,43 @@ export const getSavedGeometry = (): PanelGeometry => {
       return fallback;
     }
 
-    const value = JSON.parse(raw) as Partial<PanelGeometry>;
+    const value: unknown = JSON.parse(raw);
 
-    const geometryValues = [
-      value.x,
-      value.y,
-      value.width,
-      value.height,
-    ];
+    if (!value || typeof value !== 'object') {
+      return fallback;
+    }
 
-    const hasValidGeometry = geometryValues.every((valueCur) => {
-      return typeof valueCur === 'number' && Number.isFinite(valueCur);
-    });
+    if (!('x' in value) || !('y' in value)) {
+      return fallback;
+    }
 
-    if (!hasValidGeometry) {
+    if (!('width' in value) || !('height' in value)) {
+      return fallback;
+    }
+
+    const {
+      x,
+      y,
+      width,
+      height,
+    } = value;
+
+    if (!isFiniteNumber(x) || !isFiniteNumber(y)) {
+      return fallback;
+    }
+
+    if (!isFiniteNumber(width) || !isFiniteNumber(height)) {
       return fallback;
     }
 
     return fitPanelToViewport({
-      x: value.x!,
-      y: value.y!,
-      width: value.width!,
-      height: value.height!,
+      x,
+      y,
+      width,
+      height,
     });
   } catch {
+    // Invalid saved geometry must not prevent the effects panel from opening.
     return fallback;
   }
 };
@@ -96,7 +124,13 @@ export const getRndOptions = (geometry: PanelGeometry, isCollapsed: boolean) => 
     'label',
   ];
 
-  const panelHeight = isCollapsed ? 60 : geometry.height;
+  let panelHeight = geometry.height;
+  let panelMinHeight = 240;
+
+  if (isCollapsed) {
+    panelHeight = 60;
+    panelMinHeight = 60;
+  }
 
   const panelSize = {
     width: geometry.width,
@@ -109,7 +143,6 @@ export const getRndOptions = (geometry: PanelGeometry, isCollapsed: boolean) => 
   };
 
   const panelMinWidth = getMinimumWidth();
-  const panelMinHeight = isCollapsed ? 60 : 240;
   const panelMaxWidth = Math.max(240, window.innerWidth - 32);
   const panelMaxHeight = Math.max(240, window.innerHeight - 32);
 

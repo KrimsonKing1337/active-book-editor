@@ -14,6 +14,12 @@ The catalog and effect settings continue in the same floating window.
 Editor mode retains its technical visual playback, including built-in video.
 Author autoplay remains a Reader behavior.
 
+## Built Reader preview
+
+Available from the locally running Editor: **Предпросмотр** builds the current
+project and opens Reader in a separate tab using Vite preview.
+[Workflow and limitations](multipage-books.md#opening-a-built-book-from-editor).
+
 ## Physical hardware acceptance
 
 Automated tests cover device ownership, stale requests, stop signals and
@@ -64,11 +70,3 @@ UI state local and explicit props for reusable presentation components.
 Avoid one all-purpose workspace context and evaluate FSD boundaries only
 after identifying the domain owners. Test project replacement, save and build,
 page navigation, preview isolation and rerender boundaries.
-
-A separate usability task is opening the built Reader directly from Editor.
-The existing build endpoint returns a build result, but does not publish an
-HTTP preview route. Provide a development-only serving route or equivalent
-host integration, preserve the editor context, and expose an explicit open
-and return flow. Define behavior on failed builds and stale output; do not
-ship Editor navigation in the published Reader. Do not combine this work
-with the effects-system acceptance or architectural refactoring.

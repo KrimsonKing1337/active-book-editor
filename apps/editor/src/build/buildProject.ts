@@ -13,7 +13,8 @@ type BuildSessionResponse = {
 };
 
 type BuildCompleteResponse = BuildResult & {
-  ok: true
+  ok: true;
+  readerUrl?: string;
 };
 
 const getErrorMessage = async (response: Response): Promise<string> => {
@@ -61,10 +62,15 @@ const uploadBuildFile = async (
 
 const completeBuildSession = async (
   sessionId: string,
+  openPreview: boolean,
 ): Promise<BuildCompleteResponse> => {
   const query = new URLSearchParams({
     sessionId,
   });
+
+  if (openPreview) {
+    query.set('preview', '1');
+  }
 
   const response = await fetch(`${BUILD_ENDPOINT}/complete?${query}`, {
     method: 'POST',
@@ -95,15 +101,16 @@ const discardBuildSession = async (
 
 export const buildProject = async (
   storage: ProjectStorage,
+  openPreview = false,
 ): Promise<BuildCompleteResponse> => {
   const sessionId = await createBuildSession();
 
   try {
-    for await (const buildFile of storage.getBuildFiles()) {
-      await uploadBuildFile(sessionId, buildFile);
+    for await (const buildFileCur of storage.getBuildFiles()) {
+      await uploadBuildFile(sessionId, buildFileCur);
     }
 
-    return await completeBuildSession(sessionId);
+    return await completeBuildSession(sessionId, openPreview);
   } catch (error) {
     await discardBuildSession(sessionId);
 
