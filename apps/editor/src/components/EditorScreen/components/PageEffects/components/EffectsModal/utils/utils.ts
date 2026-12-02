@@ -11,16 +11,19 @@ const getMinimumWidth = () => {
 };
 
 const getDefaultGeometry = (): PanelGeometry => {
+  const storyViewportElement = document.querySelector('#story-viewport');
+  const toolbarElement = document.querySelector('[data-editor-toolbar]');
+
+  const pageBounds = storyViewportElement?.getBoundingClientRect();
+  const toolbarBottom = toolbarElement?.getBoundingClientRect().bottom ?? 0;
+
   const innerWidth = window.innerWidth - 32;
 
   const width = Math.min(500, Math.max(240, innerWidth));
-  const toolbar = document.querySelector('[data-editor-toolbar]');
-  const toolbarBottom = toolbar?.getBoundingClientRect().bottom ?? 0;
   const y = Math.max(32, Math.min(toolbarBottom + 8, window.innerHeight - 60));
+
   const availableHeight = window.innerHeight - y - 16;
   const height = Math.min(680, Math.max(240, availableHeight));
-
-  const pageBounds = document.querySelector('#story-viewport')?.getBoundingClientRect();
 
   const preferredX = pageBounds ? pageBounds.right + 20 : window.innerWidth - width - 20;
   const x = Math.max(16, Math.min(window.innerWidth - width - 16, preferredX));

@@ -279,6 +279,7 @@ export const EditorWorkspace = () => {
   const projectName = project?.name ?? 'Без названия';
   const buttonIsDisabled = !editor || isProjectBusy;
   const structureButtonIsDisabled = !editor || isIsolated;
+
   const headerBuild = useBookBuild({
     session,
     revision,
@@ -288,6 +289,7 @@ export const EditorWorkspace = () => {
     setIsProjectBusy,
     setProjectMessage,
   });
+
   const buildStateLabel = getBuildStateLabel(headerBuild.state);
 
   const editorScreenClassNames = classNames({

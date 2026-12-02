@@ -1,4 +1,9 @@
-export type BuildState = 'idle' | 'building' | 'success' | 'error' | 'unavailable';
+export type BuildState =
+  | 'idle'
+  | 'building'
+  | 'success'
+  | 'error'
+  | 'unavailable';
 
 export type TextBlockAttrs = {
   level: 1 | 2;

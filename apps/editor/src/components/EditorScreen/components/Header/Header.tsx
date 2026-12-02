@@ -62,6 +62,7 @@ export const Header = ({
   const buildButtonIsDisabled = buildIsDisabled || buildState === 'building';
   const readerIsDisabled = !readerPath || buildState === 'building';
   const readerNoticeId = useId();
+
   let readerDescription: string | undefined;
 
   if (readerNotice) {
@@ -103,7 +104,9 @@ export const Header = ({
             Открыть собранную книгу
           </button>
 
-          <span id={readerNoticeId} role="status">{readerNotice}</span>
+          <span id={readerNoticeId} role="status">
+            {readerNotice}
+          </span>
         </div>
       </div>
     </header>

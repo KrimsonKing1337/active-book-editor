@@ -27,6 +27,7 @@ export const createViteConfig = ({
 
     plugins: [
       react(),
+      coreWasm(),
 
       svgr({
         include: '**/*.svg',
@@ -34,7 +35,6 @@ export const createViteConfig = ({
           plugins: [optimizeSvg, '@svgr/plugin-jsx'],
         },
       }),
-      coreWasm(),
     ],
 
     css: {

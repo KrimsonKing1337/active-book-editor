@@ -7,7 +7,10 @@ export type OutputFile = {
   stats: BigIntStats;
 };
 
-export const findOutputFile = async (root: string, relativePath: string): Promise<OutputFile | null> => {
+export const findOutputFile = async (
+  root: string,
+  relativePath: string,
+): Promise<OutputFile | null> => {
   try {
     const rootPath = await fs.realpath(root);
 
@@ -16,8 +19,17 @@ export const findOutputFile = async (root: string, relativePath: string): Promis
     }
 
     const segments = relativePath.split('/');
-    const hasInvalidSegment = segments.some((segment) => {
-      return !segment || segment === '.' || segment === '..' || /[\\\0]/.test(segment);
+
+    const hasInvalidSegment = segments.some((segmentCur) => {
+      if (!segmentCur) {
+        return true;
+      }
+
+      if (segmentCur === '.' || segmentCur === '..') {
+        return true;
+      }
+
+      return /[\\\0]/.test(segmentCur);
     });
 
     if (hasInvalidSegment) {
@@ -27,8 +39,13 @@ export const findOutputFile = async (root: string, relativePath: string): Promis
     const filename = path.resolve(root, ...segments);
     const realFilename = await fs.realpath(filename);
     const resolved = path.relative(root, realFilename);
+    const startsWithSlash = resolved.startsWith(`..${path.sep}`);
 
-    if (path.isAbsolute(resolved) || resolved === '..' || resolved.startsWith(`..${path.sep}`)) {
+    if (path.isAbsolute(resolved)) {
+      return null;
+    }
+
+    if (resolved === '..' || startsWithSlash) {
       return null;
     }
 

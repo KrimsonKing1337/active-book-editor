@@ -94,21 +94,25 @@ const discardBuildSession = async (
   }
 };
 
-export const buildProject = async (
-  storage: ProjectStorage,
-): Promise<BuildCompleteResponse & {
+export type BuildProjectReturns = BuildCompleteResponse & {
   buildId: string
-}> => {
+};
+
+export const buildProject = async (
+  storage: ProjectStorage): Promise<BuildProjectReturns> => {
   const sessionId = await createBuildSession();
 
   try {
-    for await (const buildFile of storage.getBuildFiles()) {
-      await uploadBuildFile(sessionId, buildFile);
+    for await (const buildFileCur of storage.getBuildFiles()) {
+      await uploadBuildFile(sessionId, buildFileCur);
     }
 
     const result = await completeBuildSession(sessionId);
 
-    return { ...result, buildId: sessionId };
+    return {
+      ...result,
+      buildId: sessionId,
+    };
   } catch (error) {
     await discardBuildSession(sessionId);
 

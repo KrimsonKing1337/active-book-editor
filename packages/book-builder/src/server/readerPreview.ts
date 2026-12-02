@@ -4,16 +4,19 @@ import path from 'node:path';
 import send from 'send';
 
 import { READER_ENDPOINT } from './constants';
+
 import {
   type OutputFile,
   findOutputFile,
   isSameEntry,
 } from './readerOutput';
 
-const getRequestedFile = (url: string): {
+export type RequestedFile = {
   buildId: string;
   filename: string
-} | null => {
+};
+
+const getRequestedFile = (url: string): RequestedFile | null => {
   const [pathname] = url.split('?', 1);
   const pathParts = /^\/([^/]+)\/(.*)$/.exec(pathname);
 
@@ -22,7 +25,8 @@ const getRequestedFile = (url: string): {
   }
 
   const [
-    , buildId,
+    _,
+    buildId,
     encodedFilename,
   ] = pathParts;
 
@@ -35,19 +39,22 @@ const getRequestedFile = (url: string): {
   }
 };
 
+type ReaderPreviewPublished = {
+  buildId: string;
+  entry: OutputFile
+};
+
 export const createReaderPreview = (root: string, onInvalidated: (buildId: string) => void) => {
-  let published: {
-    buildId: string;
-    entry: OutputFile
-  } | null = null;
   const responses = new Set<ServerResponse>();
+  let published: ReaderPreviewPublished | null = null;
 
   const invalidate = (): void => {
     const previous = published;
+
     published = null;
 
-    for (const response of responses) {
-      response.destroy();
+    for (const responseCur of responses) {
+      responseCur.destroy();
     }
 
     if (previous) {
@@ -98,6 +105,7 @@ export const createReaderPreview = (root: string, onInvalidated: (buildId: strin
 
     if (!isEntryAvailable) {
       invalidate();
+
       res.writeHead(404).end();
 
       return;
@@ -115,10 +123,31 @@ export const createReaderPreview = (root: string, onInvalidated: (buildId: strin
       return;
     }
 
-    const encodedPath = file.relativePath.split(path.sep).map(encodeURIComponent).join('/');
+    const encodedPath = file.relativePath
+      .split(path.sep)
+      .map(encodeURIComponent)
+      .join('/');
 
     responses.add(res);
-    res.once('close', () => responses.delete(res));
+
+    res.once('close', () => {
+      responses.delete(res);
+    });
+
+    type Error = {
+      statusCode: number;
+      headers?: Record<string, string>;
+    };
+
+    const errorHandler = (error: Error) => {
+      if (res.headersSent || res.destroyed) {
+        res.destroy();
+
+        return;
+      }
+
+      res.writeHead(error.statusCode, error.headers).end();
+    };
 
     send(req, `/${encodedPath}`, {
       root,
@@ -127,18 +156,9 @@ export const createReaderPreview = (root: string, onInvalidated: (buildId: strin
       etag: false,
       index: false,
       lastModified: false,
-    }).on('error', (error: {
-      statusCode: number;
-      headers?: Record<string, string>
-    }) => {
-      if (res.headersSent || res.destroyed) {
-        res.destroy();
-
-        return;
-      }
-
-      res.writeHead(error.statusCode, error.headers).end();
-    }).pipe(res);
+    })
+      .on('error', errorHandler)
+      .pipe(res);
   };
 
   return {

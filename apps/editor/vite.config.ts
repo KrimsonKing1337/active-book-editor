@@ -14,6 +14,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const repoRoot = path.resolve(__dirname, '../..');
 const coreRoot = path.resolve(repoRoot, '../active-book-core');
+
 const builderFiles = [
   '**/.active-book-build/**',
   '**/.active-book-temp/**',
@@ -24,6 +25,8 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [
       react(),
+      bookBuildPlugin({ repoRoot }),
+      coreWasm(),
 
       svgr({
         include: '**/*.svg',
@@ -31,16 +34,16 @@ export default defineConfig(({ mode }) => {
           plugins: [optimizeSvg, '@svgr/plugin-jsx'],
         },
       }),
-
-      bookBuildPlugin({ repoRoot }),
-      coreWasm(),
     ],
     define: {
       'process.env.mode': JSON.stringify(mode),
     },
     server: {
       fs: {
-        allow: [repoRoot, path.join(coreRoot, 'lib/src/assets')],
+        allow: [
+          repoRoot,
+          path.join(coreRoot, 'lib/src/assets'),
+        ],
         deny: [
           '.env',
           '.env.*',

@@ -195,6 +195,7 @@ export const useAutosave = ({
 
       return saved;
     });
+
     // Both manual and automatic writes use this queue, including failures.
     saveQueueRef.current = job.then(() => {}, () => {});
 

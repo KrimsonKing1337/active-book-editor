@@ -14,6 +14,7 @@ import {
   getBuildSessionFilePath,
   removeBuildSession,
 } from './buildSession';
+
 import { READER_ENDPOINT, READER_INVALIDATED_EVENT } from './constants';
 import { createReaderPreview } from './readerPreview';
 
@@ -33,15 +34,17 @@ type PublishedBuild = BuildResult & {
 
 type PublishBuild = (sessionId: string) => Promise<PublishedBuild | null>;
 
+type Data = {
+  res: ServerResponse;
+  statusCode: number;
+  payload: unknown;
+};
+
 const sendJson = ({
   res,
   statusCode,
   payload,
-}: {
-  res: ServerResponse;
-  statusCode: number;
-  payload: unknown;
-}): void => {
+}: Data): void => {
   res.statusCode = statusCode;
   res.setHeader('content-type', 'application/json');
 
@@ -50,22 +53,26 @@ const sendJson = ({
   res.end(body);
 };
 
+type Error = {
+  res: ServerResponse;
+  statusCode: number;
+  message: string;
+};
+
 const sendError = ({
   res,
   statusCode,
   message,
-}: {
-  res: ServerResponse;
-  statusCode: number;
-  message: string;
-}): void => {
+}: Error): void => {
+  const payload = {
+    ok: false,
+    error: message,
+  };
+
   sendJson({
     res,
     statusCode,
-    payload: {
-      ok: false,
-      error: message,
-    },
+    payload,
   });
 };
 
@@ -177,10 +184,13 @@ const handleFileRequest = async ({
   });
 };
 
+type CompleteRequest = Pick<BuildRequestParams, 'req' | 'res'>;
+
 const handleCompleteRequest = async (
-  { req, res }: Pick<BuildRequestParams, 'req' | 'res'>,
-  publishBuild: PublishBuild,
-): Promise<void> => {
+  request: CompleteRequest,
+  publishBuild: PublishBuild): Promise<void> => {
+  const { req, res } = request;
+
   if (req.method !== 'POST') {
     sendError({
       res,
@@ -215,13 +225,15 @@ const handleCompleteRequest = async (
     return;
   }
 
+  const payload = {
+    ok: true,
+    ...result,
+  };
+
   sendJson({
     res,
     statusCode: 200,
-    payload: {
-      ok: true,
-      ...result,
-    },
+    payload,
   });
 };
 
@@ -253,9 +265,11 @@ export function bookBuildPlugin({ repoRoot }: BuildPluginParams): Plugin {
 
     configureServer(server) {
       const outputRoot = path.join(fs.realpathSync(repoRoot), 'dist-book');
+
       const preview = createReaderPreview(outputRoot, (buildId) => {
         server.ws.send(READER_INVALIDATED_EVENT, buildId);
       });
+
       let isBuilding = false;
 
       const publishBuild: PublishBuild = async (sessionId) => {
@@ -264,6 +278,7 @@ export function bookBuildPlugin({ repoRoot }: BuildPluginParams): Plugin {
         }
 
         isBuilding = true;
+
         try {
           preview.invalidate();
 
@@ -271,8 +286,9 @@ export function bookBuildPlugin({ repoRoot }: BuildPluginParams): Plugin {
 
           try {
             const output = fs.lstatSync(outputRoot, { throwIfNoEntry: false });
+            const isDirectory = output?.isDirectory();
 
-            if (output && !output.isDirectory()) {
+            if (output && !isDirectory) {
               throw new Error('Путь результата сборки dist-book должен быть каталогом');
             }
 
@@ -283,7 +299,10 @@ export function bookBuildPlugin({ repoRoot }: BuildPluginParams): Plugin {
 
           const readerPath = await preview.publish(sessionId);
 
-          return { ...result, readerPath };
+          return {
+            ...result,
+            readerPath,
+          };
         } finally {
           isBuilding = false;
         }

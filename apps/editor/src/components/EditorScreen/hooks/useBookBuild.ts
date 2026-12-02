@@ -40,6 +40,7 @@ const getReaderNotice = (state: BuildState, isStale: boolean): string => {
     case 'building': return 'Дождитесь окончания сборки.';
     case 'error': return 'После ошибки нужна новая успешная сборка.';
     case 'unavailable': return 'Результат недоступен. Соберите книгу снова.';
+
     case 'success': {
       if (isStale) {
         return 'Сборка без последних изменений.';
@@ -47,6 +48,7 @@ const getReaderNotice = (state: BuildState, isStale: boolean): string => {
 
       return '';
     }
+
     default: return 'Сначала соберите книгу.';
   }
 };
@@ -61,6 +63,7 @@ export const useBookBuild = ({
   setProjectMessage,
 }: UseBookBuildParams) => {
   const [attempt, setAttempt] = useState<BuildAttempt | null>(null);
+
   let current: BuildAttempt | null = null;
 
   if (attempt?.session === session) {
@@ -73,6 +76,7 @@ export const useBookBuild = ({
     }
 
     const request = new AbortController();
+
     const invalidate = (buildId: string) => {
       if (buildId !== current.buildId || request.signal.aborted) {
         return;
@@ -80,7 +84,10 @@ export const useBookBuild = ({
 
       setAttempt((latest) => {
         if (latest === current) {
-          return { session: current.session, state: 'unavailable' };
+          return {
+            session: current.session,
+            state: 'unavailable',
+          };
         }
 
         return latest;
@@ -88,7 +95,10 @@ export const useBookBuild = ({
     };
     const verify = async () => {
       try {
-        const response = await fetch(current.readerPath, { method: 'HEAD', signal: request.signal });
+        const response = await fetch(current.readerPath, {
+          method: 'HEAD',
+          signal: request.signal,
+        });
 
         if (!response.ok) {
           invalidate(current.buildId);
@@ -99,25 +109,34 @@ export const useBookBuild = ({
     };
 
     window.addEventListener('focus', verify);
+
     import.meta.hot?.on('vite:ws:connect', verify);
     import.meta.hot?.on(READER_INVALIDATED_EVENT, invalidate);
+
     void verify();
 
     return () => {
       request.abort();
+
       window.removeEventListener('focus', verify);
+
       import.meta.hot?.off('vite:ws:connect', verify);
       import.meta.hot?.off(READER_INVALIDATED_EVENT, invalidate);
     };
   }, [current]);
 
   const state = current?.state ?? 'idle';
+
   let readerPath: string | null = null;
   let isStale = false;
 
   if (current?.state === 'success') {
-    readerPath = current.readerPath;
-    isStale = current.revision !== revision || current.librariesRevision !== librariesRevision;
+    readerPath = current?.readerPath;
+
+    const revisionIsTheSame = current?.revision === revision;
+    const libRevisionIsTheSame = current?.librariesRevision === librariesRevision;
+
+    isStale = !revisionIsTheSame || !libRevisionIsTheSame;
   }
 
   const onBuild = async () => {
@@ -141,6 +160,7 @@ export const useBookBuild = ({
       const messages = result.warnings.map(({ message }) => message);
 
       setProjectMessage(messages.join('\n'));
+
       setAttempt({
         session,
         state: 'success',
@@ -167,11 +187,13 @@ export const useBookBuild = ({
     }
   };
 
+  const readerNotice = getReaderNotice(state, isStale);
+
   return {
     state,
     disabled,
     readerPath,
-    readerNotice: getReaderNotice(state, isStale),
+    readerNotice,
     onBuild,
   };
 };
