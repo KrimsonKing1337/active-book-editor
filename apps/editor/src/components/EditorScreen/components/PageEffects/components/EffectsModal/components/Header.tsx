@@ -7,7 +7,9 @@ type HeaderProps = {
   description: string;
   isCollapsed: boolean;
   showBackButton: boolean;
+  isIsolated: boolean;
 
+  onReturnToPage: () => void;
   onBack: () => void;
   onToggleCollapsed: () => void;
   onClose: () => void;
@@ -18,7 +20,9 @@ export const Header = ({
   description,
   isCollapsed,
   showBackButton,
+  isIsolated,
 
+  onReturnToPage,
   onBack,
   onToggleCollapsed,
   onClose,
@@ -45,6 +49,12 @@ export const Header = ({
           </p>
         )}
       </div>
+
+      {isIsolated && (
+        <Button type="button" onClick={onReturnToPage}>
+          Вернуться к странице
+        </Button>
+      )}
 
       <Button
         className={styles.Close}

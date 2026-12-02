@@ -1,11 +1,14 @@
-import { useEffect, useState } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 
 import type {
   FilterFunction,
   FilterOperation,
   FilterProperty,
 } from '@active-book/book-builder/effects';
-
 
 import { resolveStyle } from '@active-book/book-builder/effects';
 
@@ -51,8 +54,10 @@ const getDrafts = (operations: FilterOperation[] | undefined): FilterDraft[] => 
       value = rawValue.slice(0, -unit.length);
     }
 
+    const id = operationCur.id ?? crypto.randomUUID();
+
     return {
-      id: operationCur.id,
+      id,
       property: operationCur.property,
       function: operationCur.function,
       value,
@@ -65,7 +70,15 @@ export const FilterSettings = ({ operations, onApply }: FilterSettingsProps) => 
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [error, setError] = useState('');
 
+  const applied = useRef(operations);
+
   useEffect(() => {
+    if (JSON.stringify(applied.current) === JSON.stringify(operations)) {
+      return;
+    }
+
+    applied.current = operations;
+
     setDrafts(getDrafts(operations));
   }, [operations]);
 

@@ -3,6 +3,7 @@ import type { BrowserComponentDefinition } from '@active-book/book-builder/compo
 export type LibraryControlsProps = {
   definitions: BrowserComponentDefinition[];
   disabled: boolean;
+  insertDisabled?: boolean;
   onImport: () => void;
   onInsertComponent: (packageName: string, name: string) => void;
 };
@@ -10,9 +11,12 @@ export type LibraryControlsProps = {
 export const LibraryControls = ({
   definitions,
   disabled,
+  insertDisabled = false,
   onImport,
   onInsertComponent,
 }: LibraryControlsProps) => {
+  const addButtonDisabled = disabled || insertDisabled;
+
   return (
     <>
       <button type="button" disabled={disabled} onClick={() => onImport()}>
@@ -32,7 +36,7 @@ export const LibraryControls = ({
           <button
             key={id}
             type="button"
-            disabled={disabled}
+            disabled={addButtonDisabled}
             title={description}
             onClick={() => onInsertComponent(packageName, name)}
           >

@@ -4,6 +4,7 @@ export type ViewControlsProps = {
   showBackgrounds: boolean;
   showFrameEffects: boolean;
   structureButtonIsDisabled: boolean;
+  previewActive?: boolean;
 
   onToggleStructure: () => void;
   onToggleNarrative: () => void;
@@ -17,6 +18,7 @@ export const ViewControls = ({
   showBackgrounds,
   showFrameEffects,
   structureButtonIsDisabled,
+  previewActive = false,
 
   onToggleStructure,
   onToggleNarrative,
@@ -55,15 +57,30 @@ export const ViewControls = ({
         {structureLabel}
       </button>
 
-      <button type="button" aria-pressed={showNarrative} onClick={onToggleNarrative}>
+      <button
+        type="button"
+        disabled={previewActive}
+        aria-pressed={showNarrative}
+        onClick={onToggleNarrative}
+      >
         {narrativeLabel}
       </button>
 
-      <button type="button" aria-pressed={showBackgrounds} onClick={onToggleBackgrounds}>
+      <button
+        type="button"
+        disabled={previewActive}
+        aria-pressed={showBackgrounds}
+        onClick={onToggleBackgrounds}
+      >
         {backgroundLabel}
       </button>
 
-      <button type="button" aria-pressed={showFrameEffects} onClick={onToggleFrameEffects}>
+      <button
+        type="button"
+        disabled={previewActive}
+        aria-pressed={showFrameEffects}
+        onClick={onToggleFrameEffects}
+      >
         {frameEffectsLabel}
       </button>
     </>

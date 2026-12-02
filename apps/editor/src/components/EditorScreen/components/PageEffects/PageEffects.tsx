@@ -32,14 +32,31 @@ export type PageEffectsProps = {
   pageId: string;
   catalog: CatalogAccess;
   project: BookProject | null;
+  previewScope: string;
+  isIsolated: boolean;
+
   onSaveProject: () => Promise<BookProject | null>;
+  onOpenPreview: (id: string) => void;
+  onClosePreview: () => void;
+  onReturnToPage: () => void;
+};
+
+type PageEffectsSelection = {
+  pageId: string;
+  id: string
 };
 
 export const PageEffects = ({
   pageId,
   catalog,
   project,
+  previewScope,
+  isIsolated,
+
   onSaveProject,
+  onOpenPreview,
+  onClosePreview,
+  onReturnToPage,
 }: PageEffectsProps) => {
   const {
     effects,
@@ -54,11 +71,13 @@ export const PageEffects = ({
   } = usePageEffects();
 
   const [isOpen, setIsOpen] = useState(false);
-  const [selection, setSelection] = useState<{
-    pageId: string;
-    id: string
-  } | null>(null);
+  const [selection, setSelection] = useState<PageEffectsSelection | null>(null);
+  const [isSavingStyles, setIsSavingStyles] = useState(false);
+  const [styleSaveError, setStyleSaveError] = useState('');
+
   const pageVisit = useRef({ pageId });
+  const savingStylesRef = useRef(false);
+  const mountedRef = useRef(true);
 
   if (pageVisit.current.pageId !== pageId) {
     pageVisit.current = { pageId };
@@ -75,24 +94,12 @@ export const PageEffects = ({
       return null;
     });
   }, [pageId]);
+
   let selectedEffectId: string | null = null;
 
   if (selection?.pageId === pageId) {
     selectedEffectId = selection.id;
   }
-
-  const setSelectedEffectId = (id: string | null) => {
-    if (id) {
-      setSelection({ pageId, id });
-    } else {
-      setSelection(null);
-    }
-  };
-  const [isSavingStyles, setIsSavingStyles] = useState(false);
-  const [styleSaveError, setStyleSaveError] = useState('');
-
-  const savingStylesRef = useRef(false);
-  const mountedRef = useRef(true);
 
   useLayoutEffect(() => {
     mountedRef.current = true;
@@ -101,6 +108,18 @@ export const PageEffects = ({
       mountedRef.current = false;
     };
   }, []);
+
+  const setSelectedEffectId = (id: string | null) => {
+    if (isIsolated && id !== selectedEffectId) {
+      onClosePreview();
+    }
+
+    if (id) {
+      setSelection({ pageId, id });
+    } else {
+      setSelection(null);
+    }
+  };
 
   const persistStyles = async (): Promise<boolean> => {
     if (savingStylesRef.current) {
@@ -216,7 +235,9 @@ export const PageEffects = ({
     } = definition;
 
     if (folderId) {
-      const folderExists = current.effectFolders.some(({ id }) => id === folderId);
+      const folderExists = current.effectFolders.some(({ id }) => {
+        return id === folderId;
+      });
 
       if (!folderExists) {
         return false;
@@ -245,10 +266,13 @@ export const PageEffects = ({
 
     const effect = draftToEffect({ ...draft, pageIds: [pageId] });
     const assigned = assignEffectFolder(effect, folderId);
-    const saved = catalog.write({
+
+    const catalogData = {
       effects: [...current.effects, assigned],
       effectFolders: current.effectFolders,
-    }, current.revision);
+    };
+
+    const saved = catalog.write(catalogData, current.revision);
 
     if (saved) {
       setSelectedEffectId(effect.id);
@@ -295,7 +319,10 @@ export const PageEffects = ({
   const deleteEffect = () => {
     afterStylesSaved(() => {
       const current = catalog.read();
-      const effect = current?.effects.find(({ id }) => id === selectedEffectId);
+
+      const effect = current?.effects.find(({ id }) => {
+        return id === selectedEffectId;
+      });
 
       if (!current || !effect) {
         return;
@@ -307,13 +334,27 @@ export const PageEffects = ({
         return;
       }
 
-      const effects = current.effects.filter(({ id }) => id !== effect.id);
-      const saved = catalog.write({ effects, effectFolders: current.effectFolders }, current.revision);
+      const effects = current.effects.filter(({ id }) => {
+        return id !== effect.id;
+      });
+
+      const catalogData = {
+        effects,
+        effectFolders: current.effectFolders,
+      };
+
+      const saved = catalog.write(catalogData, current.revision);
 
       if (saved) {
         setSelectedEffectId(null);
       }
     });
+  };
+
+  const handleOpenPreview = () => {
+    if (selectedEffect) {
+      afterStylesSaved(() => onOpenPreview(selectedEffect.id));
+    }
   };
 
   const modalSelectedEffect = selectedEffect ?? null;
@@ -350,6 +391,8 @@ export const PageEffects = ({
           selectedEffect={modalSelectedEffect}
           isSavingStyles={isSavingStyles}
           styleSaveError={styleSaveError}
+          previewScope={previewScope}
+          isIsolated={isIsolated}
 
           onClose={closeEffects}
           onBack={goBackToEffects}
@@ -359,6 +402,8 @@ export const PageEffects = ({
           onDuplicateEffect={handleDuplicateEffect}
           onDeleteEffect={deleteEffect}
           onBeforeCollapse={persistStyles}
+          onOpenPreview={handleOpenPreview}
+          onReturnToPage={onReturnToPage}
         />
       )}
     </>

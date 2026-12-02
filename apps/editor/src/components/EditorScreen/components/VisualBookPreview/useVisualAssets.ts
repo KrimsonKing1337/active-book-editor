@@ -14,11 +14,13 @@ const assetPaths = (value: JsonValue): string[] => {
   const entries = Object.entries(value);
 
   return entries.flatMap(([key, entry]) => {
-    const keyAndValueAreValid = key === 'src' && typeof entry === 'string' && entry.trim();
-    const pathIsValid = /^(https?:|blob:|data:)/i.test(String(entry));
+    if (key === 'src' && typeof entry === 'string') {
+      const hasPath = Boolean(entry.trim());
+      const isExternalSource = /^(https?:|blob:|data:)/i.test(entry);
 
-    if (keyAndValueAreValid && !pathIsValid) {
-      return [entry];
+      if (hasPath && !isExternalSource) {
+        return [entry];
+      }
     }
 
     return assetPaths(entry);
@@ -37,13 +39,12 @@ const resolveSources = (value: JsonValue, urls: Map<string, string>): JsonValue 
   const entries = Object.entries(value);
 
   const resolvedEntries = entries.map(([key, entry]) => {
-    const isSource = key === 'src' && typeof entry === 'string';
-    const hasReplacement = isSource && urls.has(entry);
+    if (key === 'src' && typeof entry === 'string') {
+      const replacement = urls.get(entry);
 
-    if (hasReplacement) {
-      const replacement = urls.get(entry)!;
-
-      return [key, replacement];
+      if (replacement !== undefined) {
+        return [key, replacement];
+      }
     }
 
     const resolvedEntry = resolveSources(entry, urls);
@@ -57,7 +58,7 @@ const resolveSources = (value: JsonValue, urls: Map<string, string>): JsonValue 
 /** The project provider owns URLs; this adapter only projects visual-effect params. */
 export const useVisualAssets = (registrations: VisualEffectRegistration[]) => {
   const paths = registrations.flatMap((cur) => assetPaths(cur.effect.params));
-  const { urls } = useProjectAssetUrls(paths);
+  const { urls, errors } = useProjectAssetUrls(paths);
 
   const availableRegistrations = registrations.filter((registrationCur) => {
     const paths = assetPaths(registrationCur.effect.params);
@@ -67,7 +68,7 @@ export const useVisualAssets = (registrations: VisualEffectRegistration[]) => {
     });
   });
 
-  return availableRegistrations.map((registrationCur) => {
+  const resolved = availableRegistrations.map((registrationCur) => {
     const { effect } = registrationCur;
 
     const params = resolveSources(effect.params, urls) as typeof effect.params;
@@ -82,4 +83,6 @@ export const useVisualAssets = (registrations: VisualEffectRegistration[]) => {
       effect: resolvedEffect,
     };
   });
+
+  return { registrations: resolved, errors };
 };

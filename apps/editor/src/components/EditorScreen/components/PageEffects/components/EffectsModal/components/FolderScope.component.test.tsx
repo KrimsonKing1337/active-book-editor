@@ -102,6 +102,24 @@ test('replacement recomputes membership and asks again before publishing the lat
   expect(close).toHaveBeenCalledOnce();
 });
 
+test('explains an invalid range and prevents applying it', () => {
+  const { write } = renderFolderScope();
+  const input = screen.getByRole('textbox', { name: 'Номера страниц' });
+  const button = screen.getByRole('button', { name: 'Применить к папке' });
+
+  fireEvent.change(input, { target: { value: '3' } });
+  expect(button).toBeDisabled();
+  expect(input).toHaveAttribute('aria-invalid', 'true');
+  expect(screen.getByRole('alert')).toHaveTextContent('Некорректный диапазон');
+  expect(input).toHaveAccessibleDescription(/от 1 до 2/);
+  fireEvent.click(button);
+  expect(write).not.toHaveBeenCalled();
+
+  fireEvent.change(input, { target: { value: '1–2' } });
+  expect(button).toBeEnabled();
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+});
+
 test('rejects stale page positions and lets the author reset the unfinished input', () => {
   const { write, replace } = renderFolderScope();
   stageReplacement('2');

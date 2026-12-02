@@ -1,6 +1,6 @@
 import {
   type UIEvent,
-  useCallback,
+  Fragment,
   useLayoutEffect,
   useRef,
   useState,
@@ -12,7 +12,11 @@ import { Rnd } from 'react-rnd';
 
 import { usePageEffects } from '../../context';
 
+import { Button } from '../EffectControls';
+
 import type { CatalogView, EffectsModalProps } from './@types';
+
+import { usePanelGeometry, useSettingsActivation } from './hooks';
 
 import {
   assignEffectFolder,
@@ -21,8 +25,6 @@ import {
 } from './utils';
 
 import { getModalContent } from './utils/content';
-
-import { usePanelGeometry } from './hooks';
 
 import {
   CatalogViewPanel,
@@ -42,7 +44,12 @@ export const EffectsModal = ({
   selectedEffect,
   isSavingStyles,
   styleSaveError,
+  previewScope,
+  isIsolated,
+
   onClose,
+  onOpenPreview,
+  onReturnToPage,
   onBack,
   onAddEffect,
   onSelectEffect,
@@ -53,7 +60,6 @@ export const EffectsModal = ({
 }: EffectsModalProps) => {
   const { pages } = usePageEffects();
 
-  const [loadingMessage, setLoadingMessage] = useState<string | null>(null);
   const [view, setView] = useState<CatalogView | null>(null);
   const [revealFolder, setRevealFolder] = useState<string | null>(null);
 
@@ -98,15 +104,12 @@ export const EffectsModal = ({
     }
   };
 
-  const handleLoadingChange = useCallback((loading: boolean, message?: string) => {
-    if (loading) {
-      const msg = message ?? 'Загружаем файл...';
-
-      setLoadingMessage(msg);
-    } else {
-      setLoadingMessage(null);
-    }
-  }, []);
+  const settings = useSettingsActivation({
+    effectId: effect?.id,
+    scope: previewScope,
+    isCollapsed,
+    onUpdate: onUpdateEffect,
+  });
 
   const handleToggleCollapsed = () => {
     void onBeforeCollapse().then((saved) => {
@@ -123,14 +126,18 @@ export const EffectsModal = ({
       return;
     }
 
-    const latest = currentCatalog.effects.find(({ id }) => id === effect.id);
+    const latest = currentCatalog.effects.find(({ id }) => {
+      return id === effect.id;
+    });
 
     if (!latest || latest.folderId === folderId) {
       return;
     }
 
     if (folderId) {
-      const folderExists = currentCatalog.effectFolders.some(({ id }) => id === folderId);
+      const folderExists = currentCatalog.effectFolders.some(({ id }) => {
+        return id === folderId;
+      });
 
       if (!folderExists) {
         return;
@@ -163,10 +170,10 @@ export const EffectsModal = ({
   } = getModalContent({
     project,
     selectedEffect,
-    onUpdateEffect,
+    onUpdateEffect: settings.update,
     onDuplicateEffect,
     onDeleteEffect,
-    onLoadingChange: handleLoadingChange,
+    onLoadingChange: settings.reportLoading,
   });
 
   let title = 'Каталог эффектов';
@@ -184,7 +191,7 @@ export const EffectsModal = ({
   if (isSavingStyles) {
     activeLoadingMessage = 'Подождите, пока изменения сохраняются...';
   } else if (!isCollapsed && effect) {
-    activeLoadingMessage = loadingMessage;
+    activeLoadingMessage = settings.loadingMessage;
   }
 
   let footer = '';
@@ -258,6 +265,12 @@ export const EffectsModal = ({
 
         {effect && !isCollapsed && (
           <>
+            {!isIsolated && (
+              <Button type="button" onClick={onOpenPreview}>
+                Открыть стенд
+              </Button>
+            )}
+
             <FolderSelect
               folders={catalog.effectFolders}
               folderId={effect.folderId}
@@ -294,7 +307,9 @@ export const EffectsModal = ({
               </p>
             )}
 
-            {content}
+            <Fragment key={previewScope}>
+              {content}
+            </Fragment>
           </>
         )}
       </>
@@ -318,7 +333,10 @@ export const EffectsModal = ({
         title={title}
         description={description}
         isCollapsed={isCollapsed}
+        isIsolated={isIsolated}
         showBackButton={!showCatalog && !isCollapsed}
+
+        onReturnToPage={onReturnToPage}
         onBack={handleBack}
         onToggleCollapsed={handleToggleCollapsed}
         onClose={onClose}
@@ -328,7 +346,7 @@ export const EffectsModal = ({
         hidden={isCollapsed}
         scrollRef={bodyRef}
         onScroll={handlePanelBodyScroll}
-        isLoading={Boolean(activeLoadingMessage)}
+        loadingMessage={activeLoadingMessage}
         notice={footer}
         content={renderPanelBodyContent()}
       />
@@ -337,16 +355,6 @@ export const EffectsModal = ({
         <p className={styles.SaveError} role="alert">
           {styleSaveError}
         </p>
-      )}
-
-      {activeLoadingMessage && (
-        <div className={styles.LoadingOverlay} role="status" aria-live="polite">
-          <span className={styles.LoadingSpinner} aria-hidden="true" />
-
-          <span>
-            {activeLoadingMessage}
-          </span>
-        </div>
       )}
     </Rnd>,
     document.body,

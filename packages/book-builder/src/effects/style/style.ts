@@ -16,7 +16,7 @@ export type FilterFunction = typeof FILTER_FUNCTIONS[number];
 export type FilterProperty = 'filter' | 'backdropFilter';
 
 export type FilterOperation = {
-  id: string;
+  id?: string;
   property: FilterProperty;
   function: FilterFunction;
   value: string;

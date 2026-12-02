@@ -312,6 +312,12 @@ export const AudioSettings = ({
             onFileChange={handleAudioFileChange}
           />
 
+          {!project && (
+            <small>
+              Чтобы выбрать файл, сначала сохраните проект в выбранную папку или откройте существующий.
+            </small>
+          )}
+
           <small>
             Файлы из assets/ используются без копирования.
             Внешние файлы копируются в корень assets/

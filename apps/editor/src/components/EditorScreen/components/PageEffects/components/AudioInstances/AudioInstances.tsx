@@ -30,6 +30,7 @@ type AudioInstanceProps = {
 };
 
 type AudioInstancesProps = {
+  isolatedEffectId?: string;
   project: BookProject | null;
   page: number;
 };
@@ -227,7 +228,15 @@ const AudioInstance = ({
   );
 };
 
-export const AudioInstances = ({ project, page }: AudioInstancesProps) => {
+type EffectWithPageIds = AudioEffectDraft & {
+  pageIds: string[];
+};
+
+export const AudioInstances = ({
+  isolatedEffectId,
+  project,
+  page,
+}: AudioInstancesProps) => {
   const {
     effects,
     allEffects,
@@ -241,9 +250,13 @@ export const AudioInstances = ({ project, page }: AudioInstancesProps) => {
     eligibleIdsSet.add(activeEffectId);
   }
 
-  const audioEffects = allEffects.filter((effectCur): effectCur is AudioEffectDraft & { pageIds: string[] } => {
+  const audioEffects = allEffects.filter((effectCur): effectCur is EffectWithPageIds => {
     if (effectCur.type !== 'audio') {
       return false;
+    }
+
+    if (isolatedEffectId) {
+      return effectCur.id === isolatedEffectId;
     }
 
     return eligibleIdsSet.has(effectCur.id);

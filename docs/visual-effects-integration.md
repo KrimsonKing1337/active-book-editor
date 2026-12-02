@@ -17,7 +17,7 @@ project generation; definitions and inline components are never globally install
 The existing TGZ loader gains a visualEffects manifest section alongside ordinary
 inline components. A visual entry declares category, export and JSON defaults.
 Its React implementation is wrapped as a VisualEffectDefinition using the existing
-Background/Frame shell and native VisualRendererProps, including optional playback.
+Background/Frame shell and native VisualRendererProps.
 Serialized custom params and an optional componentKey reach the native renderer;
 React handles type/key identity. No ReactNode instance map is retained in a session.
 
@@ -46,8 +46,9 @@ Native TGZ manifest example:
 }
 ```
 
-A native export receives `{ id, params, geometry, ref, book }`. Its ref exposes
-optional play/pause/stop, while React cleanup owns resources. Source book data
+A native export receives `{ id, params, regions, ref, book }`. It exposes `play`,
+`pause` and `stop` through the host ref. Methods can be no-ops when a command has
+no work to do. React cleanup owns renderer resources. Source book data
 contains only the definition ID and JSON params, including custom and an optional
 componentKey. Package styles, modules and Blob URLs are disposed on unload.
 Preview media URLs are cached for the open book, survive page changes and parameter
@@ -65,7 +66,7 @@ composition editor is added. Source books use the new format directly. The TGZ
 loader shares the host React runtime and cannot interrupt arbitrary package code;
 abort prevents its results from entering another book and releases host resources.
 
-## Verification
+## Initial visual integration verification
 
 Verified in Linux Chromium on 2026-11-02, without changing golden screenshots:
 

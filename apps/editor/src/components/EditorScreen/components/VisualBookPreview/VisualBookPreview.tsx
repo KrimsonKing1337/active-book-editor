@@ -1,36 +1,25 @@
-import type { PropsWithChildren, ReactNode } from 'react';
+import { type SyntheticEvent, useState } from 'react';
 
-import type { VisualEffectDefinition } from '@active-book/types';
-
-import type { Config } from '@active-book/core/@types';
+import type { VisualEffectRegistration } from '@active-book/types';
 
 import { AppWrapper } from '@active-book/core/components';
 
 import {
   compileVisualEffects,
-  draftToVisual,
   getVisualCategory,
+  missingVisualDefinitions,
+  visualNeedsAsset,
 } from '@active-book/book-builder/visualEffects';
-
-import type { BookDocument } from '@active-book/book-builder/book';
 
 import { useBackgroundStylePreviews, usePageEffects } from '../PageEffects/context';
 
-import { resolveFramePreview } from './resolveFramePreview';
-import { resolveBackgroundPreview } from './resolveBackgroundPreview';
+import type { VisualBookPreviewProps } from './@types';
 
 import { useVisualAssets } from './useVisualAssets';
+import { PreviewRegistrations } from './components';
+import { compileIsolatedPreview, resolveVisualPreview } from './utils';
 
-type VisualBookPreviewProps = PropsWithChildren & {
-  book: BookDocument;
-  pageId: string;
-  session: number;
-  config: Config;
-  definitions: VisualEffectDefinition[];
-  showBackgrounds: boolean;
-  showFrameEffects: boolean;
-  editorTools: ReactNode;
-};
+import previewStyles from '../../EditorScreen.module.scss';
 
 export const VisualBookPreview = ({
   book,
@@ -41,10 +30,12 @@ export const VisualBookPreview = ({
   showBackgrounds,
   showFrameEffects,
   editorTools,
+  isolatedPreview,
   children,
 }: VisualBookPreviewProps) => {
   const {
     effects,
+    allEffects,
     frameItemPreviews,
     frameStylePreviews,
     activeEffectId,
@@ -52,65 +43,66 @@ export const VisualBookPreview = ({
 
   const backgroundStyles = useBackgroundStylePreviews();
 
-  const visualDrafts = effects.map((effectCur) => {
-    return [effectCur.id, effectCur] as const;
-  });
+  const [failedMedia, setFailedMedia] = useState('');
 
-  const visualDraftsMap = new Map(visualDrafts);
+  const isolatedEffect = isolatedPreview?.effect;
 
-  const previewEffects = book.effects.map((effectCur) => {
-    if (effectCur.kind !== 'visual') {
-      return effectCur;
-    }
-
-    const draft = visualDraftsMap.get(effectCur.id);
-
-    if (draft?.type === 'frame') {
-      const options = resolveFramePreview({
-        effect: draft,
-        previews: frameItemPreviews,
-        stylePreviews: frameStylePreviews,
-      });
-
-      return draftToVisual({
-        draft: {
-          ...draft,
-          options,
-        },
-        pageIds: effectCur.pageIds,
-        previous: effectCur,
-      });
-    }
-
-    if (draft?.type === 'background') {
-      const options = resolveBackgroundPreview({
-        effect: draft,
-        stylePreviews: backgroundStyles,
-      });
-
-      return draftToVisual({
-        draft: {
-          ...draft,
-          options,
-        },
-        pageIds: effectCur.pageIds,
-        previous: effectCur,
-      });
-    }
-
-    return effectCur;
-  });
-
-  const previewBook = {
-    ...book,
-    effects: previewEffects,
+  const styles = {
+    frameItemPreviews,
+    frameStylePreviews,
+    backgroundStyles,
   };
 
-  const compiledVisualEffects = compileVisualEffects(previewBook);
-  const registrations = useVisualAssets(compiledVisualEffects);
+  const pageIndex = book.pages.findIndex(({ id }) => id === pageId);
+  const page = pageIndex + 1;
 
-  const hiddenRegistrations = registrations.filter((registrationCur) => {
-    const category = getVisualCategory(registrationCur.effect.definitionId);
+  let compiled: VisualEffectRegistration[] = [];
+  let assetIsMissing = false;
+
+  if (isolatedEffect?.kind === 'visual') {
+    const draft = allEffects.find(({ id }) => {
+      return id === isolatedEffect?.id;
+    });
+
+    const effect = resolveVisualPreview({
+      effect: isolatedEffect,
+      draft,
+      ...styles,
+    });
+
+    assetIsMissing = visualNeedsAsset(effect.options);
+    compiled = compileIsolatedPreview(effect, page);
+  } else if (!isolatedEffect) {
+    const visualDrafts = new Map(effects.map((cur) => [cur.id, cur]));
+
+    const previewEffects = book.effects.map((effectCur) => {
+      if (effectCur.kind !== 'visual') {
+        return effectCur;
+      }
+
+      const draft = visualDrafts.get(effectCur.id);
+
+      return resolveVisualPreview({
+        effect: effectCur,
+        draft,
+        ...styles,
+      });
+    });
+
+    compiled = compileVisualEffects({
+      ...book,
+      effects: previewEffects,
+    });
+  }
+
+  const { registrations, errors } = useVisualAssets(compiled);
+
+  const hidden = registrations.filter(({ effect }) => {
+    if (isolatedEffect) {
+      return false;
+    }
+
+    const category = getVisualCategory(effect.definitionId);
 
     if (category === 'background') {
       return !showBackgrounds;
@@ -119,31 +111,88 @@ export const VisualBookPreview = ({
     return !showFrameEffects;
   });
 
-  const hidden = hiddenRegistrations.map((registrationCur) => {
-    return registrationCur.effect.id;
-  });
+  const hiddenIds = hidden.map(({ effect }) => effect.id);
+
+  let mediaKey = '';
+  let message = '';
+
+  if (isolatedPreview && isolatedEffect?.kind === 'visual') {
+    const params = registrations.map(({ effect }) => {
+      return effect.params;
+    });
+
+    mediaKey = JSON.stringify([
+      isolatedPreview.number,
+      params,
+    ]);
+
+    const missing = missingVisualDefinitions(compiled, definitions);
+    const missingAsString = missing.join(', ');
+
+    if (assetIsMissing) {
+      message = 'Ассет не выбран';
+    } else if (missing.length) {
+      message = `Не загружено определение эффекта: ${missingAsString}`;
+    } else if (errors.size) {
+      message = [...errors.values()].join('\n');
+    } else if (failedMedia === mediaKey) {
+      message = 'Не удалось загрузить медиа эффекта';
+    }
+  }
+
+  const handleMediaError = ({ target }: SyntheticEvent) => {
+    if (!mediaKey || !(target instanceof Element) || !target.isConnected) {
+      return;
+    }
+
+    const surface = target.closest('[data-effect-id]');
+
+    if (surface?.getAttribute('data-effect-id') === isolatedEffect?.id) {
+      setFailedMedia(mediaKey);
+    }
+  };
 
   const storyPages = book.pages.map((pageCur) => {
-    const content = pageCur.id === pageId ? children : null;
+    let content = null;
 
-    return {
-      id: pageCur.id,
-      content,
-    };
+    if (pageCur.id === pageId) {
+      content = children;
+    }
+
+    return { id: pageCur.id, content };
   });
 
+  const previewKey = isolatedPreview?.number ?? 'page';
+
   return (
-    <AppWrapper
-      bookKey={session}
-      initialPageId={pageId}
-      storyPages={storyPages}
-      config={config}
-      tableOfContents={[]}
-      registrations={registrations}
-      definitions={definitions}
-      hiddenVisualEffects={hidden}
-      selectedVisualEffectId={activeEffectId}
-      editorTools={editorTools}
-    />
+    <div className={previewStyles.PreviewContents} onErrorCapture={handleMediaError}>
+      {message && (
+        <p className={previewStyles.PreviewNotice} role="status">
+          {message}
+        </p>
+      )}
+
+      <AppWrapper
+        bookKey={session}
+        initialPageId={pageId}
+        storyPages={storyPages}
+        config={config}
+        tableOfContents={[]}
+        hiddenVisualEffects={hiddenIds}
+        selectedVisualEffectId={activeEffectId}
+        editorTools={
+          <>
+            <PreviewRegistrations
+              key={`registrations:${previewKey}`}
+              pageCount={book.pages.length}
+              registrations={registrations}
+              definitions={definitions}
+            />
+
+            {editorTools}
+          </>
+        }
+      />
+    </div>
   );
 };
