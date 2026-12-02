@@ -15,7 +15,6 @@ import {
   removeBuildSession,
 } from './buildSession';
 
-import { READER_ENDPOINT, READER_INVALIDATED_EVENT } from './constants';
 import { createReaderPreview } from './readerPreview';
 
 type BuildPluginParams = {
@@ -28,11 +27,11 @@ type BuildRequestParams = {
   repoRoot: string;
 };
 
-type PublishedBuild = BuildResult & {
-  readerPath: string;
+type CompletedBuild = BuildResult & {
+  readerUrl?: string;
 };
 
-type PublishBuild = (sessionId: string) => Promise<PublishedBuild | null>;
+type CompleteBuild = (sessionId: string, openPreview: boolean) => Promise<CompletedBuild | null>;
 
 type Data = {
   res: ServerResponse;
@@ -188,7 +187,8 @@ type CompleteRequest = Pick<BuildRequestParams, 'req' | 'res'>;
 
 const handleCompleteRequest = async (
   request: CompleteRequest,
-  publishBuild: PublishBuild): Promise<void> => {
+  completeBuild: CompleteBuild,
+): Promise<void> => {
   const { req, res } = request;
 
   if (req.method !== 'POST') {
@@ -201,7 +201,8 @@ const handleCompleteRequest = async (
     return;
   }
 
-  const sessionId = getQuery(req).get('sessionId');
+  const query = getQuery(req);
+  const sessionId = query.get('sessionId');
 
   if (!sessionId) {
     sendError({
@@ -213,7 +214,8 @@ const handleCompleteRequest = async (
     return;
   }
 
-  const result = await publishBuild(sessionId);
+  const openPreview = query.get('preview') === '1';
+  const result = await completeBuild(sessionId, openPreview);
 
   if (!result) {
     sendError({
@@ -266,29 +268,29 @@ export function bookBuildPlugin({ repoRoot }: BuildPluginParams): Plugin {
     configureServer(server) {
       const outputRoot = path.join(fs.realpathSync(repoRoot), 'dist-book');
 
-      const preview = createReaderPreview(outputRoot, (buildId) => {
-        server.ws.send(READER_INVALIDATED_EVENT, buildId);
+      const reader = createReaderPreview(outputRoot);
+
+      server.httpServer?.once('close', () => {
+        void reader.close();
       });
 
       let isBuilding = false;
 
-      const publishBuild: PublishBuild = async (sessionId) => {
+      const completeBuild: CompleteBuild = async (sessionId, openPreview) => {
         if (isBuilding) {
           return null;
         }
 
         isBuilding = true;
+        reader.setAvailable(false);
 
         try {
-          preview.invalidate();
-
           let result: BuildResult;
 
           try {
             const output = fs.lstatSync(outputRoot, { throwIfNoEntry: false });
-            const isDirectory = output?.isDirectory();
 
-            if (output && !isDirectory) {
+            if (output && !output.isDirectory()) {
               throw new Error('Путь результата сборки dist-book должен быть каталогом');
             }
 
@@ -297,18 +299,19 @@ export function bookBuildPlugin({ repoRoot }: BuildPluginParams): Plugin {
             await removeBuildSession(repoRoot, sessionId);
           }
 
-          const readerPath = await preview.publish(sessionId);
+          if (openPreview) {
+            const readerUrl = await reader.open();
 
-          return {
-            ...result,
-            readerPath,
-          };
+            return { ...result, readerUrl };
+          }
+
+          await reader.restore();
+
+          return result;
         } finally {
           isBuilding = false;
         }
       };
-
-      server.middlewares.use(READER_ENDPOINT, withErrorHandling(preview.serve));
 
       server.middlewares.use(
         '/__active-book/build/session',
@@ -335,7 +338,7 @@ export function bookBuildPlugin({ repoRoot }: BuildPluginParams): Plugin {
       server.middlewares.use(
         '/__active-book/build/complete',
         withErrorHandling((req, res) => {
-          return handleCompleteRequest({ req, res }, publishBuild);
+          return handleCompleteRequest({ req, res }, completeBuild);
         }),
       );
     },

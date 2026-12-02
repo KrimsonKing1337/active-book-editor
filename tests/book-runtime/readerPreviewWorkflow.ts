@@ -10,15 +10,16 @@ const frameEffectId = 'b68e3484-bdcb-5576-9236-8c04e573b665';
 export const openReader = async (editor: Page): Promise<Page> => {
   const opening = editor.context().waitForEvent('page');
 
-  await editor.getByRole('button', { name: 'Открыть собранную книгу', exact: true }).click();
+  await editor.getByRole('button', { name: 'Предпросмотр', exact: true }).click();
 
   const reader = await opening;
-  await reader.getByRole('button', { name: 'Начать читать', exact: true }).waitFor();
+  await reader.getByRole('button', { name: 'Начать читать', exact: true }).waitFor({ timeout: 60000 });
 
   const readerUrl = new URL(reader.url());
 
-  assert.equal(readerUrl.origin, new URL(editor.url()).origin);
-  assert.match(readerUrl.pathname, /^\/__active-book\/reader\/[\da-f-]+\/$/);
+  assert.notEqual(readerUrl.origin, new URL(editor.url()).origin);
+  assert.equal(readerUrl.hostname, '127.0.0.1');
+  assert.equal(readerUrl.pathname, '/');
   assert.equal(await reader.evaluate(() => window.opener), null);
 
   return reader;
@@ -59,28 +60,17 @@ export const verifyPreviewResources = async (reader: Page, repoRoot: string) => 
   const bypass = await reader.request.get(new URL(`/@fs/${directOutput}`, entry).href);
 
   assert.equal(missing.status(), 404);
-  assert.equal(bypass.status(), 403);
+  assert.equal(bypass.status(), 404);
 };
 
 export const checkRebuiltReader = async (editor: Page, firstReaderUrl: string) => {
   const button = (name: string) => editor.getByRole('button', { name, exact: true });
-  const readerButton = button('Открыть собранную книгу');
-  const buildButton = button('Собрать книгу');
+  const readerButton = button('Предпросмотр');
   const editText = editor.getByRole('textbox', { name: 'Текст страницы' });
 
   await editor.bringToFront();
   await editText.press('Control+Home');
   await editor.keyboard.type('Повторная сборка. ');
-  await editor.getByText('Сборка без последних изменений.', { exact: true }).waitFor();
-
-  const olderReader = await openReader(editor);
-
-  assert.equal(olderReader.url(), firstReaderUrl);
-  await olderReader.getByRole('button', { name: 'Начать читать', exact: true }).click();
-  await olderReader.getByText(firstPageTitle, { exact: true }).waitFor();
-  await olderReader.close();
-
-  await editor.bringToFront();
   await editor.getByText(editedTitle, { exact: true }).waitFor();
   await editText.press('Control+z');
   await editor.getByText(firstPageTitle, { exact: true }).waitFor();
@@ -100,17 +90,11 @@ export const checkRebuiltReader = async (editor: Page, firstReaderUrl: string) =
 
   await sample.waitFor();
   await thickness.fill('62');
-  await buildButton.click();
-  await editor.getByText('Дождитесь окончания сборки.', { exact: true }).waitFor();
-  assert(await readerButton.isDisabled());
-  await editor.getByText('Готово: результат в dist-book/', { exact: true }).waitFor({ timeout: 60000 });
-
   const settingsBounds = await settings.boundingBox();
   const reader = await openReader(editor);
   const currentReaderUrl = reader.url();
 
-  assert.notEqual(currentReaderUrl, firstReaderUrl);
-  assert.equal((await reader.request.get(firstReaderUrl)).status(), 404);
+  assert.equal(currentReaderUrl, firstReaderUrl);
   await reader.getByRole('button', { name: 'Начать читать', exact: true }).click();
   await reader.getByText(editedTitle, { exact: true }).waitFor();
   const shadow = reader.locator(`[data-effect-id="${frameEffectId}"] [style*="box-shadow"]`);
@@ -134,11 +118,10 @@ export const checkRebuiltReader = async (editor: Page, firstReaderUrl: string) =
   await settings.getByRole('button', { name: 'Закрыть', exact: true }).click();
 
   await button('Новый проект').click();
-  await editor.getByText('Сначала соберите книгу.', { exact: true }).waitFor();
+  await editor.getByText('Сначала сохраните проект для предпросмотра', { exact: true }).waitFor();
   assert(await readerButton.isDisabled());
   await button('Открыть проект').click();
   await editor.getByText(editedTitle, { exact: true }).waitFor();
-  assert(await readerButton.isDisabled());
 
   await editor.evaluate(async () => {
     const storage = await navigator.storage.getDirectory();
@@ -147,8 +130,11 @@ export const checkRebuiltReader = async (editor: Page, firstReaderUrl: string) =
 
     await assets.removeEntry('range-pattern.svg');
   });
-  await buildButton.click();
-  await editor.getByText('После ошибки нужна новая успешная сборка.', { exact: true }).waitFor();
-  assert(await readerButton.isDisabled());
-  assert.equal((await editor.request.get(currentReaderUrl)).status(), 404);
+  const opening = editor.context().waitForEvent('page');
+  await readerButton.click();
+  const failedReader = await opening;
+  await editor.locator('[data-state="error"]').waitFor({ timeout: 60000 });
+  assert(failedReader.isClosed());
+  assert(await readerButton.isEnabled());
+  assert.equal((await editor.request.get(currentReaderUrl)).status(), 503);
 };

@@ -19,6 +19,7 @@ export const createHeaderFixture = () => {
     onInsertTextBlock: vi.fn<(block: TextBlock) => void>(),
     onInsertCarousel: vi.fn(),
     onBuildBook: vi.fn(async () => {}),
+    onPreviewBook: vi.fn(async () => {}),
     onImportCustomComponents: vi.fn(),
   };
 
@@ -74,9 +75,9 @@ export const createHeaderFixture = () => {
     build: {
       state: 'idle',
       disabled: false,
-      readerPath: null,
-      readerNotice: 'Сначала соберите книгу.',
+      hasProject: true,
       onBuild: commands.onBuildBook,
+      onPreview: commands.onPreviewBook,
     },
   } satisfies ComponentProps<typeof Header>;
 

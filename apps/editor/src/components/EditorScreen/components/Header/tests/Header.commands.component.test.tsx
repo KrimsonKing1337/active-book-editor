@@ -98,52 +98,36 @@ test('distinguishes build progress from project busy and applies both build disa
   expect(commands.onBuildBook).toHaveBeenCalledTimes(1);
 });
 
-test('opens the current build in a separate tab without running a build or save', async () => {
-  const { props, commands } = createHeaderFixture();
+test('preview is available without a previous build and shares build disabling conditions', async () => {
+  const { props, commands, busyProps } = createHeaderFixture();
   const user = userEvent.setup();
   const { rerender } = render(<Header {...props} />);
-  const reader = screen.getByRole('button', { name: 'Открыть собранную книгу' });
+  const reader = screen.getByRole('button', { name: 'Предпросмотр' });
 
+  rerender(<Header {...props} build={{ ...props.build, hasProject: false }} />);
   expect(reader).toBeDisabled();
-  expect(reader).toHaveAccessibleDescription('Сначала соберите книгу.');
+  expect(reader).toHaveAccessibleDescription('Сначала сохраните проект для предпросмотра');
+  expect(screen.getByRole('button', { name: 'Собрать книгу' })).toBeEnabled();
+  await user.click(reader);
+  expect(commands.onPreviewBook).not.toHaveBeenCalled();
 
-  const readerPath = '/__active-book/reader/current/';
-  const build = { ...props.build, readerPath };
+  rerender(<Header {...props} />);
+  expect(reader).toBeEnabled();
+  await user.click(reader);
+  expect(commands.onPreviewBook).toHaveBeenCalledOnce();
+  expect(commands.onBuildBook).not.toHaveBeenCalled();
 
-  rerender(<Header {...props} build={{ ...build, state: 'building' }} />);
+  rerender(<Header {...props} build={{ ...props.build, state: 'building' }} />);
   expect(reader).toBeDisabled();
+  await user.click(reader);
 
-  const open = vi.spyOn(window, 'open').mockReturnValue(null);
-  const readerNotice = 'Сборка без последних изменений.';
+  rerender(<Header {...busyProps} />);
+  expect(reader).toBeDisabled();
+  await user.click(reader);
+  expect(commands.onPreviewBook).toHaveBeenCalledOnce();
 
-  try {
-    rerender(<Header
-      {...props}
-      build={{
-        ...build,
-        state: 'success',
-        readerNotice,
-      }}
-    />);
-    expect(reader).toBeEnabled();
-    expect(reader).toHaveAccessibleDescription(readerNotice);
-    await user.click(reader);
-    await user.click(reader);
-    expect(open.mock.calls).toEqual([
-      [
-        readerPath,
-        '_blank',
-        'noopener,noreferrer',
-      ],
-      [
-        readerPath,
-        '_blank',
-        'noopener,noreferrer',
-      ],
-    ]);
-    expect(commands.onBuildBook).not.toHaveBeenCalled();
-    expect(commands.onSaveProject).not.toHaveBeenCalled();
-  } finally {
-    open.mockRestore();
-  }
+  rerender(<Header {...props} build={{ ...props.build, state: 'error' }} />);
+  expect(reader).toBeEnabled();
+  await user.click(reader);
+  expect(commands.onPreviewBook).toHaveBeenCalledTimes(2);
 });

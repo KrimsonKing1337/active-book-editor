@@ -169,29 +169,28 @@ and a permanent ID. AppWrapper owns the runtime collections across navigation.
 
 ### Opening a built book from Editor
 
-Start Editor with `npm run dev`. **Собрать книгу** saves the current authored
-snapshot through the normal project save queue and sends it to Builder. After
-success, **Открыть собранную книгу** opens the built Reader in a separate tab.
-The original tab retains the current page, editor history, catalog and effect stand.
-Author changes after the saved revision or new imports make the build appear stale.
-The previous output remains available until a build starts writing `dist-book`.
-Changes made to project files outside Editor are outside this revision check.
+Start Editor locally with `npm run dev`. **Собрать книгу** saves the current
+authored document through the normal project save queue and sends it to Builder.
+**Предпросмотр** performs the same build and opens the result in a new tab.
+A project directory must be selected first, to avoid competing browser
+activation requirements for the directory picker and the new tab.
+The tab is reserved synchronously on click to avoid popup blocking; a failed
+or cancelled build closes it. The Editor keeps its page, history, catalog and
+stand. To view later edits, use Preview again.
 
-The Vite dev plugin serves only the current build under `/__active-book/reader/<build-id>/`.
-It uses `send` for HTTP GET, HEAD, MIME types and media byte ranges. Resolved files
-must be inside `dist-book` even when symlinks are present. The general Vite file
-middleware excludes the output and Builder's temporary directories. Browser
-responses use `Cache-Control: no-store`; a rejected or superseded URL returns 404.
-The plugin forgets its confirmed result on restart. Once Builder starts, the
-previous URL is retired even if the build fails partway through. Replacing
-`index.html` from the CLI also retires the previous URL. Run CLI builds and Editor
-builds in sequence when they share the same workspace.
+The build plugin starts one loopback-only Vite preview server on demand using
+Vite's JavaScript API, and reuses it until Editor stops. It serves only
+`dist-book/` with standard Vite static file handling, including media ranges.
+The output is checked for symlinks before serving. Requests are unavailable
+during an Editor build and after a failed build; a successful build restores
+availability. Responses use `Cache-Control: no-store`.
 
-Builder uses a relative Vite `base`. Reader also resolves the bundled dotLottie
-WASM relative to its HTML. The same files can be served at a site root or under a
-directory. The Editor endpoint and toolbar controls belong to the development
-environment. `npm run build:book` and `npm run preview` remain available for CLI use.
-
+This is a local development workflow with one shared build directory, not a
+deployment service or a snapshot of every build. Previously opened tabs may
+need to be reopened after rebuilding. Do not modify the output or run a CLI
+build concurrently with the Editor or its preview. Builder uses a relative
+Vite base; the dotLottie WASM URL is relative to the Reader HTML.
+`npm run build:book` and `npm run preview` remain available for CLI use.
 
 ## Core integration
 

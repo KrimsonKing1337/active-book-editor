@@ -1,169 +1,116 @@
-import type { IncomingMessage, ServerResponse } from 'node:http';
+import fs from 'node:fs/promises';
 import path from 'node:path';
 
-import send from 'send';
+import { preview, type PreviewServer } from 'vite';
 
-import { READER_ENDPOINT } from './constants';
+const checkOutput = async (root: string) => {
+  const directory = await fs.lstat(root);
+  const entry = await fs.lstat(path.join(root, 'index.html'));
 
-import {
-  type OutputFile,
-  findOutputFile,
-  isSameEntry,
-} from './readerOutput';
-
-export type RequestedFile = {
-  buildId: string;
-  filename: string
-};
-
-const getRequestedFile = (url: string): RequestedFile | null => {
-  const [pathname] = url.split('?', 1);
-  const pathParts = /^\/([^/]+)\/(.*)$/.exec(pathname);
-
-  if (!pathParts) {
-    return null;
+  if (!directory.isDirectory() || !entry.isFile()) {
+    throw new Error('Результат сборки недоступен');
   }
 
-  const [
-    _,
-    buildId,
-    encodedFilename,
-  ] = pathParts;
+  const files = await fs.readdir(root, { recursive: true, withFileTypes: true });
 
-  try {
-    const filename = decodeURIComponent(encodedFilename || 'index.html');
-
-    return { buildId, filename };
-  } catch {
-    return null;
+  if (files.some((file) => file.isSymbolicLink())) {
+    throw new Error('Результат сборки содержит символические ссылки');
   }
 };
 
-type ReaderPreviewPublished = {
-  buildId: string;
-  entry: OutputFile
-};
+// One local Vite preview server per Editor server, without a separate npm process.
+export const createReaderPreview = (root: string) => {
+  let server: PreviewServer | undefined;
+  let available = false;
+  let closed = false;
 
-export const createReaderPreview = (root: string, onInvalidated: (buildId: string) => void) => {
-  const responses = new Set<ServerResponse>();
-  let published: ReaderPreviewPublished | null = null;
+  const setAvailable = (value: boolean) => {
+    available = value;
+  };
 
-  const invalidate = (): void => {
-    const previous = published;
-
-    published = null;
-
-    for (const responseCur of responses) {
-      responseCur.destroy();
-    }
-
-    if (previous) {
-      onInvalidated(previous.buildId);
+  const restore = async () => {
+    if (server) {
+      await checkOutput(root);
+      setAvailable(true);
     }
   };
 
-  const publish = async (buildId: string): Promise<string> => {
-    const entry = await findOutputFile(root, 'index.html');
+  const open = async (): Promise<string> => {
+    await checkOutput(root);
 
-    if (!entry) {
-      throw new Error('В результате сборки отсутствует index.html');
+    if (closed) {
+      throw new Error('Сервер редактора уже остановлен');
     }
 
-    published = { buildId, entry };
+    if (!server) {
+      const started = await preview({
+        configFile: false,
+        root: path.dirname(root),
+        appType: 'mpa',
+        build: { outDir: root },
+        preview: {
+          host: '127.0.0.1',
+          headers: { 'Cache-Control': 'no-store' },
+        },
+        plugins: [{
+          name: 'active-book-reader-availability',
+          configurePreviewServer(previewServer) {
+            previewServer.middlewares.use((_req, res, next) => {
+              if (!available) {
+                res.writeHead(503).end('Reader build is not available');
 
-    return `${READER_ENDPOINT}/${buildId}/`;
-  };
+                return;
+              }
 
-  const serve = async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
-    res.setHeader('Cache-Control', 'no-store');
-    res.setHeader('X-Content-Type-Options', 'nosniff');
+              next();
+            });
+          },
+        }],
+      });
 
-    if (req.method !== 'GET' && req.method !== 'HEAD') {
-      res.writeHead(405, { Allow: 'GET, HEAD' }).end();
+      if (closed) {
+        started.httpServer.close();
 
-      return;
-    }
-
-    const requested = getRequestedFile(req.url ?? '/');
-    const build = published;
-
-    if (!requested || requested.buildId !== build?.buildId) {
-      res.writeHead(404).end();
-
-      return;
-    }
-
-    const entry = await findOutputFile(root, 'index.html');
-
-    if (build !== published) {
-      res.writeHead(404).end();
-
-      return;
-    }
-
-    const isEntryAvailable = entry && isSameEntry(entry, build.entry);
-
-    if (!isEntryAvailable) {
-      invalidate();
-
-      res.writeHead(404).end();
-
-      return;
-    }
-
-    let file: OutputFile | null = entry;
-
-    if (requested.filename !== 'index.html') {
-      file = await findOutputFile(root, requested.filename);
-    }
-
-    if (!file || build !== published) {
-      res.writeHead(404).end();
-
-      return;
-    }
-
-    const encodedPath = file.relativePath
-      .split(path.sep)
-      .map(encodeURIComponent)
-      .join('/');
-
-    responses.add(res);
-
-    res.once('close', () => {
-      responses.delete(res);
-    });
-
-    type Error = {
-      statusCode: number;
-      headers?: Record<string, string>;
-    };
-
-    const errorHandler = (error: Error) => {
-      if (res.headersSent || res.destroyed) {
-        res.destroy();
-
-        return;
+        throw new Error('Сервер редактора уже остановлен');
       }
 
-      res.writeHead(error.statusCode, error.headers).end();
-    };
+      server = started;
+    }
 
-    send(req, `/${encodedPath}`, {
-      root,
-      cacheControl: false,
-      dotfiles: 'allow',
-      etag: false,
-      index: false,
-      lastModified: false,
-    })
-      .on('error', errorHandler)
-      .pipe(res);
+    const url = server.resolvedUrls?.local[0];
+
+    if (!url) {
+      throw new Error('Не удалось получить адрес предпросмотра');
+    }
+
+    setAvailable(true);
+
+    return url;
+  };
+
+  const close = async () => {
+    closed = true;
+    setAvailable(false);
+
+    const httpServer = server?.httpServer;
+
+    if (!httpServer?.listening) {
+      return;
+    }
+
+    await new Promise<void>((resolve) => {
+      httpServer.close(() => resolve());
+
+      if ('closeAllConnections' in httpServer) {
+        httpServer.closeAllConnections();
+      }
+    });
   };
 
   return {
-    invalidate,
-    publish,
-    serve,
+    open,
+    setAvailable,
+    restore,
+    close,
   };
 };

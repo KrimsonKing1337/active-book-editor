@@ -55,16 +55,7 @@ const seedProject = async (editor: Page) => {
   })();`);
 };
 
-const storedBook = (editor: Page) => editor.evaluate(async () => {
-  const storage = await navigator.storage.getDirectory();
-  const project = await storage.getDirectoryHandle('built-editor-book');
-  const handle = await project.getFileHandle('book.json');
-  const file = await handle.getFile();
-
-  return { text: await file.text(), lastModified: file.lastModified };
-});
-
-test('opens and rebuilds the real Reader without leaving Editor or saving on open', async (context) => {
+test('builds and previews the real Reader without leaving Editor', async (context) => {
   const server = await createServer({
     configFile: path.join(repoRoot, 'apps/editor/vite.config.ts'),
     configLoader: 'runner',
@@ -91,10 +82,9 @@ test('opens and rebuilds the real Reader without leaving Editor or saving on ope
   await editor.getByRole('button', { name: 'Открыть проект', exact: true }).click();
   await editor.getByText(firstPageTitle, { exact: true }).waitFor();
 
-  const readerButton = editor.getByRole('button', { name: 'Открыть собранную книгу', exact: true });
+  const readerButton = editor.getByRole('button', { name: 'Предпросмотр', exact: true });
 
-  assert(await readerButton.isDisabled());
-  await editor.getByText('Сначала соберите книгу.', { exact: true }).waitFor();
+  assert(await readerButton.isEnabled());
 
   let builds = 0;
   editor.on('request', (request) => {
@@ -102,14 +92,15 @@ test('opens and rebuilds the real Reader without leaving Editor or saving on ope
       builds += 1;
     }
   });
+
+  // Plain build does not open a tab.
   await editor.getByRole('button', { name: 'Собрать книгу', exact: true }).click();
   await editor.getByText('Готово: результат в dist-book/', { exact: true }).waitFor({ timeout: 60000 });
+  assert.equal(editor.context().pages().length, 1);
 
-  const saved = await storedBook(editor);
   const reader = await openReader(editor);
   const firstUrl = reader.url();
 
-  assert.deepEqual(await storedBook(editor), saved);
   await verifyPreviewResources(reader, repoRoot);
   await reader.getByRole('button', { name: 'Начать читать', exact: true }).click();
   await reader.getByText(firstPageTitle, { exact: true }).waitFor();
@@ -120,5 +111,5 @@ test('opens and rebuilds the real Reader without leaving Editor or saving on ope
   await reader.close();
 
   await checkRebuiltReader(editor, firstUrl);
-  assert.equal(builds, 3);
+  assert.equal(builds, 4);
 });

@@ -194,7 +194,6 @@ export const EditorWorkspace = () => {
     clearAutosaveTimer,
     replaceDocument,
     saveCurrentProject,
-    saveProjectSnapshot,
     waitForSaves,
   } = autosave;
 
@@ -282,10 +281,9 @@ export const EditorWorkspace = () => {
 
   const headerBuild = useBookBuild({
     session,
-    revision,
-    librariesRevision,
     disabled: buttonIsDisabled,
-    saveProjectSnapshot,
+    hasProject: Boolean(project),
+    saveCurrentProject,
     setIsProjectBusy,
     setProjectMessage,
   });

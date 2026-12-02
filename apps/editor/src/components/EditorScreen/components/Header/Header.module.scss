@@ -70,19 +70,3 @@
 
   background: #303030;
 }
-
-.ReaderControl {
-  display: grid;
-  gap: 2px;
-  align-self: flex-start;
-
-  span {
-    font-size: 12px;
-
-    opacity: 0.75;
-  }
-
-  span:empty {
-    display: none;
-  }
-}

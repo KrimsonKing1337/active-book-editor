@@ -1,5 +1,3 @@
-import { useId } from 'react';
-
 import type { BuildState } from '../../@types';
 
 import type {
@@ -23,9 +21,9 @@ import styles from './Header.module.scss';
 type HeaderBuildProp = {
   state: BuildState;
   disabled: boolean;
-  readerPath: string | null;
-  readerNotice: string;
+  hasProject: boolean;
   onBuild: () => Promise<void>;
+  onPreview: () => Promise<void>;
 };
 
 export type HeaderProps = {
@@ -48,9 +46,9 @@ export const Header = ({
   const {
     state: buildState,
     disabled: buildIsDisabled,
-    readerPath,
-    readerNotice,
+    hasProject,
     onBuild,
+    onPreview,
   } = build;
 
   let buttonBuildLabel = 'Собрать книгу';
@@ -60,20 +58,13 @@ export const Header = ({
   }
 
   const buildButtonIsDisabled = buildIsDisabled || buildState === 'building';
-  const readerIsDisabled = !readerPath || buildState === 'building';
-  const readerNoticeId = useId();
+  const previewButtonIsDisabled = buildButtonIsDisabled || !hasProject;
 
-  let readerDescription: string | undefined;
+  let previewTitle = 'Собрать текущую книгу и открыть в новой вкладке';
 
-  if (readerNotice) {
-    readerDescription = readerNoticeId;
+  if (!hasProject) {
+    previewTitle = 'Сначала сохраните проект для предпросмотра';
   }
-
-  const handleOpenReader = () => {
-    if (readerPath && !readerIsDisabled) {
-      window.open(readerPath, '_blank', 'noopener,noreferrer');
-    }
-  };
 
   return (
     <header className={styles.Header} data-editor-toolbar>
@@ -94,20 +85,21 @@ export const Header = ({
           {buttonBuildLabel}
         </button>
 
-        <div className={styles.ReaderControl}>
-          <button
-            type="button"
-            disabled={readerIsDisabled}
-            aria-describedby={readerDescription}
-            onClick={handleOpenReader}
-          >
-            Открыть собранную книгу
-          </button>
+        <button
+          type="button"
+          disabled={previewButtonIsDisabled}
+          title={previewTitle}
+          aria-description={previewTitle}
+          onClick={() => onPreview()}
+        >
+          Предпросмотр
+        </button>
 
-          <span id={readerNoticeId} role="status">
-            {readerNotice}
-          </span>
-        </div>
+        {!hasProject && (
+          <small>
+            Сначала сохраните проект для предпросмотра
+          </small>
+        )}
       </div>
     </header>
   );
