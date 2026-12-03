@@ -48,8 +48,14 @@ export const PageChangeDialog = ({
 
   const isDelete = change.operation.kind === 'delete';
   const isCopy = change.operation.kind === 'copy';
+
   const hasConsequences = consequences.length > 0;
-  const lostAssignments = consequences.filter(({ change: kind }) => kind === 'unassigned').length;
+
+  const lostAssignments = consequences.filter(({ change: kind }) => {
+    return kind === 'unassigned';
+  });
+
+  const lostAssignmentsLength = lostAssignments.length;
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -59,6 +65,7 @@ export const PageChangeDialog = ({
     }
 
     dialog.showModal();
+
     cancelRef.current?.focus();
 
     return () => {
@@ -117,9 +124,9 @@ export const PageChangeDialog = ({
                 Затронуто эффектов — {consequences.length}
               </strong>
 
-              {lostAssignments > 0 && (
+              {lostAssignmentsLength > 0 && (
                 <span className={styles.Loss}>
-                  Останутся без страниц — {lostAssignments}
+                  Останутся без страниц — {lostAssignmentsLength}
                 </span>
               )}
             </p>

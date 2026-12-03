@@ -30,11 +30,16 @@ type EffectConsequencesProps = {
 };
 
 export const EffectConsequences = ({ consequences }: EffectConsequencesProps) => {
+  const names = consequences.map(({ name }) => {
+    return name.trim() || 'Без названия';
+  });
+
   const nameCounts = new Map<string, number>();
-  const names = consequences.map(({ name }) => name.trim() || 'Без названия');
 
   for (const nameCur of names) {
-    nameCounts.set(nameCur, (nameCounts.get(nameCur) ?? 0) + 1);
+    const count = nameCounts.get(nameCur) ?? 0;
+
+    nameCounts.set(nameCur, count + 1);
   }
 
   const nameOccurrences = new Map<string, number>();
@@ -48,14 +53,17 @@ export const EffectConsequences = ({ consequences }: EffectConsequencesProps) =>
         after,
         change,
       }, index) => {
-        const name = names[index];
-        const occurrence = (nameOccurrences.get(name) ?? 0) + 1;
-
-        nameOccurrences.set(name, occurrence);
-
         let label = kindLabels[kind];
+        const name = names[index];
 
-        if ((nameCounts.get(name) ?? 0) > 1) {
+        const occurrenceCount = nameOccurrences.get(name) ?? 0;
+        const nameCount = nameCounts.get(name) ?? 0;
+
+        const occurrence = occurrenceCount + 1;
+
+        nameOccurrences.set(name, occurrenceCount + 1);
+
+        if (nameCount > 1) {
           label = `${label} · № ${occurrence}`;
         }
 
@@ -72,7 +80,11 @@ export const EffectConsequences = ({ consequences }: EffectConsequencesProps) =>
               {label}
             </span>
 
-            <div className={styles.Ranges} role="group" aria-label="Страницы до и после операции">
+            <div
+              className={styles.Ranges}
+              role="group"
+              aria-label="Страницы до и после операции"
+            >
               <span>
                 {beforeRanges}
               </span>

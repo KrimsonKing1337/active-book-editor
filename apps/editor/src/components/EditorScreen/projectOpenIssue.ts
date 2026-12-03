@@ -24,7 +24,9 @@ const getTechnicalDetails = (error: unknown): string | undefined => {
   return undefined;
 };
 
-export const describeProjectOpenIssue = (title: string, error: unknown): ProjectOpenIssue => {
+export const describeProjectOpenIssue = (
+  title: string,
+  error: unknown): ProjectOpenIssue => {
   let directoryName: string | undefined;
   let cause = error;
 
@@ -42,12 +44,15 @@ export const describeProjectOpenIssue = (title: string, error: unknown): Project
       reason = 'Структура book.json не соответствует формату ActiveBook';
     }
 
+    const directorNameValue = cause.directoryName ?? directoryName;
+    const details = getTechnicalDetails(cause.cause);
+
     return {
       title,
-      directoryName: cause.directoryName ?? directoryName,
+      directoryName: directorNameValue,
       reason,
       recovery: 'Проверьте book.json и снова откройте эту папку',
-      details: getTechnicalDetails(cause.cause),
+      details,
     };
   }
 
@@ -69,11 +74,13 @@ export const describeProjectOpenIssue = (title: string, error: unknown): Project
     }
   }
 
+  const details = getTechnicalDetails(cause);
+
   return {
     title,
     directoryName,
     reason,
     recovery: 'Проверьте доступ к папке, затем попробуйте открыть её снова или выберите другую',
-    details: getTechnicalDetails(cause),
+    details,
   };
 };

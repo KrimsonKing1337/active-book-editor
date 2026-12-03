@@ -57,7 +57,11 @@ export const CarouselNodeView = ({
     }
   };
 
-  const slides = Array.from({ length: node.childCount }, (_unused, slide) => slide);
+  const slides = Array.from({ length: node.childCount }, (_, slide) => slide);
+
+  const deleteButtonDisabled = node.childCount === 1;
+  const moveLeftButtonDisabled = index === 0;
+  const moveRightButtonDisabled = index === node.childCount - 1;
 
   return (
     <NodeViewWrapper className={styles.Carousel} data-editor-carousel>
@@ -72,15 +76,16 @@ export const CarouselNodeView = ({
         </button>
 
         <div className={styles.SlideList} role="group" aria-label="Слайды">
-          {slides.map((slide) => {
-            const label = `Слайд ${slide + 1}`;
+          {slides.map((slideCur) => {
+            const label = `Слайд ${slideCur + 1}`;
+            const ariaPressed = index === slideCur;
 
             return (
               <button
-                key={slide}
+                key={slideCur}
                 type="button"
-                aria-pressed={index === slide}
-                onClick={() => select(slide)}
+                aria-pressed={ariaPressed}
+                onClick={() => select(slideCur)}
               >
                 {label}
               </button>
@@ -92,15 +97,15 @@ export const CarouselNodeView = ({
           Добавить слайд
         </button>
 
-        <button type="button" disabled={node.childCount === 1} onClick={() => change('delete')}>
+        <button type="button" disabled={deleteButtonDisabled} onClick={() => change('delete')}>
           Удалить слайд
         </button>
 
-        <button type="button" disabled={index === 0} onClick={() => change('left')}>
+        <button type="button" disabled={moveLeftButtonDisabled} onClick={() => change('left')}>
           Переместить слайд влево
         </button>
 
-        <button type="button" disabled={index === node.childCount - 1} onClick={() => change('right')}>
+        <button type="button" disabled={moveRightButtonDisabled} onClick={() => change('right')}>
           Переместить слайд вправо
         </button>
       </div>

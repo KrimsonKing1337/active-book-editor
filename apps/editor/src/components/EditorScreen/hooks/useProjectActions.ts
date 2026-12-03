@@ -35,6 +35,7 @@ type UseProjectActionsParams = {
   replaceDocument: (document: BookDocument) => void;
   saveCurrentProject: () => Promise<BookProject | null>;
   waitForSaves: () => Promise<void>;
+
   setProject: StateSetter<BookProject | null>;
   setPendingRestore: StateSetter<PendingLocalProject | null>;
   setIsProjectBusy: StateSetter<boolean>;
@@ -51,6 +52,7 @@ export const useProjectActions = ({
   replaceDocument,
   saveCurrentProject,
   waitForSaves,
+
   setProject,
   setPendingRestore,
   setIsProjectBusy,
@@ -93,10 +95,11 @@ export const useProjectActions = ({
 
   const applyOpenedProject = useCallback(({ project, document }: OpenedBookProject) => {
     replaceDocument(document);
+
     setProject(project);
-    setPendingRestore(null);
     setProjectMessage('Проект открыт');
     setProjectOpenIssue(null);
+    setPendingRestore(null);
   }, [
     replaceDocument,
     setProject,
@@ -116,12 +119,13 @@ export const useProjectActions = ({
       await waitForSaves();
       await clearCurrentProject();
 
-      setProject(null);
-      setPendingRestore(null);
       setProjectMessage('Новый несохранённый проект');
 
-      replaceDocument(createEmptyBook());
+      setProject(null);
+      setPendingRestore(null);
       setProjectOpenIssue(null);
+
+      replaceDocument(createEmptyBook());
     } finally {
       finishProjectAction();
     }

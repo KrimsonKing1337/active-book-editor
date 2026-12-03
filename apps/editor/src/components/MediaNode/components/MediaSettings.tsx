@@ -145,10 +145,7 @@ export const MediaSettings = ({ node, onChange }: MediaSettingsProps) => {
           Выравнивание
         </span>
 
-        <select
-          value={alignValue}
-          onChange={alignChangeHandler}
-        >
+        <select value={alignValue} onChange={alignChangeHandler}>
           <option value="left">
             Слева
           </option>
@@ -168,10 +165,7 @@ export const MediaSettings = ({ node, onChange }: MediaSettingsProps) => {
           Размещение в заданной области
         </span>
 
-        <select
-          value={fitValue}
-          onChange={fitChangeHandler}
-        >
+        <select value={fitValue} onChange={fitChangeHandler}>
           <option value="contain">
             Показать целиком
           </option>

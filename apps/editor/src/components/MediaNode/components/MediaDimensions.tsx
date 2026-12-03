@@ -1,3 +1,5 @@
+import { type ChangeEvent } from 'react';
+
 import type { BookMediaAttributes } from '@active-book/types';
 
 import styles from '../MediaNode.module.scss';
@@ -75,6 +77,18 @@ export const MediaDimensions = ({ attrs, onChange }: MediaDimensionsProps) => {
     onChange({ width: { value, unit: nextUnit } });
   };
 
+  const handleWidthInputChange = (e: ChangeEvent<HTMLInputElement>) => {
+    changeWidth(e.target.value);
+  };
+
+  const handleUnitInputChange = (e: ChangeEvent<HTMLSelectElement>) => {
+    changeUnit(e.target.value);
+  };
+
+  const handleHeightInputChange = (e: ChangeEvent<HTMLInputElement>) => {
+    changeHeight(e.target.value);
+  };
+
   const widthValue = attrs.width?.value ?? '';
   const heightValue = attrs.height?.value ?? '';
 
@@ -93,7 +107,7 @@ export const MediaDimensions = ({ attrs, onChange }: MediaDimensionsProps) => {
             step="any"
             value={widthValue}
             placeholder="100"
-            onChange={(e) => changeWidth(e.target.value)}
+            onChange={handleWidthInputChange}
           />
         </label>
 
@@ -102,7 +116,11 @@ export const MediaDimensions = ({ attrs, onChange }: MediaDimensionsProps) => {
             Ед.
           </span>
 
-          <select aria-label="Единица ширины" value={unit} onChange={(e) => changeUnit(e.target.value)}>
+          <select
+            value={unit}
+            aria-label="Единица ширины"
+            onChange={handleUnitInputChange}
+          >
             <option value="%">
               %
             </option>
@@ -125,7 +143,7 @@ export const MediaDimensions = ({ attrs, onChange }: MediaDimensionsProps) => {
           step="any"
           value={heightValue}
           placeholder="Автоматически"
-          onChange={(e) => changeHeight(e.target.value)}
+          onChange={handleHeightInputChange}
         />
       </label>
     </>

@@ -85,6 +85,7 @@ const openProjectFromHandle = async (
   remember = true,
 ): Promise<OpenedBookProject> => {
   const storage = new LocalProjectStorage(directoryHandle);
+
   const document = await storage.readBook().catch((error: unknown) => {
     if (error instanceof InvalidProjectError) {
       error.directoryName = directoryHandle.name;
@@ -99,11 +100,13 @@ const openProjectFromHandle = async (
     await rememberProject(directoryHandle);
   }
 
+  const project = {
+    name: storage.name,
+    storage,
+  };
+
   return {
-    project: {
-      name: storage.name,
-      storage,
-    },
+    project,
     document,
   };
 };
@@ -164,9 +167,11 @@ export const restoreLastProject = async (): Promise<RestoreLastProjectResult> =>
   });
 
   if (permission === 'granted') {
+    const openedProject = await openProjectFromHandle(directoryHandle, false);
+
     return {
       status: 'opened',
-      openedProject: await openProjectFromHandle(directoryHandle, false),
+      openedProject,
     };
   }
 
@@ -190,9 +195,10 @@ export const restoreLastProject = async (): Promise<RestoreLastProjectResult> =>
 export const continueLastProject = async (
   pendingProject: PendingLocalProject,
 ): Promise<OpenedBookProject | null> => {
-  const permission = await requestWritePermission(pendingProject.directoryHandle).catch((error: unknown) => {
-    throw new ProjectOpenError(pendingProject.name, error);
-  });
+  const permission = await requestWritePermission(pendingProject.directoryHandle)
+    .catch((error: unknown) => {
+      throw new ProjectOpenError(pendingProject.name, error);
+    });
 
   if (permission !== 'granted') {
     return null;
