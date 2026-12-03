@@ -1,4 +1,4 @@
-import { type ChangeEvent } from 'react';
+import { type ChangeEvent, type SyntheticEvent } from 'react';
 
 import type { AuthoredEffect } from '@active-book/types';
 
@@ -10,19 +10,26 @@ import { Button } from '../../EffectControls';
 
 import { ScopeRangeInput } from './ScopeRangeInput';
 
-import { useScopeInput } from '../hooks';
+import type { useScopeInput } from '../hooks';
 import { formatScope, samePageSet } from '../utils';
+
+import styles from '../EffectsModal.module.scss';
 
 export type EffectScopeProps = {
   effect: AuthoredEffect;
   catalog: CatalogAccess;
+  scope: ReturnType<typeof useScopeInput>;
 };
 
-export const EffectScope = ({ effect, catalog }: EffectScopeProps) => {
+export const EffectScope = ({
+  effect,
+  catalog,
+  scope,
+}: EffectScopeProps) => {
   const { pages, flushStylePreviews } = usePageEffects();
+
   const order = pages.map(({ id }) => id);
   const label = formatScope(order, effect.pageIds);
-  const scope = useScopeInput(order, label);
 
   type GetPageIds = (order: string[], current: string[]) => string[] | null;
 
@@ -101,23 +108,29 @@ export const EffectScope = ({ effect, catalog }: EffectScopeProps) => {
   const applyButtonDisabled = scope.invalid || scope.stale;
   const resetButtonDisabled = !effect.pageIds.length;
 
+  const handleToggle = (event: SyntheticEvent<HTMLDetailsElement>) => {
+    scope.setIsOpen(event.currentTarget.open);
+  };
+
   return (
-    <details>
+    <details className={styles.SettingsSection} open={scope.isOpen} onToggle={handleToggle}>
       <summary>
         Область действия — {summaryLabel}
       </summary>
 
       <ScopeRangeInput scope={scope} />
 
-      <Button type="button" disabled={applyButtonDisabled} onClick={() => update(scope.read)}>
-        Применить область действия
-      </Button>
+      <div className={styles.ScopeActions}>
+        <Button type="button" disabled={applyButtonDisabled} onClick={() => update(scope.read)}>
+          Применить область действия
+        </Button>
 
-      <Button type="button" disabled={resetButtonDisabled} onClick={() => update(() => [])}>
-        Снять все назначения
-      </Button>
+        <Button type="button" disabled={resetButtonDisabled} onClick={() => update(() => [])}>
+          Снять все назначения
+        </Button>
+      </div>
 
-      <fieldset>
+      <fieldset className={styles.PageAssignments}>
         <legend>
           Назначить страницам
         </legend>

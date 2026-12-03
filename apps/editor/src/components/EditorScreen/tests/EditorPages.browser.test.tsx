@@ -710,7 +710,8 @@ test('book effect edits follow its UUID across pages and survive an empty scope'
   await page.getByRole('button', { name: 'Добавить страницу', exact: true }).click();
   await selectPage(1);
   await page.getByRole('button', { name: 'Эффекты страницы', exact: true }).click();
-  await page.getByRole('button', { name: /Категория Vibration/ }).click();
+  await page.getByRole('button', { name: 'Создать эффект в корне', exact: true }).click();
+  await page.getByRole('button', { name: 'Вибрация', exact: true }).click();
   await page.getByRole('button', { name: 'Добавить вибрацию', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Эффекты страницы' });
   const effectName = dialog.getByRole('textbox', { name: 'Название эффекта' });
@@ -718,7 +719,7 @@ test('book effect edits follow its UUID across pages and survive an empty scope'
   await dialog.getByText(/Область действия/).click();
   await expect.element(dialog.getByRole('checkbox', { name: 'Страница 1', exact: true })).toBeChecked();
   await dialog.getByRole('checkbox', { name: 'Страница 2', exact: true }).click();
-  await dialog.getByText('Дополнительные настройки', { exact: true }).click();
+  await dialog.getByText('Папка и UUID', { exact: true }).click();
   const uuid = dialog.getByRole('textbox', { name: 'UUID эффекта' });
   await expect.element(uuid).toHaveAttribute('readonly');
   const id = (uuid.element() as HTMLInputElement).value;

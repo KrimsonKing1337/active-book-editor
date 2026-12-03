@@ -13,7 +13,7 @@ type BackgroundProps = {
 
 export const Background = ({ style = {}, styleFilters }: BackgroundProps) => {
   return (
-    <details className={styles.Section}>
+    <details className={styles.Section} open={true}>
       <summary>
         Фон
       </summary>

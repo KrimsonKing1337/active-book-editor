@@ -24,7 +24,7 @@ let project: Awaited<ReturnType<typeof createProject>>;
 
 const button = (name: string) => page.getByRole('button', { name, exact: true });
 const dialog = () => page.getByRole('dialog', { name: 'Эффекты страницы' });
-const back = () => dialog().getByRole('button', { name: /Назад/ }).click();
+const back = () => dialog().getByRole('button', { name: 'К каталогу', exact: true }).click();
 const effectName = () => dialog().getByRole('textbox', { name: /^Название эффекта/ });
 const search = () => dialog().getByRole('searchbox', { name: 'Поиск эффектов' });
 const range = () => dialog().getByRole('textbox', { name: 'Номера страниц' });
@@ -55,13 +55,10 @@ const createFolder = async (name: string) => {
 };
 
 const folderAction = async (name: string, action: string) => {
-  const menu = dialog().getByLabelText(`Действия папки ${name}`);
+  const menuName = `Действия папки ${name}`;
 
-  if (!menu.element().parentElement?.hasAttribute('open')) {
-    await menu.click();
-  }
-
-  await dialog().getByRole('button', { name: action, exact: true }).click();
+  await button(menuName).click();
+  await dialog().getByRole('group', { name: menuName }).getByRole('button', { name: action, exact: true }).click();
 };
 
 beforeEach(async () => {
@@ -100,15 +97,18 @@ test('catalog forms and filters survive a page change without remounting', async
 test('grouped effects survive reopening and compile to current ranges', async () => {
   await openBook();
   await createFolder('Погода');
-  const group = () => dialog().getByRole('group', { name: 'Создать эффект в папке Погода' });
+  const createInFolder = 'Создать эффект в папке Погода';
+  const group = () => dialog().getByRole('group', { name: createInFolder });
 
-  await group().getByRole('button', { name: '+ Vibration', exact: true }).click();
+  await button(createInFolder).click();
+  await group().getByRole('button', { name: 'Вибрация', exact: true }).click();
   await button('Добавить вибрацию').click();
   await effectName().fill('Гром');
   await back();
 
   await button('Страница 2').click();
-  await group().getByRole('button', { name: '+ Flashlight', exact: true }).click();
+  await button(createInFolder).click();
+  await group().getByRole('button', { name: 'Вспышка', exact: true }).click();
   await button('Добавить вспышку').click();
   await effectName().fill('Молния');
   await back();
@@ -125,6 +125,7 @@ test('grouped effects survive reopening and compile to current ranges', async ()
   await expect.element(dialog().getByRole('combobox', { name: 'Сортировка' })).toHaveValue('descending');
 
   await dialog().getByRole('button', { name: /^Молния / }).click();
+  await dialog().getByText('Папка и UUID', { exact: true }).click();
   await dialog().getByRole('combobox', { name: 'Папка эффекта' }).selectOptions('');
   await effectName().fill('Молния над лесом');
   await back();
@@ -237,6 +238,61 @@ test('folder removal applies to all its members while the page filter follows na
   await expect.element(dialog().getByText(/эффектов: 0/)).toBeVisible();
   await button('Подтвердить удаление папки').click();
   expect((await save()).effectFolders).toEqual([]);
+});
+
+test('a resized effect window keeps its commands and range draft available', async () => {
+  const name = 'Длинное название: вибрация при возвращении с изолированного предпросмотра в произведение';
+  const geometryKey = 'activeBook-editor:effectsPanelGeometry';
+  const savedGeometry = JSON.stringify({
+    x: 700,
+    y: 205,
+    width: 340,
+    height: 680,
+  });
+
+  localStorage.setItem(geometryKey, savedGeometry);
+
+  try {
+    await openBook(structureBook([
+      'a',
+      'b',
+      'c',
+    ], [scopeEffect(['a'], name)]));
+    await dialog().getByRole('button', { name: new RegExp(`^${name}`) }).click();
+    await dialog().getByText(/^Область действия —/).click();
+    await range().fill('1-3');
+    await button('Открыть стенд').click();
+    await page.viewport(800, 600);
+
+    const element = dialog().element();
+    const toolbar = document.querySelector('[data-editor-toolbar]')!;
+    const toolbarBottom = toolbar.getBoundingClientRect().bottom;
+    const rect = element.getBoundingClientRect();
+    const header = dialog().getByRole('heading', { name, exact: true }).element();
+    const pageButton = button('Вернуться к странице').element();
+    const scrollBody = element.querySelector<HTMLElement>('[class*="PanelBody"]')!;
+
+    expect(rect.left).toBeGreaterThanOrEqual(0);
+    expect(rect.right).toBeLessThanOrEqual(window.innerWidth);
+    expect(rect.top).toBeGreaterThanOrEqual(toolbarBottom);
+    expect(rect.bottom).toBeLessThanOrEqual(window.innerHeight);
+    expect(header).toHaveAttribute('title', name);
+    expect(header.getBoundingClientRect().bottom).toBeLessThan(pageButton.getBoundingClientRect().top);
+    expect(scrollBody.scrollHeight).toBeGreaterThan(scrollBody.clientHeight);
+
+    await button('Вернуться к странице').click();
+    await expect.element(range()).toHaveValue('1-3');
+    await button('Свернуть окно').click();
+    await expect.element(range()).not.toBeInTheDocument();
+    await button('Развернуть окно').click();
+    await expect.element(range()).toHaveValue('1-3');
+    await page.viewport(1280, 900);
+
+    await expect.poll(() => element.getBoundingClientRect().height).toBe(680);
+    expect(localStorage.getItem(geometryKey)).toBe(savedGeometry);
+  } finally {
+    localStorage.removeItem(geometryKey);
+  }
 });
 
 const scopeWithoutFolder = ({ folderId: _folder, ...effect }: ReturnType<typeof scopeEffect> & {

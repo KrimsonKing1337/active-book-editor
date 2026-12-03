@@ -18,9 +18,17 @@ export const openEffects = async () => {
 };
 
 export const addEffect = async (category: 'Background' | 'Frame') => {
+  let categoryLabel = 'Фон';
+  let effectLabel = 'Добавить фон';
+
+  if (category === 'Frame') {
+    categoryLabel = 'Рамка';
+    effectLabel = 'Добавить рамочную тень';
+  }
+
   await openEffects();
-  await page.getByRole('button', { name: new RegExp(`Категория ${category} `) }).click();
-  const effectLabel = category === 'Background' ? 'Добавить фон' : 'Добавить рамочную тень';
+  await page.getByRole('button', { name: 'Создать эффект в корне', exact: true }).click();
+  await page.getByRole('button', { name: categoryLabel, exact: true }).click();
 
   await page.getByRole('button', {
     name: effectLabel,
@@ -32,6 +40,15 @@ export const selectEffect = async (name: string) => {
   await openEffects();
   await page.getByRole('searchbox', { name: 'Поиск эффектов' }).fill(name);
   await page.getByRole('button', { name: new RegExp(name) }).click();
+};
+
+export const openPlacement = async () => {
+  const panel = page.getByRole('dialog', { name: 'Эффекты страницы' }).element();
+  const summary = [...panel.querySelectorAll('summary')].find((element) => element.textContent?.trim() === 'Размещение эффекта');
+
+  if (!summary?.parentElement?.hasAttribute('open')) {
+    await page.elementLocator(summary!).click();
+  }
 };
 
 export const setColor = async (value: string) => {
@@ -115,9 +132,8 @@ export const configureBackground = async () => {
     name: 'Название эффекта',
     exact: true,
   }).fill('Тестовый фон');
-  const backgroundSection = [...document.querySelectorAll('summary')].find((element) => element.textContent === 'Фон');
-  await page.elementLocator(backgroundSection!).click();
   await setColor('#204060ff');
+  await openPlacement();
   await page.getByRole('spinbutton', {
     name: 'Порядок в слое',
     exact: true,
@@ -137,6 +153,7 @@ export const configureShadow = async () => {
   }), '70');
   await page.getByText('Стили тени', { exact: true }).click();
   await setColor('#e08020ff');
+  await openPlacement();
   await page.getByRole('spinbutton', {
     name: 'Порядок в слое',
     exact: true,

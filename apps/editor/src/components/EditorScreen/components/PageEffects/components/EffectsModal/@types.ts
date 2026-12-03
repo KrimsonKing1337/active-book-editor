@@ -107,6 +107,13 @@ export type PanelGeometry = {
   height: number;
 };
 
+export type PanelBounds = {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+};
+
 export type Position = {
   x: number;
   y: number;
@@ -122,6 +129,7 @@ type ContentParamsEffectsModalPicked = Pick<
 >;
 
 export type ContentParams = ContentParamsEffectsModalPicked & {
+  assignmentControls?: ReactNode;
   onLoadingChange: (loading: boolean, message?: string) => void;
 };
 

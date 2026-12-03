@@ -2,25 +2,37 @@
 
 .Browser,
 .Filters,
-.List {
+.List,
+.FolderBody {
   display: grid;
-  gap: 10px;
+  gap: 8px;
 }
 
 .Filters {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: end;
 
   label {
+    min-width: 0;
+
     font-size: 0.8125rem;
   }
 
-  input[type='checkbox'] {
+  [data-filter-active='true'] {
+    border-color: controls.$selected-border;
+  }
+}
+
+.ScopeFilter {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  min-height: 38px;
+
+  input {
+    flex-shrink: 0;
     width: 16px;
     height: 16px;
-    margin-inline-end: 4px;
-
-    vertical-align: middle;
 
     accent-color: controls.$selected-border;
     color-scheme: dark;
@@ -33,14 +45,36 @@
 }
 
 .Create,
-.FolderHeader {
+.FolderActions {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 4px;
   align-items: center;
+
+  > button {
+    @include controls.button;
+  }
 }
 
-.List {
+.Create > .Reset {
+  min-height: 34px;
+  padding: 5px 8px;
+
+  color: controls.$muted-text;
+
+  background: transparent;
+  border: 0;
+
+  &:hover {
+    color: controls.$text;
+    text-decoration: underline;
+  }
+
+  @include controls.focus-ring;
+}
+
+.List,
+.FolderBody {
   margin: 0;
   padding: 0;
 
@@ -55,36 +89,40 @@
   border-radius: 6px;
 }
 
-.FolderHeader,
-.FolderBody {
-  padding: 8px;
-}
-
 .FolderHeader {
-  justify-content: space-between;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  align-items: center;
+  padding: 6px;
+}
 
-  button {
-    overflow-wrap: anywhere;
+.FolderName {
+  flex: 1 1 11ch;
+  min-width: 0;
+
+  text-align: start;
+  overflow-wrap: anywhere;
+
+  &[aria-expanded='true'] {
+    @include controls.selected-button;
   }
 
-  summary {
-    cursor: pointer;
-  }
+  @include controls.button;
 }
 
 .FolderBody {
-  display: grid;
-  gap: 8px;
+  padding: 4px 6px 6px 16px;
 }
 
 .Effect {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 2px 8px;
   align-items: baseline;
   width: 100%;
 
-  text-align: left;
+  text-align: start;
   overflow-wrap: anywhere;
 
   span {
@@ -92,6 +130,29 @@
     font-size: 12px;
   }
 
-  // Keep the taller list row for names and metadata.
-  @include controls.button(40px, 8px);
+  &[data-last-opened='true'] {
+    background: controls.$selected-background;
+    border-color: controls.$selected-border;
+
+    &:hover {
+      background: #405d86;
+    }
+  }
+
+  .LastOpened {
+    color: controls.$text;
+  }
+
+  .Missing {
+    color: #ffce90;
+  }
+
+  @include controls.button(36px, 5px 8px);
+}
+
+.Empty {
+  padding: 12px 8px;
+
+  color: controls.$muted-text;
+  font-size: 0.875rem;
 }

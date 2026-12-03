@@ -1,14 +1,19 @@
+import type { Ref } from 'react';
+
 import { Button } from '../../EffectControls';
 
 import styles from '../EffectsModal.module.scss';
 
 type HeaderProps = {
+  headingRef: Ref<HTMLHeadingElement>;
   title: string;
   description: string;
   isCollapsed: boolean;
   showBackButton: boolean;
+  canPreview: boolean;
   isIsolated: boolean;
 
+  onOpenPreview: () => void;
   onReturnToPage: () => void;
   onBack: () => void;
   onToggleCollapsed: () => void;
@@ -16,63 +21,83 @@ type HeaderProps = {
 };
 
 export const Header = ({
+  headingRef,
   title,
   description,
   isCollapsed,
   showBackButton,
+  canPreview,
   isIsolated,
 
+  onOpenPreview,
   onReturnToPage,
   onBack,
   onToggleCollapsed,
   onClose,
 }: HeaderProps) => {
-  const collapseButtonAriaLabel = isCollapsed ? 'Развернуть окно' : 'Свернуть окно';
-  const collapseButtonLabel = isCollapsed ? '▢' : '−';
+  let collapseLabel = 'Свернуть окно';
+  let collapseIcon = '−';
+
+  if (isCollapsed) {
+    collapseLabel = 'Развернуть окно';
+    collapseIcon = '▢';
+  }
+
+  const showNavigation = !isCollapsed && showBackButton;
 
   return (
     <div className={styles.Header}>
-      {showBackButton && (
-        <Button className={styles.Back} type="button" onClick={onBack}>
-          ← Назад
-        </Button>
-      )}
-
       <div className={styles.Title}>
-        <h2>
+        <h2 ref={headingRef} title={title} tabIndex={-1}>
           {title}
         </h2>
 
-        {!isCollapsed && (
-          <p>
+        {!isCollapsed && description && (
+          <p title={description}>
             {description}
           </p>
         )}
       </div>
 
-      {isIsolated && (
-        <Button type="button" onClick={onReturnToPage}>
-          Вернуться к странице
+      <div className={styles.WindowActions}>
+        <Button
+          className={styles.Close}
+          aria-label={collapseLabel}
+          title={collapseLabel}
+          onClick={onToggleCollapsed}
+        >
+          {collapseIcon}
         </Button>
+
+        <Button
+          className={styles.Close}
+          aria-label="Закрыть"
+          title="Закрыть"
+          onClick={onClose}
+        >
+          ×
+        </Button>
+      </div>
+
+      {showNavigation && (
+        <div className={styles.Navigation}>
+          <Button onClick={onBack}>
+            К каталогу
+          </Button>
+
+          {canPreview && !isIsolated && (
+            <Button onClick={onOpenPreview}>
+              Открыть стенд
+            </Button>
+          )}
+
+          {isIsolated && (
+            <Button onClick={onReturnToPage}>
+              Вернуться к странице
+            </Button>
+          )}
+        </div>
       )}
-
-      <Button
-        className={styles.Close}
-        type="button"
-        aria-label={collapseButtonAriaLabel}
-        onClick={onToggleCollapsed}
-      >
-        {collapseButtonLabel}
-      </Button>
-
-      <Button
-        className={styles.Close}
-        type="button"
-        onClick={onClose}
-        aria-label="Закрыть"
-      >
-        ×
-      </Button>
     </div>
   );
 };

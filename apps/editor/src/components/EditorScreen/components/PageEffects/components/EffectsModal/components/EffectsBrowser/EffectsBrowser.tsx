@@ -25,7 +25,9 @@ import {
   missingEffectAsset,
 } from '../../utils';
 
-import type { EffectsBrowserProps, OpenViewArgs } from './@types';
+import type { EffectsBrowserProps } from './@types';
+
+import { CreateEffectMenu, EffectFolderRow } from './components';
 
 import styles from './EffectsBrowser.module.scss';
 
@@ -40,6 +42,7 @@ export const EffectsBrowser = ({
 }: EffectsBrowserProps) => {
   const [filters, setFilters] = useState(defaultCatalogFilters);
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
+  const [lastOpenedId, setLastOpenedId] = useState<string | null>(null);
 
   const resetFilters = () => {
     setFilters((current) => ({
@@ -84,12 +87,28 @@ export const EffectsBrowser = ({
     const effectIsMissing = missingEffectAsset(effect);
 
     const label = formatScope(pageIds, effect.pageIds) || 'Без страниц';
-    const kind = getCategoryDefinition(effectCategory(effect)).label;
+
+    const categoryEffect = effectCategory(effect);
+    const categoryDefinition = getCategoryDefinition(categoryEffect);
+    const kind = categoryDefinition.label;
+
     const name = effect.name.trim() || 'Без названия';
+    const wasOpened = lastOpenedId === effect.id;
+
+    const handleOpen = () => {
+      setLastOpenedId(effect.id);
+
+      onSelectEffect(effect.id);
+    };
 
     return (
       <li key={effect.id}>
-        <button className={styles.Effect} type="button" onClick={() => onSelectEffect(effect.id)}>
+        <button
+          className={styles.Effect}
+          type="button"
+          data-last-opened={wasOpened}
+          onClick={handleOpen}
+        >
           <strong>
             {name}
           </strong>
@@ -98,8 +117,14 @@ export const EffectsBrowser = ({
             {kind} · {label}
           </span>
 
+          {wasOpened && (
+            <span className={styles.LastOpened}>
+              Последний открытый
+            </span>
+          )}
+
           {effectIsMissing && (
-            <span>
+            <span className={styles.Missing}>
               Ассет не выбран
             </span>
           )}
@@ -148,30 +173,47 @@ export const EffectsBrowser = ({
     onOpenView({ kind: 'folderName' });
   };
 
-  const noFoldersOfRoot = !visible.folders.length && !visible.root.length;
+  const hasSearch = Boolean(filters.query.trim());
+  const hasType = Boolean(filters.type);
+  const hasResults = visible.folders.length > 0 || visible.root.length > 0;
+
+  let emptyMessage = 'На текущей странице нет эффектов';
+
+  if (effects.length === 0 && folders.length === 0) {
+    emptyMessage = 'В книге пока нет эффектов и папок';
+  } else if (hasSearch || hasType) {
+    emptyMessage = 'По выбранным фильтрам ничего не найдено';
+  }
 
   return (
     <section className={styles.Browser} aria-label="Каталог эффектов">
       <div className={styles.Filters}>
-        <TextInput
-          type="search"
-          aria-label="Поиск эффектов"
-          placeholder="Название эффекта или папки"
-          value={filters.query}
-          onChange={handleSearchInputChange}
-        />
+        <label>
+          <span>
+            Поиск эффектов
+          </span>
+
+          <TextInput
+            type="search"
+            data-filter-active={hasSearch}
+            placeholder="Название эффекта или папки"
+            value={filters.query}
+            onChange={handleSearchInputChange}
+          />
+        </label>
 
         <label>
           <span>
-            Разновидность
+            Тип эффекта
           </span>
 
           <Select
+            data-filter-active={hasType}
             value={filters.type}
             onChange={handleTypeSelectChange}
           >
             <option value="">
-              Все разновидности
+              Все типы
             </option>
 
             {EFFECT_CATEGORIES.map(({ value, label }) => {
@@ -189,10 +231,7 @@ export const EffectsBrowser = ({
             Сортировка
           </span>
 
-          <Select
-            value={filters.direction}
-            onChange={handleDirectionSelectChange}
-          >
+          <Select value={filters.direction} onChange={handleDirectionSelectChange}>
             <option value="ascending">
               По названию ↑
             </option>
@@ -203,7 +242,7 @@ export const EffectsBrowser = ({
           </Select>
         </label>
 
-        <label>
+        <label className={styles.ScopeFilter}>
           <input
             type="checkbox"
             checked={!filters.onlyCurrentPage}
@@ -214,123 +253,48 @@ export const EffectsBrowser = ({
             Все эффекты книги
           </span>
         </label>
-
-        <Button type="button" onClick={resetFilters}>
-          Сбросить фильтры
-        </Button>
       </div>
 
-      <div className={styles.Create} role="group" aria-label="Создать эффект в корне">
+      <div className={styles.Create} role="group" aria-label="Команды каталога">
+        <CreateEffectMenu onOpenView={onOpenView} />
+
         <Button type="button" onClick={handleCreateDirectoryButtonClick}>
           Создать папку
         </Button>
 
-        {EFFECT_CATEGORIES.map(({ value, label }) => {
-          const handleClick = () => {
-            onOpenView({
-              kind: 'createEffect',
-              category: value,
-            });
-          };
-
-          return (
-            <Button
-              key={value}
-              type="button"
-              aria-label={`Категория ${label} — создать эффект`}
-              onClick={handleClick}
-            >
-              + {label}
-            </Button>
-          );
-        })}
+        <button className={styles.Reset} type="button" onClick={resetFilters}>
+          Сбросить фильтры
+        </button>
       </div>
 
-      <ul className={styles.List}>
-        {visible.folders.map(({ folderCur, effects: items }) => {
-          const folderId = folderCur.id;
-          const label = folderLabel(folderCur, folders);
-          const isExpanded = expanded.has(folderCur.id);
-          const summaryLabel = `Действия папки ${label}`;
+      {hasResults && (
+        <ul className={styles.List}>
+          {visible.folders.map(({ folderCur, effects }) => {
+            const { id } = folderCur;
+            const label = folderLabel(folderCur, folders);
 
-          const handleOpenView = (args: OpenViewArgs) => {
-            const { kind } = args;
+            return (
+              <EffectFolderRow
+                key={id}
+                id={id}
+                label={label}
+                isExpanded={expanded.has(id)}
 
-            if (kind === 'createEffect') {
-              onOpenView({
-                kind: 'createEffect',
-                category: args.category,
-                folderId: folderCur.id,
-              });
+                onToggle={() => toggle(id)}
+                onOpenView={onOpenView}
+              >
+                {effects.map(renderEffect)}
+              </EffectFolderRow>
+            );
+          })}
 
-              return;
-            }
+          {visible.root.map(renderEffect)}
+        </ul>
+      )}
 
-            onOpenView({
-              kind,
-              folderId,
-            });
-          };
-
-          return (
-            <li key={folderCur.id} className={styles.Folder}>
-              <div className={styles.FolderHeader}>
-                <button type="button" aria-expanded={isExpanded} onClick={() => toggle(folderId)}>
-                  {label}
-                </button>
-
-                <details>
-                  <summary aria-label={summaryLabel}>
-                    Действия
-                  </summary>
-
-                  <div className={styles.Create}>
-                    <Button type="button" onClick={() => handleOpenView({ kind: 'folderName' })}>
-                      Переименовать
-                    </Button>
-
-                    <Button type="button" onClick={() => handleOpenView({ kind: 'folderScope' })}>
-                      Назначить страницы
-                    </Button>
-
-                    <Button type="button" onClick={() => handleOpenView({ kind: 'folderRemoval' })}>
-                      Удалить папку
-                    </Button>
-                  </div>
-                </details>
-              </div>
-
-              {isExpanded && (
-                <div className={styles.FolderBody}>
-                  <div className={styles.Create} role="group" aria-label={`Создать эффект в папке ${label}`}>
-                    {EFFECT_CATEGORIES.map(({ value: category, label }) => {
-                      return (
-                        <Button
-                          key={category}
-                          type="button"
-                          onClick={() => handleOpenView({ kind: 'createEffect', category })}
-                        >
-                          + {label}
-                        </Button>
-                      );
-                    })}
-                  </div>
-
-                  <ul className={styles.List}>
-                    {items.map(renderEffect)}
-                  </ul>
-                </div>
-              )}
-            </li>
-          );
-        })}
-
-        {visible.root.map(renderEffect)}
-      </ul>
-
-      {noFoldersOfRoot && (
-        <p>
-          Подходящих эффектов и папок нет
+      {!hasResults && (
+        <p className={styles.Empty} role="status">
+          {emptyMessage}
         </p>
       )}
     </section>

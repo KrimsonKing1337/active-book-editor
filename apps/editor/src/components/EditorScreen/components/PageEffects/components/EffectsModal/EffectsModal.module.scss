@@ -1,9 +1,14 @@
 @use '@styles/controls';
 
+.WorkArea {
+  position: fixed;
+  z-index: 1000;
+
+  pointer-events: none;
+}
+
 .Dialog {
-  display: flex;
   flex-direction: column;
-  overflow: hidden;
 
   color: controls.$text;
 
@@ -11,6 +16,8 @@
   border: 1px solid #555;
   border-radius: 12px;
   box-shadow: 0 24px 80px rgb(0 0 0 / 55%);
+
+  pointer-events: auto;
 }
 
 .PanelBody {
@@ -20,47 +27,61 @@
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
+
+  border-radius: 0 0 11px 11px;
 }
 
 .Header {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-
-  display: flex;
+  display: grid;
   flex: 0 0 auto;
-  gap: 16px;
-  align-items: flex-start;
-  padding: 20px 24px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: start;
+  padding: 8px 12px;
 
   background: #202020;
   border-bottom: 1px solid #3d3d3d;
+  border-radius: 11px 11px 0 0;
+  cursor: grab;
+
+  &:active {
+    cursor: grabbing;
+  }
 }
 
 .Title {
-  flex: 1;
   min-width: 0;
 
-  h2 {
+  h2,
+  p {
     margin: 0;
+    overflow: hidden;
 
+    white-space: nowrap;
+
+    text-overflow: ellipsis;
+  }
+
+  h2 {
     font-size: 1.1875rem;
     font-weight: 650;
   }
 
   p {
-    margin: 8px 0 0;
-
     color: controls.$muted-text;
     font-size: 0.8125rem;
-    line-height: 1.5;
   }
 }
 
-.Back,
-.Close {
-  flex-shrink: 0;
-  padding: 6px 9px;
+.WindowActions,
+.Navigation {
+  display: flex;
+  gap: 4px;
+}
+
+.Navigation {
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
 }
 
 .Close {
@@ -68,7 +89,49 @@
 }
 
 .Content {
-  padding: 24px;
+  padding: 12px;
+}
+
+.SettingsSection {
+  padding: 8px 0;
+
+  border-top: 1px solid #494949;
+
+  summary {
+    color: controls.$text;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+
+    cursor: pointer;
+
+    @include controls.focus-ring;
+  }
+
+  > :not(summary) {
+    margin-top: 8px;
+  }
+
+  label,
+  small {
+    color: controls.$muted-text;
+    font-size: 0.8125rem;
+  }
+}
+
+.ScopeActions,
+.PageAssignments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+
+.PageAssignments {
+  input {
+    margin-inline-end: 4px;
+
+    accent-color: controls.$selected-border;
+    color-scheme: dark;
+  }
 }
 
 .Notice {
@@ -131,4 +194,10 @@
   border-radius: 50%;
 
   animation: AudioLoadingSpin 0.7s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .LoadingSpinner {
+    animation: none;
+  }
 }

@@ -11,6 +11,8 @@ import { FrameSettings } from '../../FrameSettings';
 export const getModalContent = ({
   project,
   selectedEffect,
+  assignmentControls,
+
   onUpdateEffect,
   onDuplicateEffect,
   onDeleteEffect,
@@ -22,7 +24,7 @@ export const getModalContent = ({
   let modalContent: ReactNode = null;
 
   if (selectedEffect?.type === 'audio') {
-    modalTitle = 'Настройки Audio';
+    modalTitle = 'Настройки звука';
     modalDescription = 'Параметры сохраняются в book.json и применяются в собранной книге';
     notice = 'Автозапуск доступен при чтении. В редакторе нажмите «Прослушать»';
 
@@ -30,6 +32,7 @@ export const getModalContent = ({
       <AudioSettings
         key={selectedEffect.id}
         effect={selectedEffect}
+        assignmentControls={assignmentControls}
         project={project}
         onLoadingChange={onLoadingChange}
         onUpdate={onUpdateEffect}
@@ -38,7 +41,7 @@ export const getModalContent = ({
       />
     );
   } else if (selectedEffect?.type === 'vibration') {
-    modalTitle = 'Настройки Vibration';
+    modalTitle = 'Настройки вибрации';
     modalDescription = 'Вибрация запускается при открытии страницы на поддерживаемом устройстве';
     notice = 'Для тестирования вибрации в редакторе нажмите «Проверить»';
 
@@ -46,20 +49,22 @@ export const getModalContent = ({
       <VibrationSettings
         key={selectedEffect.id}
         effect={selectedEffect}
+        assignmentControls={assignmentControls}
         onUpdate={onUpdateEffect}
         onDuplicate={onDuplicateEffect}
         onDelete={onDeleteEffect}
       />
     );
   } else if (selectedEffect?.type === 'flashlight') {
-    modalTitle = 'Настройки Flashlight';
-    modalDescription = 'Вспышка доступна на поддерживаемых устройствах; frameShadow имитирует её на экране';
+    modalTitle = 'Настройки вспышки';
+    modalDescription = 'Вспышка доступна на поддерживаемых устройствах. Экранная подсветка может её имитировать';
     notice = 'Для тестирования вспышки в редакторе нажмите «Проверить»';
 
     modalContent = (
       <FlashlightSettings
         key={selectedEffect.id}
         effect={selectedEffect}
+        assignmentControls={assignmentControls}
         onUpdate={onUpdateEffect}
         onDuplicate={onDuplicateEffect}
         onDelete={onDeleteEffect}
@@ -68,13 +73,16 @@ export const getModalContent = ({
   }
 
   if (selectedEffect?.type === 'background') {
-    const kindLabel = {
+    const kindLabels = {
       background: 'фона',
       image: 'изображения',
       video: 'видео',
       shadow: 'затемнения',
       component: 'фонового компонента',
-    }[selectedEffect.kind ?? 'background'];
+    };
+
+    const kindKey = selectedEffect.kind ?? 'background';
+    const kindLabel = kindLabels[kindKey];
 
     modalTitle = `Настройки ${kindLabel}`;
     modalDescription = 'Фон отображается прямо на странице книги';
@@ -84,6 +92,7 @@ export const getModalContent = ({
       <BackgroundSettings
         key={selectedEffect.id}
         effect={selectedEffect}
+        assignmentControls={assignmentControls}
         project={project}
         onLoadingChange={onLoadingChange}
         onUpdate={onUpdateEffect}
@@ -94,11 +103,14 @@ export const getModalContent = ({
   }
 
   if (selectedEffect?.type === 'frame') {
-    const kindLabel = {
+    const kindLabels = {
       shadow: 'рамочной тени',
       text: 'рамочного текста',
       component: 'рамочного компонента',
-    }[selectedEffect.kind ?? 'shadow'];
+    };
+
+    const kindKey = selectedEffect.kind ?? 'shadow';
+    const kindLabel = kindLabels[kindKey];
 
     modalTitle = `Настройки ${kindLabel}`;
     modalDescription = 'Рамочные тени, текст и кастомные компоненты';
@@ -108,6 +120,7 @@ export const getModalContent = ({
       <FrameSettings
         key={selectedEffect.id}
         effect={selectedEffect}
+        assignmentControls={assignmentControls}
         onUpdate={onUpdateEffect}
         onDuplicate={onDuplicateEffect}
         onDelete={onDeleteEffect}

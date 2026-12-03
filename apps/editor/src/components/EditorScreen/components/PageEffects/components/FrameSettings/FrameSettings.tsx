@@ -1,6 +1,7 @@
 import type {
   ChangeEvent,
   CSSProperties,
+  ReactNode,
 } from 'react';
 
 import type { EffectAutoPlay } from '@active-book/types';
@@ -53,6 +54,7 @@ type Kind = 'shadow' | 'text' | 'component';
 
 export type FrameSettingsProps = {
   effect: FrameEffectDraft;
+  assignmentControls?: ReactNode;
   onUpdate: (previousId: string, effect: FrameEffectDraft) => void;
   onDuplicate: () => void;
   onDelete: () => void;
@@ -60,6 +62,7 @@ export type FrameSettingsProps = {
 
 export const FrameSettings = ({
   effect,
+  assignmentControls,
   onUpdate,
   onDuplicate,
   onDelete,
@@ -414,31 +417,8 @@ export const FrameSettings = ({
         />
       </label>
 
-      <VisualRegionSettings
-        placement={effect.placement}
-        depth={effect.depth}
-        visibility={effect.visibility}
-        defaultPlane="belowNarrative"
-        onChange={handleLayoutChange}
-      />
-
-      {showPlayback && (
-        <VisualPlaybackSettings
-          effectId={effect.id}
-          autoPlay={effect.autoPlay}
-          onChange={updateAutoPlay}
-        />
-      )}
-
       {effect.kind === 'shadow' && shadow && (
         <>
-          <LayoutSettings
-            item={shadow}
-            hidden={previewIsHidden}
-            onHiddenChange={handleHiddenChange}
-            onChange={updateShadow}
-          />
-
           <div className={styles.Field}>
             <span>
               Стороны
@@ -478,13 +458,6 @@ export const FrameSettings = ({
               controller={shadowController}
             />
           </details>
-
-          <AnimationSettings
-            animation={shadow.animation}
-            presets={shadowPresets}
-            defaultDuration={1000}
-            onChange={handleShadowAnimationChange}
-          />
         </>
       )}
 
@@ -514,13 +487,6 @@ export const FrameSettings = ({
             />
           </label>
 
-          <LayoutSettings
-            item={text}
-            hidden={previewIsHidden}
-            onHiddenChange={handleHiddenChange}
-            onChange={updateText}
-          />
-
           <div className={styles.Field}>
             <span>
               Размер шрифта
@@ -549,13 +515,6 @@ export const FrameSettings = ({
               controller={textController}
             />
           </details>
-
-          <AnimationSettings
-            animation={text.animation}
-            presets={textPresets}
-            defaultDuration={60000}
-            onChange={handleTextAnimationChange}
-          />
         </>
       )}
 
@@ -595,6 +554,66 @@ export const FrameSettings = ({
           </details>
         </details>
       )}
+
+      {assignmentControls}
+
+      {showPlayback && (
+        <VisualPlaybackSettings
+          effectId={effect.id}
+          autoPlay={effect.autoPlay}
+          onChange={updateAutoPlay}
+        />
+      )}
+
+      {effect.kind === 'shadow' && shadow && (
+        <>
+          <LayoutSettings
+            item={shadow}
+            hidden={previewIsHidden}
+            onHiddenChange={handleHiddenChange}
+            onChange={updateShadow}
+          />
+
+          <AnimationSettings
+            animation={shadow.animation}
+            presets={shadowPresets}
+            defaultDuration={1000}
+            onChange={handleShadowAnimationChange}
+          />
+        </>
+      )}
+
+      {effect.kind === 'text' && text && (
+        <>
+          <LayoutSettings
+            item={text}
+            hidden={previewIsHidden}
+            onHiddenChange={handleHiddenChange}
+            onChange={updateText}
+          />
+
+          <AnimationSettings
+            animation={text.animation}
+            presets={textPresets}
+            defaultDuration={60000}
+            onChange={handleTextAnimationChange}
+          />
+        </>
+      )}
+
+      <details className={styles.Section}>
+        <summary>
+          Размещение эффекта
+        </summary>
+
+        <VisualRegionSettings
+          placement={effect.placement}
+          depth={effect.depth}
+          visibility={effect.visibility}
+          defaultPlane="belowNarrative"
+          onChange={handleLayoutChange}
+        />
+      </details>
 
       <div className={styles.Actions}>
         <Button onClick={onDuplicate}>

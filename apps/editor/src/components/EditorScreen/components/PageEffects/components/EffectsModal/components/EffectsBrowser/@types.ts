@@ -1,6 +1,6 @@
 import type { AuthoredEffect, EffectFolder } from '@active-book/types';
 
-import type { CatalogView, EffectCategory } from '../../@types';
+import type { CatalogView } from '../../@types';
 
 export type EffectsBrowserProps = {
   effects: AuthoredEffect[];
@@ -11,12 +11,3 @@ export type EffectsBrowserProps = {
   onSelectEffect: (id: string) => void;
   onOpenView: (view: CatalogView) => void;
 };
-
-export type OpenViewArgs =
-  | {
-    kind: 'createEffect';
-    category: EffectCategory;
-  }
-  | {
-    kind: Exclude<CatalogView['kind'], 'createEffect'>
-  };

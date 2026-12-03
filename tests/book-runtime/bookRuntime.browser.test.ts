@@ -169,11 +169,17 @@ test('built Reader keeps page IDs, viewport and effects after a confirmed reorde
     const dialog = editor.getByRole('dialog', { name: 'Эффекты страницы' });
     await dialog.getByRole('button', { name: 'Закрыть', exact: true }).click();
   }
-  for (const category of ['Background', 'Frame']) {
+  const effectCases = [
+    { category: 'Background', menuLabel: 'Фон', addLabel: 'Добавить фон' },
+    { category: 'Frame', menuLabel: 'Рамка', addLabel: 'Добавить рамочную тень' },
+  ];
+  for (const { category, menuLabel, addLabel } of effectCases) {
     await editor.getByRole('button', { name: 'Эффекты страницы', exact: true }).click();
-    await editor.getByRole('button', { name: new RegExp(`Категория ${category} `) }).click();
-    await editor.getByRole('button', { name: category === 'Background' ? 'Добавить фон' : 'Добавить рамочную тень', exact: true }).click();
+    await editor.getByRole('button', { name: 'Создать эффект в корне', exact: true }).click();
+    await editor.getByRole('button', { name: menuLabel, exact: true }).click();
+    await editor.getByRole('button', { name: addLabel, exact: true }).click();
     await editor.getByRole('textbox', { name: 'Название эффекта', exact: true }).fill(`Создано в редакторе ${category}`);
+    await editor.locator('summary').filter({ hasText: /^Размещение эффекта$/ }).click();
     const regionControl = editor.getByRole('combobox', { name: 'Область размещения эффекта' });
     assert.equal(await regionControl.inputValue(), category === 'Frame' ? 'storyViewportFrame' : 'storyViewport');
     await editor.locator('[data-visual-selection]').waitFor();

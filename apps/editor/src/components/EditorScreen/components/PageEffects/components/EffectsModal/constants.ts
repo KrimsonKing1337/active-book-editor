@@ -3,100 +3,100 @@ import type { CatalogFilters, EffectCategoryDefinition } from './@types';
 export const EFFECT_CATEGORIES: EffectCategoryDefinition[] = [
   {
     value: 'audio',
-    label: 'Audio',
+    label: 'Звук',
     description: 'Звуковые эффекты и музыка',
     groups: [
       {
         value: 'sfx',
-        label: 'SFX',
-        addLabel: 'Добавить SFX',
+        label: 'Звуковой эффект',
+        addLabel: 'Добавить звуковой эффект',
       },
       {
         value: 'music',
-        label: 'Music',
+        label: 'Музыка',
         addLabel: 'Добавить музыку',
       },
       {
         value: 'bg',
-        label: 'Background',
+        label: 'Фоновый звук',
         addLabel: 'Добавить фоновый звук',
       },
     ],
   },
   {
     value: 'background',
-    label: 'Background',
+    label: 'Фон',
     description: 'Фон, изображения, видео и затемнение',
     groups: [
       {
         value: 'background',
-        label: 'Background',
+        label: 'Фон',
         addLabel: 'Добавить фон',
       },
       {
         value: 'image',
-        label: 'Image',
+        label: 'Изображение',
         addLabel: 'Добавить изображение',
       },
       {
         value: 'video',
-        label: 'Video',
+        label: 'Видео',
         addLabel: 'Добавить видео',
       },
       {
         value: 'shadow',
-        label: 'Shadow',
+        label: 'Тень',
         addLabel: 'Добавить затемнение',
       },
       {
         value: 'component',
-        label: 'Component',
+        label: 'Компонент',
         addLabel: 'Добавить фоновый компонент',
       },
     ],
   },
   {
     value: 'frame',
-    label: 'Frame',
+    label: 'Рамка',
     description: 'Рамочные тени, текст и компоненты',
     groups: [
       {
         value: 'shadow',
-        label: 'Shadow',
+        label: 'Тень',
         addLabel: 'Добавить рамочную тень',
       },
       {
         value: 'text',
-        label: 'Text',
+        label: 'Текст',
         addLabel: 'Добавить рамочный текст',
       },
       {
         value: 'component',
-        label: 'Component',
+        label: 'Компонент',
         addLabel: 'Добавить рамочный компонент',
       },
     ],
   },
   {
     value: 'vibration',
-    label: 'Vibration',
+    label: 'Вибрация',
     description: 'Вибрация устройства',
     groups: [
       {
         value: 'vibration',
-        label: 'Vibration',
+        label: 'Вибрация',
         addLabel: 'Добавить вибрацию',
       },
     ],
   },
   {
     value: 'flashlight',
-    label: 'Flashlight',
+    label: 'Вспышка',
     description: 'Вспышки и фонарик',
     groups: [
       {
         value: 'flashlight',
-        label: 'Flashlight',
+        label: 'Вспышка',
         addLabel: 'Добавить вспышку',
       },
     ],
