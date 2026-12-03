@@ -113,7 +113,7 @@ export const checkRebuiltReader = async (editor: Page, firstReaderUrl: string) =
   await button('Вернуться к странице').click();
   await editor.getByText(editedTitle, { exact: true }).waitFor();
   assert(await settings.isVisible());
-  await settings.getByRole('button', { name: /Назад/ }).click();
+  await settings.getByRole('button', { name: 'К каталогу', exact: true }).click();
   assert.equal(await search.inputValue(), 'Тень');
   await settings.getByRole('button', { name: 'Закрыть', exact: true }).click();
 

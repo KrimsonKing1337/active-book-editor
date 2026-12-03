@@ -1,4 +1,8 @@
-import { type ChangeEvent, useRef } from 'react';
+import {
+  type ChangeEvent,
+  type ReactNode,
+  useRef,
+} from 'react';
 
 import type { EffectAutoPlay } from '@active-book/types';
 
@@ -35,6 +39,7 @@ import styles from './BackgroundSettings.module.scss';
 
 export type BackgroundSettingsProps = {
   effect: BackgroundEffectDraft;
+  assignmentControls?: ReactNode;
   project: BookProject | null;
   onLoadingChange: (loading: boolean, message?: string) => void;
   onUpdate: (previousId: string, effect: BackgroundEffectDraft) => void;
@@ -50,6 +55,7 @@ type ImportAssetOptions = {
 
 export const BackgroundSettings = ({
   effect,
+  assignmentControls,
   project,
   onLoadingChange,
   onUpdate,
@@ -254,23 +260,6 @@ export const BackgroundSettings = ({
           />
         </label>
 
-
-        <VisualRegionSettings
-          placement={effect.placement}
-          depth={effect.depth}
-          visibility={effect.visibility}
-          defaultPlane="background"
-          onChange={handleLayoutChange}
-        />
-
-        {showPlayback && (
-          <VisualPlaybackSettings
-            effectId={effect.id}
-            autoPlay={effect.autoPlay}
-            onChange={updateAutoPlay}
-          />
-        )}
-
         {effect.kind === 'background' && (
           <Background
             style={options.style}
@@ -323,6 +312,30 @@ export const BackgroundSettings = ({
             </details>
           </>
         )}
+
+        {assignmentControls}
+
+        {showPlayback && (
+          <VisualPlaybackSettings
+            effectId={effect.id}
+            autoPlay={effect.autoPlay}
+            onChange={updateAutoPlay}
+          />
+        )}
+
+        <details className={styles.Section}>
+          <summary>
+            Размещение эффекта
+          </summary>
+
+          <VisualRegionSettings
+            placement={effect.placement}
+            depth={effect.depth}
+            visibility={effect.visibility}
+            defaultPlane="background"
+            onChange={handleLayoutChange}
+          />
+        </details>
 
         <div className={styles.Actions}>
           <Button type="button" onClick={onDuplicate}>

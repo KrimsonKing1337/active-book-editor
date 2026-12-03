@@ -14,7 +14,7 @@ import type {
 } from './@types';
 
 import {
-  fitPanelToViewport,
+  readPanelBounds,
   getSavedGeometry,
   getRndOptions,
   parseScope,
@@ -22,18 +22,29 @@ import {
 } from './utils';
 
 export const usePanelGeometry = () => {
-  const [geometry, setGeometry] = useState(getSavedGeometry);
+  const [bounds, setBounds] = useState(readPanelBounds);
+  const [geometry, setGeometry] = useState(() => getSavedGeometry(bounds));
   const [isCollapsed, setIsCollapsed] = useState(false);
 
   useLayoutEffect(() => {
-    const handleViewportResize = () => {
-      setGeometry(fitPanelToViewport);
-    };
+    const updateBounds = () => setBounds(readPanelBounds());
+    const observer = new ResizeObserver(updateBounds);
+    const toolbar = document.querySelector('[data-editor-toolbar]');
+    const header = toolbar?.parentElement?.querySelector('header');
 
-    window.addEventListener('resize', handleViewportResize);
+    if (toolbar) {
+      observer.observe(toolbar);
+    }
+
+    if (header) {
+      observer.observe(header);
+    }
+
+    window.addEventListener('resize', updateBounds);
 
     return () => {
-      window.removeEventListener('resize', handleViewportResize);
+      observer.disconnect();
+      window.removeEventListener('resize', updateBounds);
     };
   }, []);
 
@@ -46,8 +57,8 @@ export const usePanelGeometry = () => {
   const handleDragStop = (_event: unknown, position: Position) => {
     saveGeometry({
       ...geometry,
-      x: position.x,
-      y: position.y,
+      x: position.x + bounds.left,
+      y: position.y + bounds.top,
     });
   };
 
@@ -57,12 +68,12 @@ export const usePanelGeometry = () => {
     element: HTMLElement,
     _delta: unknown,
     position: Position,
-    // Контакт RND требует более двух аргументов
+    // Контракт RND требует более двух аргументов
     // eslint-disable-next-line max-params
   ) => {
     saveGeometry({
-      x: position.x,
-      y: position.y,
+      x: position.x + bounds.left,
+      y: position.y + bounds.top,
       width: element.offsetWidth,
       height: element.offsetHeight,
     });
@@ -72,9 +83,14 @@ export const usePanelGeometry = () => {
     setIsCollapsed((cur) => !cur);
   };
 
-  const rndOptions = getRndOptions(geometry, isCollapsed);
+  const rndOptions = getRndOptions({
+    geometry,
+    bounds,
+    isCollapsed,
+  });
 
   return {
+    bounds,
     isCollapsed,
     rndOptions,
     toggleCollapsed,
@@ -83,8 +99,20 @@ export const usePanelGeometry = () => {
   };
 };
 
-export const useScopeInput = (pageIds: readonly string[], initialValue = '') => {
+type ScopeInputOptions = {
+  initialValue?: string;
+  ownerId?: string;
+};
+
+export const useScopeInput = (pageIds: readonly string[], options: ScopeInputOptions = {}) => {
+  const { initialValue = '', ownerId } = options;
   const [draft, setDraft] = useState<ScopeDraft | null>(null);
+  const [isOpen, setIsOpen] = useState(false);
+
+  useLayoutEffect(() => {
+    setDraft(null);
+    setIsOpen(false);
+  }, [ownerId]);
 
   const order = JSON.stringify(pageIds);
   const value = draft?.value ?? initialValue;
@@ -114,6 +142,8 @@ export const useScopeInput = (pageIds: readonly string[], initialValue = '') => 
 
   return {
     value,
+    isOpen,
+    setIsOpen,
     pageCount: pageIds.length,
     stale,
     invalid,

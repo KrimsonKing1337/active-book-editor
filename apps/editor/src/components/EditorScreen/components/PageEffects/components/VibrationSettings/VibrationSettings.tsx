@@ -1,4 +1,4 @@
-import { type ChangeEvent } from 'react';
+import { type ChangeEvent, type ReactNode } from 'react';
 
 import type { EffectAutoPlay } from '@active-book/types';
 
@@ -29,6 +29,7 @@ type NumericVibrationOptionName = keyof Pick<VibrationOptions, 'duration' | 'del
 
 export type VibrationSettingsProps = {
   effect: VibrationEffectDraft;
+  assignmentControls?: ReactNode;
   onUpdate: (previousId: string, effect: VibrationEffectDraft) => void;
   onDuplicate: () => void;
   onDelete: () => void;
@@ -36,6 +37,7 @@ export type VibrationSettingsProps = {
 
 export const VibrationSettings = ({
   effect,
+  assignmentControls,
   onUpdate,
   onDuplicate,
   onDelete,
@@ -141,7 +143,6 @@ export const VibrationSettings = ({
           </small>
         </label>
 
-
         <label className={styles.Field}>
           <span>
             Длительность вибрации (мс)
@@ -172,6 +173,7 @@ export const VibrationSettings = ({
           </small>
         </label>
 
+        {assignmentControls}
         <AutoPlaySelect value={options.autoPlay} onChange={handleAutoPlaySelectChange} />
 
         <div className={styles.Preview}>

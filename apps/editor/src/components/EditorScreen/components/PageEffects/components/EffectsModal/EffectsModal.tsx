@@ -1,4 +1,5 @@
 import {
+  type ReactNode,
   type UIEvent,
   Fragment,
   useLayoutEffect,
@@ -12,14 +13,19 @@ import { Rnd } from 'react-rnd';
 
 import { usePageEffects } from '../../context';
 
-import { Button } from '../EffectControls';
+import { Button, TextInput } from '../EffectControls';
 
 import type { CatalogView, EffectsModalProps } from './@types';
 
-import { usePanelGeometry, useSettingsActivation } from './hooks';
+import {
+  usePanelGeometry,
+  useScopeInput,
+  useSettingsActivation,
+} from './hooks';
 
 import {
   assignEffectFolder,
+  formatScope,
   missingEffectAsset,
   viewTitle,
 } from './utils';
@@ -65,6 +71,7 @@ export const EffectsModal = ({
 
   const bodyRef = useRef<HTMLDivElement>(null);
   const catalogScroll = useRef(0);
+  const headingRef = useRef<HTMLHeadingElement>(null);
 
   const pageIds = pages.map(({ id }) => id);
   const folder = catalog.effectFolders.find(({ id }) => id === view?.folderId);
@@ -77,8 +84,25 @@ export const EffectsModal = ({
   }
 
   const showCatalog = !effect && !activeView;
+  const effectId = effect?.id;
+  let assignedPages = '';
+
+  if (effect) {
+    assignedPages = formatScope(pageIds, effect.pageIds);
+  }
+
+  const scope = useScopeInput(pageIds, { initialValue: assignedPages, ownerId: effectId });
+
+  useLayoutEffect(() => {
+    headingRef.current?.focus({ preventScroll: true });
+  }, [
+    effectId,
+    activeView,
+    isIsolated,
+  ]);
 
   const {
+    bounds,
     isCollapsed,
     rndOptions,
     toggleCollapsed,
@@ -162,6 +186,12 @@ export const EffectsModal = ({
     catalog.write(catalogData, currentCatalog.revision);
   };
 
+  let assignmentControls: ReactNode = null;
+
+  if (effect) {
+    assignmentControls = <EffectScope effect={effect} catalog={catalog} scope={scope} />;
+  }
+
   const {
     title: settingsTitle,
     description: settingsDescription,
@@ -170,6 +200,7 @@ export const EffectsModal = ({
   } = getModalContent({
     project,
     selectedEffect,
+    assignmentControls,
     onUpdateEffect: settings.update,
     onDuplicateEffect,
     onDeleteEffect,
@@ -180,8 +211,12 @@ export const EffectsModal = ({
   let description = '';
 
   if (effect) {
-    title = settingsTitle;
+    title = effect.name.trim() || settingsTitle;
     description = settingsDescription;
+
+    if (title !== settingsTitle) {
+      description = `${settingsTitle} · ${settingsDescription}`;
+    }
   } else if (activeView) {
     title = viewTitle(activeView);
   }
@@ -208,7 +243,6 @@ export const EffectsModal = ({
 
   const renderPanelBodyContent = () => {
     let catalogViewPanelKey = '';
-    let effectScopeKey = '';
     let assetIsMissing = false;
 
     if (activeView) {
@@ -216,7 +250,6 @@ export const EffectsModal = ({
     }
 
     if (effect) {
-      effectScopeKey = `scope:${effect.id}`;
       assetIsMissing = missingEffectAsset(effect);
     }
 
@@ -265,42 +298,6 @@ export const EffectsModal = ({
 
         {effect && !isCollapsed && (
           <>
-            {!isIsolated && (
-              <Button type="button" onClick={onOpenPreview}>
-                Открыть стенд
-              </Button>
-            )}
-
-            <FolderSelect
-              folders={catalog.effectFolders}
-              folderId={effect.folderId}
-              onChange={moveToFolder}
-            />
-
-            <EffectScope
-              key={effectScopeKey}
-              effect={effect}
-              catalog={catalog}
-            />
-
-            <details>
-              <summary>
-                Дополнительные настройки
-              </summary>
-
-              <label>
-                <span>
-                  UUID эффекта
-                </span>
-
-                <input readOnly={true} value={effect.id} />
-              </label>
-
-              <button type="button" onClick={handleCopyUuid}>
-                Скопировать UUID
-              </button>
-            </details>
-
             {assetIsMissing && (
               <p role="status">
                 Ассет не выбран
@@ -310,6 +307,30 @@ export const EffectsModal = ({
             <Fragment key={previewScope}>
               {content}
             </Fragment>
+
+            <details className={styles.SettingsSection}>
+              <summary>
+                Папка и UUID
+              </summary>
+
+              <FolderSelect
+                folders={catalog.effectFolders}
+                folderId={effect.folderId}
+                onChange={moveToFolder}
+              />
+
+              <label>
+                <span>
+                  UUID эффекта
+                </span>
+
+                <TextInput readOnly={true} value={effect.id} />
+              </label>
+
+              <Button type="button" onClick={handleCopyUuid}>
+                Скопировать UUID
+              </Button>
+            </details>
           </>
         )}
       </>
@@ -317,46 +338,52 @@ export const EffectsModal = ({
   };
 
   return createPortal(
-    <Rnd
-      className={styles.Dialog}
-      dragHandleClassName={styles.Header}
-      role="dialog"
-      aria-label="Эффекты страницы"
-      aria-modal={false}
-      data-active-book-effects-ui
-      bounds="window"
-      {...rndOptions}
-      onDragStop={handleDragStop}
-      onResizeStop={handleResizeStop}
-    >
-      <Header
-        title={title}
-        description={description}
-        isCollapsed={isCollapsed}
-        isIsolated={isIsolated}
-        showBackButton={!showCatalog && !isCollapsed}
+    <div className={styles.WorkArea} style={bounds}>
+      <Rnd
+        className={styles.Dialog}
+        dragHandleClassName={styles.Header}
+        role="dialog"
+        aria-label="Эффекты страницы"
+        aria-modal={false}
+        data-active-book-effects-ui
+        bounds="parent"
+        style={{ display: 'flex' }}
+        {...rndOptions}
+        onDragStop={handleDragStop}
+        onResizeStop={handleResizeStop}
+      >
+        <Header
+          headingRef={headingRef}
+          title={title}
+          description={description}
+          isCollapsed={isCollapsed}
+          isIsolated={isIsolated}
+          canPreview={Boolean(effect)}
+          showBackButton={!showCatalog && !isCollapsed}
 
-        onReturnToPage={onReturnToPage}
-        onBack={handleBack}
-        onToggleCollapsed={handleToggleCollapsed}
-        onClose={onClose}
-      />
+          onOpenPreview={onOpenPreview}
+          onReturnToPage={onReturnToPage}
+          onBack={handleBack}
+          onToggleCollapsed={handleToggleCollapsed}
+          onClose={onClose}
+        />
 
-      <PanelBody
-        hidden={isCollapsed}
-        scrollRef={bodyRef}
-        onScroll={handlePanelBodyScroll}
-        loadingMessage={activeLoadingMessage}
-        notice={footer}
-        content={renderPanelBodyContent()}
-      />
+        <PanelBody
+          hidden={isCollapsed}
+          scrollRef={bodyRef}
+          onScroll={handlePanelBodyScroll}
+          loadingMessage={activeLoadingMessage}
+          notice={footer}
+          content={renderPanelBodyContent()}
+        />
 
-      {styleSaveError && (
-        <p className={styles.SaveError} role="alert">
-          {styleSaveError}
-        </p>
-      )}
-    </Rnd>,
+        {styleSaveError && (
+          <p className={styles.SaveError} role="alert">
+            {styleSaveError}
+          </p>
+        )}
+      </Rnd>
+    </div>,
     document.body,
   );
 };

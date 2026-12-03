@@ -178,7 +178,7 @@ test('preview keeps the author document and history, saving only the original bo
   await historyShortcut('redo');
   await expect.element(editorText()).toHaveTextContent('авторский текст');
 
-  await settings().getByRole('button', { name: /Назад/ }).click();
+  await settings().getByRole('button', { name: 'К каталогу', exact: true }).click();
   await expect.element(settings().getByRole('searchbox')).toHaveValue('Фон без страниц');
   await settings().getByRole('searchbox').fill('');
   await expect.element(button('Цвет')).toHaveAttribute('aria-expanded', 'true');
@@ -287,7 +287,7 @@ test('uses real visual presets and TGZ playback with isolated registrations and 
     'Пробный текст рамки',
     'Кастомный эффект',
   ]) {
-    await settings().getByRole('button', { name: /Назад/ }).click();
+    await settings().getByRole('button', { name: 'К каталогу', exact: true }).click();
     await choose(name);
     await center('Открыть стенд').click();
     await expect.poll(() => surface(id(name))).not.toBeNull();
@@ -295,7 +295,7 @@ test('uses real visual presets and TGZ playback with isolated registrations and 
     await button('Вернуться к странице').click();
   }
 
-  await settings().getByRole('button', { name: /Назад/ }).click();
+  await settings().getByRole('button', { name: 'К каталогу', exact: true }).click();
   await choose('Неназначенный эффект');
   await center('Открыть стенд').click();
   await expect.element(page.getByText(/Не загружено определение эффекта: custom.frame/)).toBeVisible();
@@ -358,7 +358,7 @@ test('audio and hardware previews start on request and unload on return', async 
   await button('Вернуться к странице').click();
   await expect.element(center('Прослушать')).toBeEnabled();
 
-  await settings().getByRole('button', { name: /Назад/ }).click();
+  await settings().getByRole('button', { name: 'К каталогу', exact: true }).click();
   await choose(vibration.name);
   await center('Открыть стенд').click();
   const feedback = () => document.querySelector('[data-effect-id^="vibration-preview-"] [style*="box-shadow"]');
@@ -372,7 +372,7 @@ test('audio and hardware previews start on request and unload on return', async 
   await button('Вернуться к странице').click();
   await expect.poll(feedback).toBeNull();
 
-  await settings().getByRole('button', { name: /Назад/ }).click();
+  await settings().getByRole('button', { name: 'К каталогу', exact: true }).click();
   await choose(flashlight.name);
   await center('Открыть стенд').click();
   const torch = () => document.querySelector('[data-effect-id^="flashlight-frame-"] [style*="box-shadow"]');
@@ -405,7 +405,7 @@ test('missing selection and missing local file are distinguishable in the stand'
   await center('Открыть стенд').click();
   await expect.element(page.getByRole('main').getByText('Ассет не выбран', { exact: true })).toBeVisible();
   expect(visibleSurfaces()).toEqual([]);
-  await settings().getByRole('button', { name: /Назад/ }).click();
+  await settings().getByRole('button', { name: 'К каталогу', exact: true }).click();
 
   await choose(unavailable.name);
   await center('Открыть стенд').click();
@@ -454,7 +454,7 @@ test('after closing a loading preview, only the new import can write and update 
 
   await startImport(first.name);
   await button('Вернуться к странице').click();
-  await settings().getByRole('button', { name: /Назад/ }).click();
+  await settings().getByRole('button', { name: 'К каталогу', exact: true }).click();
   await startImport(second.name);
   expect(pending).toHaveLength(2);
 

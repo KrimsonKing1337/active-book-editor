@@ -14,6 +14,7 @@ import {
   configureBackground,
   configureShadow,
   historyShortcut,
+  openPlacement,
   selectEffect,
   setColor,
 } from '@root/tests/editor-effects/controls';
@@ -149,8 +150,6 @@ test('edits independent effects and restores their data and rendered composition
   const originalComposition = await addComposition();
 
   await selectEffect('Тестовый фон');
-  const backgroundSection = [...document.querySelectorAll('summary')].find((element) => element.textContent === 'Фон');
-  await page.elementLocator(backgroundSection!).click();
   await setColor('#305070ff');
   const composed = await project.save();
 
@@ -201,6 +200,7 @@ test('deletes the selected effect and keeps TipTap history for page content', as
 
 test('visual region controls persist canonical geometry and selection clears on back, close and delete', async () => {
   await addEffect('Frame');
+  await openPlacement();
   const regionControl = page.getByRole('combobox', { name: 'Область размещения эффекта' });
   await expect.element(regionControl).toHaveValue('storyViewportFrame');
   const outline = () => document.querySelector<HTMLElement>('[data-visual-selection]');
@@ -226,7 +226,7 @@ test('visual region controls persist canonical geometry and selection clears on 
   }).fill('Область нарратива');
   await expect.element(regionControl).toHaveValue('narrativeFrame');
   await page.getByRole('button', {
-    name: '← Назад',
+    name: 'К каталогу',
     exact: true,
   }).click();
   await expect.poll(outline).toBeNull();
@@ -256,6 +256,7 @@ test('visual region controls persist canonical geometry and selection clears on 
 
 test('shared placement controls save transforms, layer and mixed units while focused', async () => {
   await addEffect('Background');
+  await openPlacement();
   const region = page.getByRole('combobox', { name: 'Область размещения эффекта' });
   expect(region.query()?.querySelectorAll('option').length).toBe(9);
   await region.selectOptions('narrativeViewport');
@@ -321,6 +322,7 @@ test('Toolbar region masks survive duplication, save and reopen and can be remov
     name: 'Название эффекта',
     exact: true,
   }).fill('Панель и рамка');
+  await openPlacement();
   await page.getByRole('combobox', { name: 'Область размещения эффекта' }).selectOptions('toolbarFrame');
   const maskToggle = page.getByRole('checkbox', {
     name: 'Ограничить сторонами рамки',
@@ -406,6 +408,7 @@ test('Toolbar region masks survive duplication, save and reopen and can be remov
   }).click();
   await page.getByRole('searchbox', { name: 'Поиск эффектов' }).fill('Панель и рамка');
   await page.getByRole('button', { name: /Панель и рамка/ }).first().click();
+  await openPlacement();
   await expect.element(page.getByRole('checkbox', {
     name: 'Раздельная толщина сторон',
     exact: true,

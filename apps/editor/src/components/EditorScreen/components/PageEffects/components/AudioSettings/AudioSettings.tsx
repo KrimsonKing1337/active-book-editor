@@ -1,5 +1,6 @@
 import {
   type ChangeEvent,
+  type ReactNode,
   useEffect,
   useRef,
   useState,
@@ -46,6 +47,7 @@ type NumericAudioOptionName = keyof Pick<
 
 export type AudioSettingsProps = {
   effect: AudioEffectDraft;
+  assignmentControls?: ReactNode;
   project: BookProject | null;
 
   onLoadingChange: (loading: boolean, message?: string) => void;
@@ -56,6 +58,7 @@ export type AudioSettingsProps = {
 
 export const AudioSettings = ({
   effect,
+  assignmentControls,
   project,
 
   onLoadingChange,
@@ -289,10 +292,9 @@ export const AudioSettings = ({
           />
 
           <small>
-            Человекочитаемая подпись на плитке эффекта
+            Имя в каталоге
           </small>
         </label>
-
 
         <div className={styles.Field}>
           <label htmlFor="audio-source-path">
@@ -356,6 +358,30 @@ export const AudioSettings = ({
           </Select>
         </label>
 
+        <AudioPreview
+          effect={effect}
+          onLoadingChange={setIsPreviewLoading}
+        />
+
+        <div className={styles.Field}>
+          <span className={styles.VolumeLabel}>
+            Относительная громкость
+
+            <strong>
+              {options.relativeVolume}%
+            </strong>
+          </span>
+
+          <Slider
+            label="Относительная громкость"
+            value={options.relativeVolume}
+            max={MAX_AUDIO_RELATIVE_VOLUME}
+            onChange={handleVolumeChange}
+          />
+        </div>
+
+        {assignmentControls}
+
         <label className={styles.Field}>
           <span>
             Автозапуск
@@ -381,31 +407,9 @@ export const AudioSettings = ({
           В редакторе доступно ручное прослушивание
         </small>
 
-        <AudioPreview
-          effect={effect}
-          onLoadingChange={setIsPreviewLoading}
-        />
-
         <Checkbox checked={options.loop} onChange={handleLoopChange}>
           Зациклить воспроизведение
         </Checkbox>
-
-        <div className={styles.Field}>
-          <span className={styles.VolumeLabel}>
-            Относительная громкость
-
-            <strong>
-              {options.relativeVolume}%
-            </strong>
-          </span>
-
-          <Slider
-            label="Относительная громкость"
-            value={options.relativeVolume}
-            max={MAX_AUDIO_RELATIVE_VOLUME}
-            onChange={handleVolumeChange}
-          />
-        </div>
 
         <details className={styles.Advanced}>
           <summary>

@@ -1,4 +1,4 @@
-import { type ChangeEvent } from 'react';
+import { type ChangeEvent, type ReactNode } from 'react';
 
 import type { EffectAutoPlay } from '@active-book/types';
 
@@ -30,6 +30,7 @@ type NumericFlashlightOptionName = keyof Pick<FlashlightOptions, 'duration' | 'd
 
 export type FlashlightSettingsProps = {
   effect: FlashlightEffectDraft;
+  assignmentControls?: ReactNode;
   onUpdate: (previousId: string, effect: FlashlightEffectDraft) => void;
   onDuplicate: () => void;
   onDelete: () => void;
@@ -37,6 +38,7 @@ export type FlashlightSettingsProps = {
 
 export const FlashlightSettings = ({
   effect,
+  assignmentControls,
   onUpdate,
   onDuplicate,
   onDelete,
@@ -163,7 +165,6 @@ export const FlashlightSettings = ({
           </small>
         </label>
 
-
         <label className={styles.Field}>
           <span>
             Длительность вспышки (мс)
@@ -194,6 +195,7 @@ export const FlashlightSettings = ({
           </small>
         </label>
 
+        {assignmentControls}
         <AutoPlaySelect value={options.autoPlay} onChange={handleAutoPlaySelectChange} />
 
         <Checkbox checked={options.withFrameShadow} onChange={handleFrameShadowChange}>

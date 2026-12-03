@@ -4,20 +4,23 @@ export const organiseCatalogEffects = async (editor: Page) => {
   const button = (name: string) => editor.getByRole('button', { name, exact: true });
   const window = editor.getByRole('dialog', { name: 'Эффекты страницы' });
   const name = window.getByRole('textbox', { name: /^Название эффекта/ });
-  const back = window.getByRole('button', { name: /Назад/ });
-  const folder = window.getByRole('group', { name: 'Создать эффект в папке Каталог' });
+  const back = window.getByRole('button', { name: 'К каталогу', exact: true });
+  const createInFolder = 'Создать эффект в папке Каталог';
+  const folder = window.getByRole('group', { name: createInFolder });
 
   await button('Эффекты страницы').click();
   await button('Создать папку').click();
   await window.getByRole('textbox', { name: 'Название папки' }).fill('Каталог');
   await button('Сохранить папку').click();
-  await folder.getByRole('button', { name: '+ Vibration', exact: true }).click();
+  await button(createInFolder).click();
+  await folder.getByRole('button', { name: 'Вибрация', exact: true }).click();
   await button('Добавить вибрацию').click();
   await name.fill('Каталожный импульс');
   await back.click();
 
   await button('Страница 2').click();
-  await folder.getByRole('button', { name: '+ Background', exact: true }).click();
+  await button(createInFolder).click();
+  await folder.getByRole('button', { name: 'Фон', exact: true }).click();
   await button('Добавить фон').click();
   await window.getByText(/^Область действия —/).click();
   await button('Снять все назначения').click();
@@ -38,6 +41,7 @@ export const organiseCatalogEffects = async (editor: Page) => {
   await button('Применить к папке').click();
 
   await window.getByRole('button', { name: /^Каталожный фон / }).click();
+  await window.getByText('Папка и UUID', { exact: true }).click();
   await window.getByRole('combobox', { name: 'Папка эффекта' }).selectOption('');
   await window.getByRole('button', { name: 'Закрыть', exact: true }).click();
   await button('Страница 1').click();
