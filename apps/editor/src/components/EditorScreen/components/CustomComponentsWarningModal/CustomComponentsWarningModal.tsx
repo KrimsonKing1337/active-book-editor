@@ -1,12 +1,13 @@
 import {
-  useEffect,
+  type MouseEvent,
+  type SyntheticEvent,
   useRef,
   useState,
 } from 'react';
 
-import type { MouseEvent, SyntheticEvent } from 'react';
-
 import { createPortal } from 'react-dom';
+
+import { useModalFocus } from '../../hooks/useModalFocus';
 
 import styles from './CustomComponentsWarningModal.module.scss';
 
@@ -15,38 +16,35 @@ type CustomComponentsWarningModalProps = {
   onConfirm: (doNotShowAgain: boolean) => void;
 };
 
-export const CustomComponentsWarningModal = ({ onClose, onConfirm }: CustomComponentsWarningModalProps) => {
+export const CustomComponentsWarningModal = ({
+  onClose,
+  onConfirm,
+}: CustomComponentsWarningModalProps) => {
   const [doNotShowAgain, setDoNotShowAgain] = useState(false);
 
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const cancelRef = useRef<HTMLButtonElement>(null);
   const mouseDownTargetRef = useRef<EventTarget | null>(null);
 
-  useEffect(() => {
-    const dialog = dialogRef.current;
+  useModalFocus(dialogRef, cancelRef);
 
-    if (!dialog) {
-      return;
-    }
+  const handleCancel = (e: SyntheticEvent<HTMLDialogElement>) => {
+    e.preventDefault();
 
-    dialog.showModal();
-
-    return () => {
-      dialog.close();
-    };
-  }, []);
-
-  const handleCancel = (event: SyntheticEvent<HTMLDialogElement>) => {
-    event.preventDefault();
     onClose();
   };
 
-  const handleMouseDown = (event: MouseEvent<HTMLDialogElement>) => {
-    mouseDownTargetRef.current = event.button === 0 ? event.target : null;
+  const handleMouseDown = (e: MouseEvent<HTMLDialogElement>) => {
+    mouseDownTargetRef.current = null;
+
+    if (e.button === 0) {
+      mouseDownTargetRef.current = e.target;
+    }
   };
 
-  const handleMouseUp = (event: MouseEvent<HTMLDialogElement>) => {
-    const isBackdrop = event.target === event.currentTarget;
-    const startedOnBackdrop = mouseDownTargetRef.current === event.currentTarget;
+  const handleMouseUp = (e: MouseEvent<HTMLDialogElement>) => {
+    const isBackdrop = e.target === e.currentTarget;
+    const startedOnBackdrop = mouseDownTargetRef.current === e.currentTarget;
 
     mouseDownTargetRef.current = null;
 
@@ -79,14 +77,19 @@ export const CustomComponentsWarningModal = ({ onClose, onConfirm }: CustomCompo
         <input
           type="checkbox"
           checked={doNotShowAgain}
-          onChange={(event) => setDoNotShowAgain(event.target.checked)}
+          onChange={(e) => setDoNotShowAgain(e.target.checked)}
         />
 
         Больше не показывать
       </label>
 
       <div className={styles.Actions}>
-        <button className={styles.Cancel} type="button" onClick={onClose}>
+        <button
+          ref={cancelRef}
+          className={styles.Cancel}
+          type="button"
+          onClick={onClose}
+        >
           Отмена
         </button>
 

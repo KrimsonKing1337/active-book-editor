@@ -8,7 +8,7 @@ import { restoreLastProject } from '@project/projectService';
 
 import { useAsyncEffect } from '@hooks/useAsyncEffect';
 
-import { type ProjectOpenIssue, describeProjectOpenIssue } from '../projectOpenIssue';
+import { type ProjectOpenIssue, describeProjectOpenIssue } from '../utils/projectOpenIssue';
 
 import type { StateSetter } from './@types';
 

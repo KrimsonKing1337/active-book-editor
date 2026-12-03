@@ -104,7 +104,7 @@
 
   color: #cfdff7;
 
-  > :nth-child(2) {
+  > [aria-hidden='true'] {
     flex-shrink: 0;
   }
 }
@@ -166,4 +166,16 @@
       background: #70252b;
     }
   }
+}
+
+.AssistiveLabel {
+  position: absolute;
+
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+
+  white-space: nowrap;
+
+  clip-path: inset(50%);
 }

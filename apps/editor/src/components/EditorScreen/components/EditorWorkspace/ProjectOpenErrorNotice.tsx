@@ -1,4 +1,4 @@
-import type { ProjectOpenIssue } from '../../projectOpenIssue';
+import type { ProjectOpenIssue } from '../../utils/projectOpenIssue';
 
 import styles from '../../EditorScreen.module.scss';
 

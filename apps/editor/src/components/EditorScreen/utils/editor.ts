@@ -23,7 +23,7 @@ import { CarouselNode, CarouselSlide } from '@components/CarouselNode';
 import { ContentValidation } from '@components/ContentValidation';
 import { ImageNode, VideoNode } from '@components/MediaNode';
 
-import type { BuildState, TextBlock } from './@types';
+import type { BuildState, TextBlock } from '../@types';
 
 export const AUTO_SAVE_DELAY = 1500;
 
@@ -125,7 +125,7 @@ export const editorConfig: Omit<Config, 'pages'> = {
   disableThemes: false,
 };
 
-export { createEmptyDocument } from './book/documents';
+export { createEmptyDocument } from '../book/documents';
 
 export const getProjectErrorMessage = (error: unknown): string => {
   if (error instanceof FileSystemAccessUnsupportedError) {

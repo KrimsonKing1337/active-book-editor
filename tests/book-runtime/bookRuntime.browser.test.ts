@@ -12,6 +12,7 @@ import { chromium } from 'playwright';
 import { createServer as createViteServer } from 'vite';
 
 import { organiseCatalogEffects } from './effectCatalogWorkflow';
+import { checkReaderKeyboard } from './readerKeyboardWorkflow';
 
 const repoRoot = fileURLToPath(new URL('../../', import.meta.url));
 const projectRoot = path.join(repoRoot, 'tests/fixtures/multipage-book');
@@ -584,5 +585,6 @@ test('built Reader keeps page IDs, viewport and effects after a confirmed reorde
   await mobileCarousel.getByText('2 из 2', { exact: true }).waitFor();
   assert.equal(await mobile.locator('#story-shell').getAttribute('data-page-id'), 'stable-alpha');
   await touch.detach();
+  await checkReaderKeyboard(page);
   assert.deepEqual(errors, []);
 });

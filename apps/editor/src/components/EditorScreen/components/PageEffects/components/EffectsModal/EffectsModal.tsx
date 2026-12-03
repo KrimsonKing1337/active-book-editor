@@ -1,6 +1,9 @@
 import {
   type ReactNode,
+  type FocusEvent,
+  type KeyboardEvent,
   type UIEvent,
+
   Fragment,
   useLayoutEffect,
   useRef,
@@ -10,6 +13,8 @@ import {
 import { createPortal } from 'react-dom';
 
 import { Rnd } from 'react-rnd';
+
+import { focusEditorPage, focusIfAvailable } from '@components/EditorScreen/utils/focus';
 
 import { usePageEffects } from '../../context';
 
@@ -44,6 +49,7 @@ import {
 import styles from './EffectsModal.module.scss';
 
 export const EffectsModal = ({
+  openerRef,
   catalog,
   pageId,
   project,
@@ -72,6 +78,10 @@ export const EffectsModal = ({
   const bodyRef = useRef<HTMLDivElement>(null);
   const catalogScroll = useRef(0);
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const collapseRef = useRef<HTMLButtonElement>(null);
+  const windowRef = useRef<HTMLDivElement>(null);
+  const focusWasInside = useRef(false);
+  const justOpened = useRef(true);
 
   const pageIds = pages.map(({ id }) => id);
   const folder = catalog.effectFolders.find(({ id }) => id === view?.folderId);
@@ -85,6 +95,7 @@ export const EffectsModal = ({
 
   const showCatalog = !effect && !activeView;
   const effectId = effect?.id;
+
   let assignedPages = '';
 
   if (effect) {
@@ -94,7 +105,44 @@ export const EffectsModal = ({
   const scope = useScopeInput(pageIds, { initialValue: assignedPages, ownerId: effectId });
 
   useLayoutEffect(() => {
-    headingRef.current?.focus({ preventScroll: true });
+    const panel = windowRef.current;
+
+    if (!panel) {
+      return;
+    }
+
+    return () => {
+      const active = document.activeElement;
+      const hasPanelFocus = panel.contains(active);
+      const lostPanelFocus = active === document.body && focusWasInside.current;
+
+      if (!hasPanelFocus && !lostPanelFocus) {
+        return;
+      }
+
+      queueMicrotask(() => {
+        if (panel.isConnected || document.activeElement !== document.body) {
+          return;
+        }
+
+        if (!focusIfAvailable(openerRef.current)) {
+          focusEditorPage();
+        }
+      });
+    };
+  }, [openerRef]);
+
+  useLayoutEffect(() => {
+    const active = document.activeElement;
+
+    const hasPanelFocus = windowRef.current?.contains(active);
+    const lostPanelFocus = active === document.body && focusWasInside.current;
+
+    if (justOpened.current || hasPanelFocus || lostPanelFocus) {
+      focusIfAvailable(headingRef.current);
+    }
+
+    justOpened.current = false;
   }, [
     effectId,
     activeView,
@@ -137,9 +185,17 @@ export const EffectsModal = ({
 
   const handleToggleCollapsed = () => {
     void onBeforeCollapse().then((saved) => {
-      if (saved) {
-        toggleCollapsed();
+      const panel = windowRef.current;
+
+      if (!saved || !panel?.isConnected) {
+        return;
       }
+
+      if (panel.contains(document.activeElement)) {
+        focusIfAvailable(collapseRef.current);
+      }
+
+      toggleCollapsed();
     });
   };
 
@@ -337,23 +393,68 @@ export const EffectsModal = ({
     );
   };
 
+  const handleWindowFocus = () => {
+    focusWasInside.current = true;
+  };
+
+  const handleWindowBlur = (e: FocusEvent<HTMLDivElement>) => {
+    const nextTarget = e.relatedTarget;
+
+    if (!nextTarget) {
+      return;
+    }
+
+    if (!e.currentTarget.contains(nextTarget)) {
+      focusWasInside.current = false;
+    }
+  };
+
+  const handleWindowKey = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== 'Escape' || e.defaultPrevented) {
+      return;
+    }
+
+    if (e.currentTarget.querySelector(':popover-open')) {
+      return;
+    }
+
+    e.preventDefault();
+    e.stopPropagation();
+
+    if (isIsolated && !isCollapsed) {
+      onReturnToPage();
+    } else {
+      onClose();
+    }
+  };
+
   return createPortal(
-    <div className={styles.WorkArea} style={bounds}>
+    <div
+      ref={windowRef}
+      className={styles.WorkArea}
+      style={bounds}
+
+      onFocusCapture={handleWindowFocus}
+      onBlurCapture={handleWindowBlur}
+      onKeyDown={handleWindowKey}
+    >
       <Rnd
+        style={{ display: 'flex' }}
+        bounds="parent"
         className={styles.Dialog}
         dragHandleClassName={styles.Header}
         role="dialog"
         aria-label="Эффекты страницы"
         aria-modal={false}
         data-active-book-effects-ui
-        bounds="parent"
-        style={{ display: 'flex' }}
         {...rndOptions}
+
         onDragStop={handleDragStop}
         onResizeStop={handleResizeStop}
       >
         <Header
           headingRef={headingRef}
+          collapseRef={collapseRef}
           title={title}
           description={description}
           isCollapsed={isCollapsed}
@@ -371,10 +472,10 @@ export const EffectsModal = ({
         <PanelBody
           hidden={isCollapsed}
           scrollRef={bodyRef}
-          onScroll={handlePanelBodyScroll}
           loadingMessage={activeLoadingMessage}
           notice={footer}
           content={renderPanelBodyContent()}
+          onScroll={handlePanelBodyScroll}
         />
 
         {styleSaveError && (

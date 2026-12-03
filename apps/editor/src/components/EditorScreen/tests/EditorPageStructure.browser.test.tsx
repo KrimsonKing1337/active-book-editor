@@ -81,7 +81,11 @@ test('inserting in a range can be canceled with Escape or confirmed and reopened
   await expect.element(editorText()).toHaveTextContent('C');
 
   const insert = button('Вставить перед текущей');
-  await button('Страница 3 — действия').click();
+  const actions = button('Страница 3 — действия');
+
+  (actions.element() as HTMLButtonElement).focus();
+  await userEvent.keyboard('{Enter}');
+  await expect.element(insert).toHaveFocus();
   await insert.click();
   const dialog = page.getByRole('dialog', { name: 'Вставить страницу перед страницей 3?' });
   await expect.element(dialog.getByText(effect.name, { exact: true })).toBeVisible();
@@ -100,6 +104,7 @@ test('inserting in a range can be canceled with Escape or confirmed and reopened
   expect(document.querySelector('[data-editor-page-id]')?.getAttribute('data-editor-page-id')).toBe('C');
   await userEvent.keyboard('{Escape}');
   await expect.element(dialog).not.toBeInTheDocument();
+  await expect.element(actions).toHaveFocus();
   await expect.element(editorText()).toHaveTextContent('C');
   expect(pageIds()).toEqual([
     'A',
@@ -261,4 +266,32 @@ test('deleting a separator shows merged ranges and lost assignments in one confi
   const saved = await saveBook();
   expect(saved.pages.map(({ id }) => id)).toEqual(['A', 'C']);
   expect(saved.effects).toEqual([grouped, { ...unassigned, pageIds: [] }]);
+});
+
+
+test('a move to the edge of the strip returns focus to the selected page', async () => {
+  const effect = scopeEffect(['A', 'C'], 'Раздельный эффект');
+
+  await openFixture(structureBook([
+    'A',
+    'B',
+    'C',
+  ], [effect]));
+  const selected = button('Страница 2');
+
+  (button('Страница 1').element() as HTMLButtonElement).focus();
+  await userEvent.keyboard('{ArrowRight}');
+  await expect.element(selected).toHaveFocus();
+  const move = button('Переместить страницу 2 влево');
+
+  (move.element() as HTMLButtonElement).focus();
+  await userEvent.keyboard('{Enter}');
+  const dialog = page.getByRole('dialog', { name: 'Переместить страницу 2 на позицию 1?' });
+
+  await expect.element(dialog.getByRole('button', { name: 'Отмена' })).toHaveFocus();
+  await userEvent.keyboard('{Tab}{Enter}');
+  const first = button('Страница 1');
+
+  await expect.element(first).toHaveAttribute('aria-current', 'page');
+  await expect.element(first).toHaveFocus();
 });

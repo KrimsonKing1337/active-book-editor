@@ -1,4 +1,8 @@
-import { type ChangeEvent, type ReactNode } from 'react';
+import {
+  type ChangeEvent,
+  type ReactNode,
+  useId,
+} from 'react';
 
 import type { EffectAutoPlay } from '@active-book/types';
 
@@ -43,6 +47,9 @@ export const FlashlightSettings = ({
   onDuplicate,
   onDelete,
 }: FlashlightSettingsProps) => {
+  const nameLabelId = useId();
+  const nameHintId = useId();
+
   const { options } = effect;
 
   const { flashlightOn, flashlightOff } = useFlashlight({
@@ -148,7 +155,7 @@ export const FlashlightSettings = ({
     <div className={styles.FlashlightSettings}>
       <div className={styles.Fields}>
         <label className={styles.Field}>
-          <span>
+          <span id={nameLabelId}>
             Название эффекта
           </span>
 
@@ -156,11 +163,13 @@ export const FlashlightSettings = ({
             type="text"
             maxLength={120}
             value={effect.name}
-            onChange={handleNameChange}
             placeholder="Например, разряд молнии"
+            aria-labelledby={nameLabelId}
+            aria-describedby={nameHintId}
+            onChange={handleNameChange}
           />
 
-          <small>
+          <small id={nameHintId}>
             Подпись на плитке эффекта, не попадает в сборку
           </small>
         </label>

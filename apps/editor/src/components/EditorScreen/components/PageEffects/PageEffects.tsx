@@ -71,6 +71,7 @@ export const PageEffects = ({
   } = usePageEffects();
 
   const [isOpen, setIsOpen] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const [selection, setSelection] = useState<PageEffectsSelection | null>(null);
   const [isSavingStyles, setIsSavingStyles] = useState(false);
   const [styleSaveError, setStyleSaveError] = useState('');
@@ -362,11 +363,13 @@ export const PageEffects = ({
   return (
     <>
       <button
+        ref={triggerRef}
         className={styles.Trigger}
         type="button"
         title="Эффекты страницы"
         aria-label="Эффекты страницы"
         aria-haspopup="dialog"
+        aria-expanded={isOpen}
         data-active-book-effects-ui
         onClick={openEffects}
       >
@@ -385,6 +388,7 @@ export const PageEffects = ({
 
       {isOpen && (
         <EffectsModal
+          openerRef={triggerRef}
           catalog={catalog}
           pageId={pageId}
           project={project}

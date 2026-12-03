@@ -20,7 +20,7 @@ import { createProject } from '@root/tests/editor-effects/project';
 import { textHtml } from '@root/tests/fixtures/text-content';
 
 import { createLocalProject, openLocalProject } from '@project/projectService';
-import { InvalidProjectError } from '@project/errors';
+import { InvalidProjectError, ProjectOpenError } from '@project/errors';
 
 import { createEmptyDocument, editorExtensions } from '../utils';
 
@@ -160,10 +160,17 @@ test('rejects unknown marks when opening a project before TipTap can discard the
     }));
     await writable.close();
 
-    await expect(openLocalProject()).rejects.toBeInstanceOf(InvalidProjectError);
-    await expect(openLocalProject()).rejects.toThrow(
-      'pages[0].document.content[0].content[0].marks[0]: unknown mark "missingAction"',
-    );
+    const opening = openLocalProject();
+
+    await expect(opening).rejects.toBeInstanceOf(ProjectOpenError);
+    await expect(opening).rejects.toMatchObject({
+      cause: expect.any(InvalidProjectError),
+    });
+    await expect(opening).rejects.toMatchObject({
+      cause: {
+        message: 'pages[0].document.content[0].content[0].marks[0]: unknown mark "missingAction"',
+      },
+    });
   } finally {
     await project.dispose();
   }
