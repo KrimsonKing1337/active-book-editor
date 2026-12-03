@@ -25,7 +25,7 @@ test('receives a trusted Chromium click without submitting its parent form', asy
   const button = screen.getByRole('button', { name: 'Собрать книгу' });
 
   expect(navigator.userAgent).toMatch(/(?:HeadlessChrome|Chrome)\//);
-  expect(button.getBoundingClientRect().height).toBeGreaterThanOrEqual(38);
+  expect(button.getBoundingClientRect().height).toBeGreaterThanOrEqual(34);
   await page.getByRole('button', { name: 'Собрать книгу' }).click();
   expect(handleClick).toHaveBeenCalledTimes(1);
   expect(handleClick).toHaveReturnedWith(true);

@@ -1,3 +1,5 @@
+@use '~styles/controls';
+
 .Pages {
   display: flex;
   flex-shrink: 0;
@@ -6,7 +8,7 @@
   padding: 8px 16px;
   overflow: auto;
 
-  color: #eee;
+  color: controls.$text;
 
   background: #202020;
 
@@ -25,26 +27,17 @@
   }
 
   button {
-    padding: 5px 8px;
-
-    color: inherit;
     white-space: nowrap;
 
-    background: #333;
-    border: 1px solid #555;
-    border-radius: 4px;
-
-    cursor: pointer;
-
-    &:disabled {
-      cursor: default;
-      opacity: 0.4;
-    }
-
     &[aria-current='page'] {
-      background: #344d72;
-      border-color: #94b9f2;
+      @include controls.selected-button;
     }
+
+    @include controls.button;
+  }
+
+  .Move {
+    @include controls.icon-button;
   }
 }
 

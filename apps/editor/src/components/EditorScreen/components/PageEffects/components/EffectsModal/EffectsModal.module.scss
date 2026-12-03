@@ -1,9 +1,11 @@
+@use '~styles/controls';
+
 .Dialog {
   display: flex;
   flex-direction: column;
   overflow: hidden;
 
-  color: #f5f5f5;
+  color: controls.$text;
 
   background: #202020;
   border: 1px solid #555;
@@ -42,14 +44,15 @@
   h2 {
     margin: 0;
 
-    font-size: 19px;
+    font-size: 1.1875rem;
+    font-weight: 650;
   }
 
   p {
     margin: 8px 0 0;
 
-    color: #b5b5b5;
-    font-size: 12px;
+    color: controls.$muted-text;
+    font-size: 0.8125rem;
     line-height: 1.5;
   }
 }
@@ -61,8 +64,7 @@
 }
 
 .Close {
-  font-size: 20px;
-  line-height: 1;
+  @include controls.icon-button;
 }
 
 .Content {

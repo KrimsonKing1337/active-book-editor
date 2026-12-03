@@ -87,6 +87,7 @@ export const Pages = ({
                 </button>
 
                 <button
+                  className={styles.Move}
                   aria-label={`Переместить страницу ${pageNumber} вверх`}
                   disabled={buttonUpIsDisabled}
                   onClick={handleMoveUp}
@@ -95,6 +96,7 @@ export const Pages = ({
                 </button>
 
                 <button
+                  className={styles.Move}
                   aria-label={`Переместить страницу ${pageNumber} вниз`}
                   disabled={buttonDownIsDisabled}
                   onClick={handleMoveDown}

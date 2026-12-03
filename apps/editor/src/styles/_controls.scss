@@ -1,0 +1,69 @@
+$text: #eee;
+$muted-text: #bbb;
+$control-background: #333;
+$control-border: #8c8c8c;
+$selected-background: #344d72;
+$selected-border: #94b9f2;
+$focus-color: #b6d2ff;
+$control-radius: 6px;
+
+@mixin focus-ring {
+  &:focus-visible {
+    outline: 2px solid $focus-color;
+    outline-offset: -3px;
+  }
+}
+
+@mixin button($min-height: 34px, $padding: 5px 8px) {
+  min-height: $min-height;
+  padding: $padding;
+
+  color: $text;
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.5;
+
+  background: $control-background;
+  border: 1px solid $control-border;
+  border-radius: $control-radius;
+  cursor: pointer;
+
+  &:where(:enabled):hover {
+    background: #414141;
+  }
+
+  &:where(:enabled):active {
+    background: #252525;
+  }
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.5;
+  }
+
+  @include focus-ring;
+}
+
+@mixin selected-button {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+
+  background: $selected-background;
+  border-color: $selected-border;
+
+  &:where(:enabled):hover {
+    background: #405d86;
+  }
+
+  &:where(:enabled):active {
+    background: #283d60;
+  }
+}
+
+@mixin icon-button {
+  min-width: 34px;
+  padding-inline: 4px;
+
+  font-size: 1.125rem;
+  line-height: 1;
+}

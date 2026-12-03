@@ -1,40 +1,33 @@
+@use '~styles/controls';
+
 .Button {
-  min-height: 38px;
-  padding: 8px 12px;
-
-  color: #f5f5f5;
-
-  background: #333;
-  border: 1px solid #555;
-  border-radius: 6px;
-  cursor: pointer;
-
-  &:not(:disabled):hover {
-    background: #444;
-  }
-
-  &:disabled {
-    cursor: not-allowed;
-    opacity: 0.5;
-  }
+  @include controls.button;
 }
 
 .Success {
   color: #b7edc8;
 
-  border-color: #46775b;
+  border-color: #78a98a;
 
-  &:not(:disabled):hover {
+  &:where(:enabled):hover {
     background: #254431;
+  }
+
+  &:where(:enabled):active {
+    background: #1d3425;
   }
 }
 
 .Danger {
   color: #ffb3b3;
 
-  border-color: #8e4545;
+  border-color: #c47b7b;
 
-  &:not(:disabled):hover {
+  &:where(:enabled):hover {
     background: #592828;
+  }
+
+  &:where(:enabled):active {
+    background: #402020;
   }
 }
