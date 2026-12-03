@@ -1,10 +1,14 @@
-import { useCallback } from 'react';
+import { useCallback, useRef } from 'react';
 
 import type { Editor } from '@tiptap/core';
 
 import type { BookDocument } from '@active-book/book-builder/book';
 
-import type { BookProject, PendingLocalProject } from '@project/@types';
+import type {
+  BookProject,
+  OpenedBookProject,
+  PendingLocalProject,
+} from '@project/@types';
 
 import {
   clearCurrentProject,
@@ -18,6 +22,8 @@ import { getHasPendingProjectChanges } from '@project/pendingOperations';
 import { createEmptyBook } from '../book/documents';
 import { getProjectErrorMessage } from '../utils';
 
+import { type ProjectOpenIssue, describeProjectOpenIssue } from '../projectOpenIssue';
+
 import type { StateSetter } from './@types';
 
 type UseProjectActionsParams = {
@@ -29,10 +35,12 @@ type UseProjectActionsParams = {
   replaceDocument: (document: BookDocument) => void;
   saveCurrentProject: () => Promise<BookProject | null>;
   waitForSaves: () => Promise<void>;
+
   setProject: StateSetter<BookProject | null>;
   setPendingRestore: StateSetter<PendingLocalProject | null>;
   setIsProjectBusy: StateSetter<boolean>;
   setProjectMessage: StateSetter<string>;
+  setProjectOpenIssue: StateSetter<ProjectOpenIssue | null>;
 };
 
 export const useProjectActions = ({
@@ -44,11 +52,15 @@ export const useProjectActions = ({
   replaceDocument,
   saveCurrentProject,
   waitForSaves,
+
   setProject,
   setPendingRestore,
   setIsProjectBusy,
   setProjectMessage,
+  setProjectOpenIssue,
 }: UseProjectActionsParams) => {
+  const projectActionInProgress = useRef(false);
+
   const confirmDiscardChanges = useCallback(() => {
     if (!isDirty && !getHasPendingProjectChanges()) {
       return true;
@@ -57,60 +69,92 @@ export const useProjectActions = ({
     return window.confirm('Есть несохранённые изменения. Продолжить и потерять их?');
   }, [isDirty]);
 
-  const handleNewProject = useCallback(async () => {
-    const discardChangesConfirmed = confirmDiscardChanges();
+  const beginProjectAction = useCallback((confirmChanges = false) => {
+    if (isProjectBusy || projectActionInProgress.current) {
+      return false;
+    }
 
-    if (!editor || !discardChangesConfirmed) {
+    if (confirmChanges && !confirmDiscardChanges()) {
+      return false;
+    }
+
+    projectActionInProgress.current = true;
+    setIsProjectBusy(true);
+
+    return true;
+  }, [
+    isProjectBusy,
+    confirmDiscardChanges,
+    setIsProjectBusy,
+  ]);
+
+  const finishProjectAction = useCallback(() => {
+    projectActionInProgress.current = false;
+    setIsProjectBusy(false);
+  }, [setIsProjectBusy]);
+
+  const applyOpenedProject = useCallback(({ project, document }: OpenedBookProject) => {
+    replaceDocument(document);
+
+    setProject(project);
+    setProjectMessage('Проект открыт');
+    setProjectOpenIssue(null);
+    setPendingRestore(null);
+  }, [
+    replaceDocument,
+    setProject,
+    setPendingRestore,
+    setProjectMessage,
+    setProjectOpenIssue,
+  ]);
+
+  const handleNewProject = useCallback(async () => {
+    if (!editor || !beginProjectAction(true)) {
       return;
     }
 
     clearAutosaveTimer();
-    setIsProjectBusy(true);
 
     try {
       await waitForSaves();
       await clearCurrentProject();
 
+      setProjectMessage('Новый несохранённый проект');
+
       setProject(null);
       setPendingRestore(null);
-      setProjectMessage('Новый несохранённый проект');
+      setProjectOpenIssue(null);
 
       replaceDocument(createEmptyBook());
     } finally {
-      setIsProjectBusy(false);
+      finishProjectAction();
     }
   }, [
     editor,
     clearAutosaveTimer,
     replaceDocument,
     waitForSaves,
-    confirmDiscardChanges,
     setProject,
     setPendingRestore,
-    setIsProjectBusy,
+    beginProjectAction,
+    finishProjectAction,
     setProjectMessage,
+    setProjectOpenIssue,
   ]);
 
   const handleOpenProject = useCallback(async () => {
-    const discardChangesConfirmed = confirmDiscardChanges();
-
-    if (!editor || !discardChangesConfirmed) {
+    if (!editor || !beginProjectAction(true)) {
       return;
     }
 
     clearAutosaveTimer();
-    setIsProjectBusy(true);
 
     try {
       await waitForSaves();
 
       const openedProject = await openLocalProject();
 
-      replaceDocument(openedProject.document);
-
-      setProject(openedProject.project);
-      setPendingRestore(null);
-      setProjectMessage('Проект открыт');
+      applyOpenedProject(openedProject);
     } catch (error) {
       if (isAbortError(error)) {
         return;
@@ -118,28 +162,24 @@ export const useProjectActions = ({
 
       console.error('[project] Open failed.', error);
 
-      setProjectMessage(getProjectErrorMessage(error));
+      setProjectOpenIssue(describeProjectOpenIssue('open', error));
     } finally {
-      setIsProjectBusy(false);
+      finishProjectAction();
     }
   }, [
     editor,
     clearAutosaveTimer,
-    replaceDocument,
+    applyOpenedProject,
     waitForSaves,
-    confirmDiscardChanges,
-    setProject,
-    setPendingRestore,
-    setIsProjectBusy,
-    setProjectMessage,
+    beginProjectAction,
+    finishProjectAction,
+    setProjectOpenIssue,
   ]);
 
   const handleSaveProject = useCallback(async () => {
-    if (isProjectBusy) {
+    if (!beginProjectAction()) {
       return;
     }
-
-    setIsProjectBusy(true);
 
     try {
       await saveCurrentProject();
@@ -154,24 +194,21 @@ export const useProjectActions = ({
 
       setProjectMessage(errorMessage);
     } finally {
-      setIsProjectBusy(false);
+      finishProjectAction();
     }
   }, [
-    isProjectBusy,
     saveCurrentProject,
-    setIsProjectBusy,
+    beginProjectAction,
+    finishProjectAction,
     setProjectMessage,
   ]);
 
   const handleContinueLastProject = useCallback(async () => {
-    const discardChangesConfirmed = confirmDiscardChanges();
-
-    if (!pendingRestore || !editor || !discardChangesConfirmed) {
+    if (!pendingRestore || !editor || !beginProjectAction(true)) {
       return;
     }
 
     clearAutosaveTimer();
-    setIsProjectBusy(true);
 
     try {
       await waitForSaves();
@@ -179,51 +216,63 @@ export const useProjectActions = ({
       const openedProject = await continueLastProject(pendingRestore);
 
       if (!openedProject) {
-        setProjectMessage(`Нет разрешения на открытие «${pendingRestore.name}»`);
+        setProjectOpenIssue({
+          operation: 'continue',
+          title: 'Не удалось открыть последний проект',
+          directoryName: pendingRestore.name,
+          reason: 'Нет разрешения на чтение и запись',
+          recovery: 'Разрешите доступ при повторном открытии или выберите другую папку',
+        });
 
         return;
       }
 
-      replaceDocument(openedProject.document);
-
-      setProject(openedProject.project);
-      setPendingRestore(null);
-      setProjectMessage('Проект открыт');
+      applyOpenedProject(openedProject);
     } catch (error) {
       console.error('[project] Continue failed.', error);
 
-      setProjectMessage(getProjectErrorMessage(error));
+      setProjectOpenIssue(describeProjectOpenIssue('continue', error));
     } finally {
-      setIsProjectBusy(false);
+      finishProjectAction();
     }
   }, [
     editor,
     pendingRestore,
     clearAutosaveTimer,
-    replaceDocument,
+    applyOpenedProject,
     waitForSaves,
-    confirmDiscardChanges,
-    setProject,
-    setPendingRestore,
-    setIsProjectBusy,
-    setProjectMessage,
+    beginProjectAction,
+    finishProjectAction,
+    setProjectOpenIssue,
   ]);
 
   const handleForgetLastProject = useCallback(async () => {
-    setIsProjectBusy(true);
+    if (!beginProjectAction()) {
+      return;
+    }
 
     try {
       await clearCurrentProject();
 
       setPendingRestore(null);
       setProjectMessage('Новый несохранённый проект');
+
+      setProjectOpenIssue((current) => {
+        if (current?.operation === 'restore' || current?.operation === 'continue') {
+          return null;
+        }
+
+        return current;
+      });
     } finally {
-      setIsProjectBusy(false);
+      finishProjectAction();
     }
   }, [
     setPendingRestore,
-    setIsProjectBusy,
+    beginProjectAction,
+    finishProjectAction,
     setProjectMessage,
+    setProjectOpenIssue,
   ]);
 
   return {

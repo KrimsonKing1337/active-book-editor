@@ -8,9 +8,9 @@ import {
 
 import { createPortal } from 'react-dom';
 
-import type { PageRange } from '@active-book/types';
-
 import type { PendingPageChange } from '../../../book/usePageStructure';
+
+import { EffectConsequences } from './EffectConsequences';
 
 import styles from './PageChangeDialog.module.scss';
 
@@ -20,27 +20,12 @@ type PageChangeDialogProps = {
   onConfirm: (change: PendingPageChange) => void;
 };
 
-const kindLabels = {
-  audio: 'Аудио',
-  visual: 'Визуальный эффект',
-  vibration: 'Вибрация',
-  flashlight: 'Фонарик',
-};
-
-const describeRanges = (ranges: PageRange[]): string => {
-  if (!ranges.length) {
-    return 'Без страниц';
-  }
-
-  const labels = ranges.map(({ from, to }) => {
-    if (from === to) {
-      return String(from);
-    }
-
-    return `${from}–${to}`;
-  });
-
-  return labels.join(', ');
+const confirmLabels = {
+  append: 'Добавить страницу',
+  insert: 'Вставить страницу',
+  copy: 'Копировать страницу',
+  move: 'Переместить страницу',
+  delete: 'Удалить страницу',
 };
 
 export const PageChangeDialog = ({
@@ -53,6 +38,7 @@ export const PageChangeDialog = ({
 
   const titleId = useId();
   const descriptionId = useId();
+  const consequencesId = useId();
 
   const {
     title,
@@ -63,6 +49,14 @@ export const PageChangeDialog = ({
   const isDelete = change.operation.kind === 'delete';
   const isCopy = change.operation.kind === 'copy';
 
+  const hasConsequences = consequences.length > 0;
+
+  const lostAssignments = consequences.filter(({ change: kind }) => {
+    return kind === 'unassigned';
+  });
+
+  const lostAssignmentCount = lostAssignments.length;
+
   useEffect(() => {
     const dialog = dialogRef.current;
 
@@ -71,6 +65,7 @@ export const PageChangeDialog = ({
     }
 
     dialog.showModal();
+
     cancelRef.current?.focus();
 
     return () => {
@@ -99,96 +94,58 @@ export const PageChangeDialog = ({
       aria-describedby={descriptionId}
       onCancel={handleCancel}
     >
-      <h2 id={titleId}>
-        {title}?
-      </h2>
+      <div className={styles.Header}>
+        <h2 id={titleId}>
+          {title}?
+        </h2>
 
-      <div id={descriptionId}>
-        {isDelete && (
-          <p>
-            Страница и её содержимое будут удалены. Назначенные ей эффекты сохранятся в книге
-          </p>
-        )}
+        <div id={descriptionId}>
+          {isDelete && (
+            <p>
+              Страница и её содержимое будут удалены. Назначенные ей эффекты сохранятся в каталоге произведения
+            </p>
+          )}
 
-        {isCopy && (
-          <p>
-            Копия появится сразу после исходной страницы
-          </p>
-        )}
+          {isCopy && (
+            <p>
+              Копия появится сразу после исходной страницы
+            </p>
+          )}
 
-        {copyWithoutEffects && (
-          <p>
-            Копия не наследует назначенные исходной странице эффекты
-          </p>
-        )}
+          {copyWithoutEffects && (
+            <p>
+              Копия не наследует назначенные исходной странице эффекты
+            </p>
+          )}
 
-        {consequences.length > 0 && (
-          <p>
-            При продолжении изменятся области действия следующих эффектов
-          </p>
-        )}
+          {hasConsequences && (
+            <p className={styles.Summary}>
+              <strong>
+                Эффекты, требующие внимания: {consequences.length}
+              </strong>
+
+              {lostAssignmentCount > 0 && (
+                <span className={styles.Loss}>
+                  Останутся без страниц — {lostAssignmentCount}
+                </span>
+              )}
+            </p>
+          )}
+        </div>
       </div>
 
-      {consequences.length > 0 && (
+      {hasConsequences && (
         <div
           className={styles.Consequences}
           role="region"
-          aria-label="Последствия для эффектов"
+          aria-labelledby={consequencesId}
           tabIndex={0}
         >
-          <ul>
-            {consequences.map((consequenceCur) => {
-              const {
-                id,
-                name,
-                kind,
-                before,
-                after,
-                change,
-              } = consequenceCur;
+          <h3 id={consequencesId}>
+            Назначения страниц до и после операции
+          </h3>
 
-              const effectName = name.trim() || 'Без названия';
-              const subtitle = `${kindLabels[kind]} · ${id}`;
-
-              const beforeRanges = describeRanges(before.ranges);
-              const afterRanges = describeRanges(after.ranges);
-
-              const beforeOperationLabel = `Страницы до операции — ${beforeRanges}`;
-              const afterOperationLabel = `Страницы после операции — ${afterRanges}`;
-
-              return (
-                <li key={id}>
-                  <strong>
-                    {effectName}
-                  </strong>
-
-                  <small>
-                    {subtitle}
-                  </small>
-
-                  <div>
-                    {beforeOperationLabel}
-                  </div>
-
-                  <div>
-                    {afterOperationLabel}
-                  </div>
-
-                  {change === 'unassigned' && (
-                    <div>
-                      Эффект останется без назначенных страниц
-                    </div>
-                  )}
-
-                  {change === 'grouping' && (
-                    <div>
-                      Изменится непрерывность области действия
-                    </div>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
+          <EffectConsequences consequences={consequences} />
         </div>
       )}
 
@@ -197,11 +154,8 @@ export const PageChangeDialog = ({
           Отмена
         </button>
 
-        <button
-          type="button"
-          onClick={handleProceed}
-        >
-          Продолжить
+        <button type="button" data-destructive={isDelete} onClick={handleProceed}>
+          {confirmLabels[change.operation.kind]}
         </button>
       </div>
     </dialog>,

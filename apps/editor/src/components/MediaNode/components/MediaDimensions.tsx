@@ -1,4 +1,8 @@
+import { type ChangeEvent } from 'react';
+
 import type { BookMediaAttributes } from '@active-book/types';
+
+import styles from '../MediaNode.module.scss';
 
 type MediaDimensionsProps = {
   attrs: BookMediaAttributes;
@@ -73,42 +77,60 @@ export const MediaDimensions = ({ attrs, onChange }: MediaDimensionsProps) => {
     onChange({ width: { value, unit: nextUnit } });
   };
 
+  const handleWidthInputChange = (e: ChangeEvent<HTMLInputElement>) => {
+    changeWidth(e.target.value);
+  };
+
+  const handleUnitSelectChange = (e: ChangeEvent<HTMLSelectElement>) => {
+    changeUnit(e.target.value);
+  };
+
+  const handleHeightInputChange = (e: ChangeEvent<HTMLInputElement>) => {
+    changeHeight(e.target.value);
+  };
+
   const widthValue = attrs.width?.value ?? '';
   const heightValue = attrs.height?.value ?? '';
 
   return (
     <>
-      <label>
-        <span>
-          Ширина
-        </span>
+      <div className={styles.Width}>
+        <label>
+          <span>
+            Ширина
+          </span>
 
-        <input
-          type="number"
-          min={0.01}
-          max={maximum}
-          step="any"
-          value={widthValue}
-          placeholder="100"
-          onChange={(e) => changeWidth(e.target.value)}
-        />
-      </label>
+          <input
+            type="number"
+            min={0.01}
+            max={maximum}
+            step="any"
+            value={widthValue}
+            placeholder="100"
+            onChange={handleWidthInputChange}
+          />
+        </label>
 
-      <label>
-        <span>
-          Единица ширины
-        </span>
+        <label>
+          <span>
+            Ед.
+          </span>
 
-        <select value={unit} onChange={(e) => changeUnit(e.target.value)}>
-          <option value="%">
-            % области содержимого
-          </option>
+          <select
+            value={unit}
+            aria-label="Единица ширины"
+            onChange={handleUnitSelectChange}
+          >
+            <option value="%">
+              %
+            </option>
 
-          <option value="px">
-            Пиксели
-          </option>
-        </select>
-      </label>
+            <option value="px">
+              px
+            </option>
+          </select>
+        </label>
+      </div>
 
       <label>
         <span>
@@ -121,7 +143,7 @@ export const MediaDimensions = ({ attrs, onChange }: MediaDimensionsProps) => {
           step="any"
           value={heightValue}
           placeholder="Автоматически"
-          onChange={(e) => changeHeight(e.target.value)}
+          onChange={handleHeightInputChange}
         />
       </label>
     </>

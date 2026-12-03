@@ -1,16 +1,8 @@
-import type { BookDocument } from '@active-book/book-builder/book';
-import { readBookDocument } from '@active-book/book-builder/book';
+import { type BookDocument, readBookDocument } from '@active-book/book-builder/book';
 import { assertContentDocument } from '@active-book/book-builder/content';
 
-import type {
-  ProjectBuildFile,
-  ProjectStorage,
-} from '../@types';
-
-import type {
-  ProjectDirectoryHandle,
-  ProjectFileHandle,
-} from '../@types/fileSystemAccess';
+import type { ProjectBuildFile, ProjectStorage } from '../@types';
+import type { ProjectDirectoryHandle, ProjectFileHandle } from '../@types/fileSystemAccess';
 
 import { trackProjectWrite } from '../pendingOperations';
 
@@ -140,8 +132,10 @@ export class LocalProjectStorage implements ProjectStorage {
 
     try {
       document = JSON.parse(raw);
-    } catch {
-      throw new InvalidProjectError('book.json содержит некорректный JSON.');
+    } catch (error) {
+      const msg = 'book.json содержит некорректный JSON.';
+
+      throw new InvalidProjectError(msg, { cause: error });
     }
 
     try {

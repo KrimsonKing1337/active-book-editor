@@ -140,7 +140,7 @@ test('grouped effects survive reopening and compile to current ranges', async ()
   await button('Переместить страницу 3 влево').click();
   const confirmation = page.getByRole('dialog', { name: 'Переместить страницу 3 на позицию 2?' });
   await expect.element(confirmation.getByText('Гром', { exact: true })).toBeVisible();
-  await confirmation.getByRole('button', { name: 'Продолжить', exact: true }).click();
+  await confirmation.getByRole('button', { name: 'Переместить страницу', exact: true }).click();
   const saved = await save();
 
   cleanup();

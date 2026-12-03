@@ -41,7 +41,7 @@ export const MediaSettings = ({ node, onChange }: MediaSettingsProps) => {
     };
 
     options = (
-      <label>
+      <label className={styles.WideField}>
         <span>
           Альтернативное описание
         </span>
@@ -79,29 +79,31 @@ export const MediaSettings = ({ node, onChange }: MediaSettingsProps) => {
       <>
         <MediaPoster value={video.poster} onChange={onChange} />
 
-        {booleans.map((booleanCur) => {
-          const {
-            checked,
-            label,
-            name,
-          } = booleanCur;
+        <div className={styles.Playback} role="group" aria-label="Воспроизведение">
+          {booleans.map((booleanCur) => {
+            const {
+              checked,
+              label,
+              name,
+            } = booleanCur;
 
-          const changeHandler = (e: ChangeEvent<HTMLInputElement>) => {
-            onChange({ [name]: e.target.checked });
-          };
+            const changeHandler = (e: ChangeEvent<HTMLInputElement>) => {
+              onChange({ [name]: e.target.checked });
+            };
 
-          return (
-            <label key={name}>
-              <input
-                type="checkbox"
-                checked={checked}
-                onChange={changeHandler}
-              />
+            return (
+              <label key={name}>
+                <input
+                  type="checkbox"
+                  checked={checked}
+                  onChange={changeHandler}
+                />
 
-              {label}
-            </label>
-          );
-        })}
+                {label}
+              </label>
+            );
+          })}
+        </div>
       </>
     );
   }
@@ -143,10 +145,7 @@ export const MediaSettings = ({ node, onChange }: MediaSettingsProps) => {
           Выравнивание
         </span>
 
-        <select
-          value={alignValue}
-          onChange={alignChangeHandler}
-        >
+        <select value={alignValue} onChange={alignChangeHandler}>
           <option value="left">
             Слева
           </option>
@@ -162,11 +161,11 @@ export const MediaSettings = ({ node, onChange }: MediaSettingsProps) => {
       </label>
 
       <label>
-        Размещение в заданной области
-        <select
-          value={fitValue}
-          onChange={fitChangeHandler}
-        >
+        <span>
+          Размещение в заданной области
+        </span>
+
+        <select value={fitValue} onChange={fitChangeHandler}>
           <option value="contain">
             Показать целиком
           </option>

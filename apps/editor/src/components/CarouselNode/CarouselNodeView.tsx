@@ -57,43 +57,55 @@ export const CarouselNodeView = ({
     }
   };
 
-  const slides = Array.from({ length: node.childCount }, (_unused, slide) => slide);
+  const slides = Array.from({ length: node.childCount }, (_, slide) => slide);
+
+  const deleteButtonDisabled = node.childCount === 1;
+  const moveLeftButtonDisabled = index === 0;
+  const moveRightButtonDisabled = index === node.childCount - 1;
 
   return (
     <NodeViewWrapper className={styles.Carousel} data-editor-carousel>
-      <div className={styles.Controls} contentEditable={false}>
+      <div
+        className={styles.Controls}
+        contentEditable={false}
+        role="group"
+        aria-label="Настройки карусели"
+      >
         <button type="button" onClick={selectCarousel}>
           Выделить карусель
         </button>
 
-        {slides.map((slide) => {
-          const label = `Слайд ${slide + 1}`;
+        <div className={styles.SlideList} role="group" aria-label="Слайды">
+          {slides.map((slideCur) => {
+            const label = `Слайд ${slideCur + 1}`;
+            const ariaPressed = index === slideCur;
 
-          return (
-            <button
-              key={slide}
-              type="button"
-              aria-pressed={index === slide}
-              onClick={() => select(slide)}
-            >
-              {label}
-            </button>
-          );
-        })}
+            return (
+              <button
+                key={slideCur}
+                type="button"
+                aria-pressed={ariaPressed}
+                onClick={() => select(slideCur)}
+              >
+                {label}
+              </button>
+            );
+          })}
+        </div>
 
         <button type="button" onClick={() => change('add')}>
           Добавить слайд
         </button>
 
-        <button type="button" disabled={node.childCount === 1} onClick={() => change('delete')}>
+        <button type="button" disabled={deleteButtonDisabled} onClick={() => change('delete')}>
           Удалить слайд
         </button>
 
-        <button type="button" disabled={index === 0} onClick={() => change('left')}>
+        <button type="button" disabled={moveLeftButtonDisabled} onClick={() => change('left')}>
           Переместить слайд влево
         </button>
 
-        <button type="button" disabled={index === node.childCount - 1} onClick={() => change('right')}>
+        <button type="button" disabled={moveRightButtonDisabled} onClick={() => change('right')}>
           Переместить слайд вправо
         </button>
       </div>

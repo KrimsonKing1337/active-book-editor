@@ -22,6 +22,14 @@ export class InvalidProjectError extends Error {
   }
 }
 
+export class ProjectOpenError extends Error {
+  constructor(public readonly directoryName: string, cause: unknown) {
+    super(`Could not load project from "${directoryName}".`, { cause });
+
+    this.name = 'ProjectOpenError';
+  }
+}
+
 export const isAbortError = (error: unknown): boolean => {
   return error instanceof DOMException && error.name === 'AbortError';
 };

@@ -1,32 +1,110 @@
+@use '@styles/controls';
+
 .Node {
   min-width: 0;
   margin-block: 12px;
 
-  &[data-selected="true"] {
-    outline: 2px solid currentColor;
+  &[data-selected='true'] {
+    outline: 2px solid controls.$selected-border;
+    outline-offset: 3px;
   }
 }
 
 .Settings {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  min-width: 0;
-  margin-block: 8px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 148px), 1fr));
+  gap: 8px 12px;
+  align-items: start;
+  margin: 8px 0;
+
+  legend {
+    padding-inline: 5px;
+
+    color: controls.$text;
+    font-weight: 600;
+
+    background: #202020;
+    border-radius: 3px;
+  }
 
   label {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
     gap: 4px;
-    align-items: center;
+    min-width: 0;
+
+    color: controls.$muted-text;
+    font-size: 0.8125rem;
+    overflow-wrap: anywhere;
   }
 
-  input,
+  input:not([type='checkbox']),
   select {
-    max-width: 100%;
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    min-height: 36px;
+    padding: 5px 8px;
+
+    color: controls.$text;
+    font: inherit;
+
+    background: #171717;
+    border: 1px solid controls.$control-border;
+    border-radius: controls.$control-radius;
+
+    @include controls.focus-ring;
   }
 
-  input[type="number"] {
-    width: 90px;
+  [role='alert'] {
+    color: #ffce90;
   }
+
+  @include controls.inline-editor-surface;
+}
+
+.Width {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(62px, auto);
+  gap: 6px;
+  align-items: end;
+}
+
+.WideField {
+  grid-column: 1 / -1;
+}
+
+.Playback {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  gap: 6px 16px;
+  min-width: 0;
+
+  label {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    min-height: 28px;
+
+    color: controls.$text;
+  }
+
+  input {
+    flex-shrink: 0;
+    margin: 0;
+
+    accent-color: controls.$selected-border;
+
+    @include controls.focus-ring;
+  }
+}
+
+.Status {
+  overflow-wrap: anywhere;
+
+  &[role='alert'] {
+    color: #ffce90;
+  }
+
+  @include controls.inline-editor-surface;
 }

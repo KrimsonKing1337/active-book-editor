@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 
 import type { Editor } from '@tiptap/core';
 
+import styles from './ContentError.module.scss';
+
 export type ContentErrorProps = {
   editor: Editor | null;
 };
@@ -40,7 +42,7 @@ export const ContentError = ({ editor }: ContentErrorProps) => {
   }
 
   return (
-    <div role="alert">
+    <div className={styles.Alert} role="alert">
       Содержимое не изменено: {message}
     </div>
   );

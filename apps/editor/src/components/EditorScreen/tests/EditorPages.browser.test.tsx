@@ -54,9 +54,11 @@ const selectPage = async (number: number) => {
   }))
     .toHaveAttribute('aria-current', 'page');
 };
-const confirmPageChange = async (title: string) => {
-  await page.getByRole('dialog', { name: title })
-    .getByRole('button', { name: 'Продолжить', exact: true }).click();
+const confirmPageChange = async ({ title, action }: {
+  title: string;
+  action: string
+}) => {
+  await page.getByRole('dialog', { name: title }).getByRole('button', { name: action, exact: true }).click();
 };
 const editorText = () => page.getByRole('textbox', {
   name: 'Текст страницы',
@@ -182,7 +184,7 @@ test('edits, reorders, saves and reopens three independent pages with isolated h
   expect(moved.pages[1]).toEqual(beforeMove.pages[2]);
   await page.getByRole('button', { name: 'Страница 2 — действия', exact: true }).click();
   await page.getByRole('button', { name: 'Удалить текущую страницу', exact: true }).click();
-  await confirmPageChange('Удалить страницу 2?');
+  await confirmPageChange({ title: 'Удалить страницу 2?', action: 'Удалить страницу' });
   await expect.element(editorText()).toHaveTextContent('Вторая история');
   const deleted = await saveBook();
   expect(deleted.pages.map((cur) => cur.id)).toEqual([firstId, beforeMove.pages[1].id]);
@@ -202,7 +204,7 @@ test('edits, reorders, saves and reopens three independent pages with isolated h
   await selectPage(1);
   await page.getByRole('button', { name: 'Страница 1 — действия', exact: true }).click();
   await page.getByRole('button', { name: 'Удалить текущую страницу', exact: true }).click();
-  await confirmPageChange('Удалить страницу 1?');
+  await confirmPageChange({ title: 'Удалить страницу 1?', action: 'Удалить страницу' });
   await page.getByRole('button', { name: 'Страница 1 — действия', exact: true }).click();
   await expect.element(page.getByRole('button', {
     name: 'Удалить текущую страницу',
@@ -389,7 +391,7 @@ test('opens a complete book with page content and a real custom TGZ, preserving 
     name: 'Переместить страницу 3 влево',
     exact: true,
   }).click();
-  await confirmPageChange('Переместить страницу 3 на позицию 2?');
+  await confirmPageChange({ title: 'Переместить страницу 3 на позицию 2?', action: 'Переместить страницу' });
   const saved = await saveBook();
   expect(saved.pages.map((cur) => cur.id)).toEqual([
     'stable-alpha',
@@ -749,7 +751,7 @@ test('book effect edits follow its UUID across pages and survive an empty scope'
   await page.getByRole('button', { name: 'Удалить текущую страницу', exact: true }).click();
   const removal = page.getByRole('dialog', { name: 'Удалить страницу 1?' });
   expect(removal.getByText('Эффект останется без назначенных страниц', { exact: true }).all()).toHaveLength(2);
-  await confirmPageChange('Удалить страницу 1?');
+  await confirmPageChange({ title: 'Удалить страницу 1?', action: 'Удалить страницу' });
   const deleted = await saveBook();
   expect(deleted.effects.map(({ pageIds }) => pageIds)).toEqual([[], []]);
   expect(deleted.pages[0].document.attrs?.pageEffects).toBeUndefined();

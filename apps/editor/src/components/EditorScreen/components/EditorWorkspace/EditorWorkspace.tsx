@@ -27,6 +27,10 @@ import { useBookPages } from '../../book/useBookPages';
 
 import type { TextBlock } from '../../@types';
 
+import type { ProjectOpenIssue } from '../../projectOpenIssue';
+
+import { ProjectOpenErrorNotice } from './ProjectOpenErrorNotice';
+
 import {
   useAutosave,
   useBeforeUnload,
@@ -74,6 +78,7 @@ export const EditorWorkspace = () => {
   const [isProjectBusy, setIsProjectBusy] = useState(true);
   const [showSavedStatus, setShowSavedStatus] = useState(false);
   const [projectMessage, setProjectMessage] = useState('Проверяем последний открытый проект...');
+  const [projectOpenIssue, setProjectOpenIssue] = useState<ProjectOpenIssue | null>(null);
 
   const [showStructure, setShowStructure] = useState(() => {
     return localStorage.getItem(SHOW_STRUCTURE_STORAGE_KEY) === 'true';
@@ -204,6 +209,7 @@ export const EditorWorkspace = () => {
     setPendingRestore,
     setIsProjectBusy,
     setProjectMessage,
+    setProjectOpenIssue,
   });
 
   const {
@@ -225,6 +231,7 @@ export const EditorWorkspace = () => {
     setPendingRestore,
     setIsProjectBusy,
     setProjectMessage,
+    setProjectOpenIssue,
   });
 
   useBeforeUnload(isDirty);
@@ -411,8 +418,6 @@ export const EditorWorkspace = () => {
               )}
             </MediaInsert>
 
-            <ContentError editor={editor} />
-
             <Pages
               pages={book.pages}
               activeId={activePage.id}
@@ -422,6 +427,12 @@ export const EditorWorkspace = () => {
               onExtendEffects={structure.extendPageEffects}
               notice={structure.notice}
             />
+
+            {projectOpenIssue && (
+              <ProjectOpenErrorNotice issue={projectOpenIssue} onDismiss={() => setProjectOpenIssue(null)} />
+            )}
+
+            <ContentError key={`content-error:${session}`} editor={editor} />
 
             {structure.pending && (
               <PageChangeDialog

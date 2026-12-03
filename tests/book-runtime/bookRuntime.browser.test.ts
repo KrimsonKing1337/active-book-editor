@@ -265,7 +265,7 @@ test('built Reader keeps page IDs, viewport and effects after a confirmed reorde
   await editor.getByRole('button', { name: 'Страница 4 — действия', exact: true }).click();
   await editor.getByRole('button', { name: 'Удалить текущую страницу', exact: true }).click();
   await editor.getByRole('dialog', { name: 'Удалить страницу 4?' })
-    .getByRole('button', { name: 'Продолжить', exact: true }).click();
+    .getByRole('button', { name: 'Удалить страницу', exact: true }).click();
   const afterDelete = await save();
   assert.deepEqual(afterDelete.effects, authored.effects);
   await editor.reload();
@@ -313,9 +313,9 @@ test('built Reader keeps page IDs, viewport and effects after a confirmed reorde
   await editor.getByRole('button', { name: 'Переместить страницу 3 влево', exact: true }).click();
   const consequences = editor.getByRole('dialog', { name: 'Переместить страницу 3 на позицию 2?' });
   await consequences.getByText('Range image', { exact: true }).waitFor();
-  await consequences.getByText('Страницы до операции — 1, 3').first().waitFor();
-  await consequences.getByText('Страницы после операции — 1–2').first().waitFor();
-  await consequences.getByRole('button', { name: 'Продолжить', exact: true }).click();
+  await consequences.getByText('1, 3', { exact: true }).first().waitFor();
+  await consequences.getByText('1–2', { exact: true }).first().waitFor();
+  await consequences.getByRole('button', { name: 'Переместить страницу', exact: true }).click();
   const finalSaved = await save();
   const compiled = compileBookDocument(finalSaved);
   await editor.reload();

@@ -99,13 +99,13 @@ export const MediaNodeView = ({
       {preview}
 
       {!src && !error && (
-        <span>
+        <div className={styles.Status}>
           Загрузка медиа...
-        </span>
+        </div>
       )}
 
       {error && (
-        <div role="alert">
+        <div className={styles.Status} role="alert">
           {error}
         </div>
       )}
