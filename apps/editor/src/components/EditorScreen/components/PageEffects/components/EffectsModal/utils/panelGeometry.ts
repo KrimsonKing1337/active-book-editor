@@ -5,15 +5,29 @@ export const PANEL_GEOMETRY_KEY = 'activeBook-editor:effectsPanelGeometry';
 const gutter = 16;
 const collapsedHeight = 60;
 
+const panelDragCancelSelectors = [
+  'button',
+  'input',
+  'textarea',
+  'select',
+  'summary',
+  'label',
+];
+
 export const readPanelBounds = (): PanelBounds => {
   const toolbar = document.querySelector('[data-editor-toolbar]');
   const toolbarBottom = toolbar?.getBoundingClientRect().bottom ?? 0;
-  const left = Math.min(gutter, Math.floor(window.innerWidth / 4));
-  const bottomGap = Math.min(gutter, Math.max(0, window.innerHeight - collapsedHeight));
-  const lastSafeTop = Math.max(0, window.innerHeight - bottomGap - collapsedHeight);
-  const top = Math.min(Math.max(gutter, Math.ceil(toolbarBottom) + 8), lastSafeTop);
-  const width = Math.max(1, window.innerWidth - 2 * left);
-  const height = Math.max(1, window.innerHeight - top - bottomGap);
+  const { innerWidth, innerHeight } = window;
+
+  const left = Math.min(gutter, Math.floor(innerWidth / 4));
+  const heightAboveCollapsedPanel = Math.max(0, innerHeight - collapsedHeight);
+  const bottomGap = Math.min(gutter, heightAboveCollapsedPanel);
+  const lastSafeTop = Math.max(0, innerHeight - bottomGap - collapsedHeight);
+  const preferredTop = Math.max(gutter, Math.ceil(toolbarBottom) + 8);
+  const top = Math.min(preferredTop, lastSafeTop);
+
+  const width = Math.max(1, innerWidth - 2 * left);
+  const height = Math.max(1, innerHeight - top - bottomGap);
 
   return {
     left,
@@ -42,17 +56,22 @@ export const getSavedGeometry = (bounds: PanelBounds): PanelGeometry => {
 
   try {
     const raw = localStorage.getItem(PANEL_GEOMETRY_KEY);
+
     if (!raw) {
       return fallback;
     }
 
     const value: unknown = JSON.parse(raw);
 
-    if (!value || typeof value !== 'object') {
+    if (value === null || typeof value !== 'object') {
       return fallback;
     }
 
-    if (!('x' in value) || !('y' in value) || !('width' in value) || !('height' in value)) {
+    if (!('x' in value) || !('y' in value)) {
+      return fallback;
+    }
+
+    if (!('width' in value) || !('height' in value)) {
       return fallback;
     }
 
@@ -62,7 +81,12 @@ export const getSavedGeometry = (bounds: PanelBounds): PanelGeometry => {
       width,
       height,
     } = value;
-    if (!isFiniteNumber(x) || !isFiniteNumber(y) || !isFiniteNumber(width) || !isFiniteNumber(height)) {
+
+    if (!isFiniteNumber(x) || !isFiniteNumber(y)) {
+      return fallback;
+    }
+
+    if (!isFiniteNumber(width) || !isFiniteNumber(height)) {
       return fallback;
     }
 
@@ -73,6 +97,7 @@ export const getSavedGeometry = (bounds: PanelBounds): PanelGeometry => {
       height,
     };
   } catch {
+    // Invalid or unavailable saved geometry must not prevent the panel from opening.
     return fallback;
   }
 };
@@ -92,21 +117,30 @@ export const getRndOptions = ({
   bounds,
   isCollapsed,
 }: PanelOptions) => {
-  const minWidth = Math.min(320, bounds.width);
-  let minHeight = Math.min(240, bounds.height);
-  let height = Math.min(bounds.height, Math.max(minHeight, geometry.height));
+  let preferredMinHeight = 240;
+  let preferredHeight = geometry.height;
 
   if (isCollapsed) {
-    minHeight = Math.min(collapsedHeight, bounds.height);
-    height = minHeight;
+    preferredMinHeight = collapsedHeight;
+    preferredHeight = collapsedHeight;
   }
 
+  const minWidth = Math.min(320, bounds.width);
+  const minHeight = Math.min(preferredMinHeight, bounds.height);
   const width = Math.min(bounds.width, Math.max(minWidth, geometry.width));
-  const x = Math.max(0, Math.min(geometry.x - bounds.left, bounds.width - width));
-  const y = Math.max(0, Math.min(geometry.y - bounds.top, bounds.height - height));
+  const height = Math.min(bounds.height, Math.max(minHeight, preferredHeight));
+
+  const relativeX = geometry.x - bounds.left;
+  const relativeY = geometry.y - bounds.top;
+  const maxX = bounds.width - width;
+  const maxY = bounds.height - height;
+  const x = Math.max(0, Math.min(relativeX, maxX));
+  const y = Math.max(0, Math.min(relativeY, maxY));
+
+  const cancelSelectors = panelDragCancelSelectors.join(', ');
 
   return {
-    cancel: 'button, input, textarea, select, summary, label',
+    cancel: cancelSelectors,
     size: { width, height },
     position: { x, y },
     minWidth,
