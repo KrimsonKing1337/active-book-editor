@@ -1,32 +1,35 @@
-@use '~styles/controls';
+@use '@styles/controls';
 
 .Pages {
   display: flex;
   flex-shrink: 0;
   gap: 12px;
-  align-items: center;
+  align-items: flex-start;
   padding: 8px 16px;
-  overflow: auto;
 
   color: controls.$text;
 
   background: #202020;
+}
 
-  ol {
-    display: flex;
-    gap: 12px;
+.List {
+  display: flex;
+  flex: 1 1 auto;
+  gap: 4px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  overflow-x: auto;
 
-    list-style: none;
-  }
+  list-style: none;
 
   li {
-    display: flex;
-    gap: 4px;
-
-    white-space: nowrap;
+    flex-shrink: 0;
   }
 
   button {
+    min-width: 34px;
+
     white-space: nowrap;
 
     &[aria-current='page'] {
@@ -35,16 +38,31 @@
 
     @include controls.button;
   }
-
-  .Move {
-    @include controls.icon-button;
-  }
 }
 
 .Actions {
   display: flex;
   flex-shrink: 0;
   gap: 4px;
+  padding-inline-start: 12px;
+
+  border-inline-start: 1px solid #555;
+
+  > button {
+    @include controls.button;
+  }
+}
+
+.Actions .Move {
+  @include controls.icon-button;
+}
+
+.Actions button.Delete {
+  color: #ffb3b3;
+
+  &:where(:enabled):hover {
+    background: #592828;
+  }
 }
 
 .Notice {
@@ -57,5 +75,22 @@
     position: absolute;
 
     padding: 0;
+  }
+}
+
+@media (width <= 600px) {
+  .Pages {
+    flex-direction: column;
+  }
+
+  .List {
+    width: 100%;
+  }
+
+  .Actions {
+    flex-wrap: wrap;
+    padding-inline-start: 0;
+
+    border: 0;
   }
 }

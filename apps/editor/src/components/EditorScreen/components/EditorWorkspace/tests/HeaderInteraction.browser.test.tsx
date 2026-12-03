@@ -12,7 +12,7 @@ import { createProject } from '@root/tests/editor-effects/project';
 
 import { EditorScreen } from '../../../EditorScreen';
 
-import { headerButtonNames, workspaceEditor } from './utils';
+import { workspaceEditor } from './utils';
 
 import '@active-book/common/styles';
 import '@active-book/core/styles/styles.scss';
@@ -52,6 +52,7 @@ test('Header insertion uses the keyboard selection and returns focus without rep
   const { from, to } = editor.state.selection;
 
   expect(editor.state.doc.textBetween(from, to)).toBe('selected');
+  await page.getByRole('button', { name: 'Вставить', exact: true }).click();
   await page.getByRole('button', { name: 'Добавить заголовок 1', exact: true }).click();
   await expect.poll(() => editor.isFocused).toBe(true);
   expect(editor.getJSON().content).toMatchObject([
@@ -64,6 +65,7 @@ test('Header insertion uses the keyboard selection and returns focus without rep
   await userEvent.keyboard('{Escape}');
   await expect.poll(() => editor.isFocused).toBe(false);
   expect(editor.state.selection.toJSON()).toEqual(insertedSelection);
+  await page.getByRole('button', { name: 'Вставить', exact: true }).click();
   await page.getByRole('button', { name: 'Добавить параграф', exact: true }).click();
   await expect.poll(() => editor.isFocused).toBe(true);
   expect(workspaceEditor()).toBe(editor);
@@ -74,48 +76,55 @@ test('Header insertion uses the keyboard selection and returns focus without rep
   expect(editor.isDestroyed).toBe(false);
 });
 
-test('Header keeps accessible button order and wraps the same controls at wide and narrow widths', async () => {
-  const editor = workspaceEditor();
+test('Header keeps two rows at desktop widths and its menus work with the keyboard', async () => {
   const header = page.getByRole('banner').element();
-  const first = page.getByRole('button', { name: 'Новый проект', exact: true }).element();
-  const actions = first.parentElement;
+  const insert = page.getByRole('button', { name: 'Вставить', exact: true });
+  const commands = page.getByRole('group', { name: 'Вставить', exact: true });
 
-  if (!actions) {
-    throw new Error('Expected Header actions');
-  }
-
-  const heights: number[] = [];
-
-  for (const width of [1280, 480]) {
+  for (const width of [
+    1920,
+    1440,
+    1280,
+  ]) {
     await page.viewport(width, 900);
-    const buttons = [...header.querySelectorAll('button')];
 
-    expect(buttons.map((button) => button.textContent?.trim())).toEqual(headerButtonNames);
-    expect(getComputedStyle(actions).display).toBe('flex');
-    expect(getComputedStyle(actions).flexWrap).toBe('wrap');
-    const bounds = buttons.map((button) => button.getBoundingClientRect());
-    const headerBounds = header.getBoundingClientRect();
+    const buttons = page.getByRole('banner').getByRole('button').all();
+    const rows = new Set(buttons.map((button) => Math.round(button.element().getBoundingClientRect().top)));
 
-    for (const [index, button] of buttons.entries()) {
-      await expect.element(page.elementLocator(button)).toHaveAccessibleName(headerButtonNames[index]);
-      expect(bounds[index].width).toBeGreaterThan(0);
-      expect(bounds[index].height).toBeGreaterThan(0);
-      expect(bounds[index].left).toBeGreaterThanOrEqual(headerBounds.left);
-      expect(bounds[index].right).toBeLessThanOrEqual(headerBounds.right + 1);
-
-      if (index > 0) {
-        expect(bounds[index].top).toBeGreaterThanOrEqual(bounds[index - 1].top - 1);
-
-        if (Math.abs(bounds[index].top - bounds[index - 1].top) < 1) {
-          expect(bounds[index].left).toBeGreaterThanOrEqual(bounds[index - 1].right);
-        }
-      }
-    }
-
-    expect(bounds.at(-1)!.top).toBeGreaterThan(bounds[0].top);
-    heights.push(header.getBoundingClientRect().height);
-    expect(workspaceEditor()).toBe(editor);
+    expect(rows.size).toBe(2);
+    expect(header.scrollWidth).toBe(header.clientWidth);
   }
 
-  expect(heights[1]).toBeGreaterThan(heights[0]);
+  (insert.element() as HTMLButtonElement).focus();
+  await userEvent.keyboard('{Enter}');
+  await expect.element(commands.getByRole('button', { name: 'Добавить параграф' })).toHaveFocus();
+  await userEvent.keyboard('{Tab}');
+  await expect.element(commands.getByRole('button', { name: 'Добавить заголовок 1' })).toHaveFocus();
+
+  await page.viewport(800, 600);
+  const bounds = commands.element().getBoundingClientRect();
+
+  expect(bounds.left).toBeGreaterThanOrEqual(0);
+  expect(bounds.right).toBeLessThanOrEqual(800);
+  expect(bounds.bottom).toBeLessThanOrEqual(600);
+  await userEvent.keyboard('{Escape}');
+  await expect.element(commands).not.toBeInTheDocument();
+  await expect.element(insert).toHaveFocus();
+
+  await insert.click();
+  const view = page.getByRole('button', { name: 'Вид', exact: true });
+
+  await view.click();
+  await expect.element(commands).not.toBeInTheDocument();
+  const background = page.getByRole('button', { name: 'Скрыть фон', exact: true });
+
+  await expect.element(background).toHaveAttribute('aria-pressed', 'true');
+  await background.click();
+  await expect.element(page.getByRole('button', { name: 'Показать фон', exact: true }))
+    .toHaveAttribute('aria-pressed', 'false');
+  const projectName = header.querySelector('strong');
+
+  expect(projectName).not.toBeNull();
+  await page.elementLocator(projectName!).click();
+  await expect.element(page.getByRole('group', { name: 'Вид', exact: true })).not.toBeInTheDocument();
 });

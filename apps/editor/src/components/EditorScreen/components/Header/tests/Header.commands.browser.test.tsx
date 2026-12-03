@@ -1,14 +1,21 @@
-import { render, screen } from '@testing-library/react';
+import {
+  cleanup,
+  render,
+  screen,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {
+  afterEach,
   expect,
   test,
-  vi,
 } from 'vitest';
+import { page } from 'vitest/browser';
 
 import { Header } from '../Header';
 
 import { createHeaderFixture } from './fixture';
+
+afterEach(cleanup);
 
 test('forwards exact insert/import arguments, preserves the media slot and blocks commands when disabled', async () => {
   const {
@@ -19,19 +26,24 @@ test('forwards exact insert/import arguments, preserves the media slot and block
   const user = userEvent.setup();
   const { rerender } = render(<Header {...props} />);
   const names = [
-    'Импортировать .tgz',
     'Добавить Счётчик',
     'Добавить параграф',
     'Добавить заголовок 1',
     'Добавить заголовок 2',
     'Добавить карусель',
   ];
+  const importer = page.getByRole('button', { name: 'Импортировать .tgz' });
+  const insert = page.getByRole('button', { name: 'Вставить', exact: true });
+
+  await importer.click();
+  await insert.click();
   const custom = screen.getByRole('button', { name: 'Добавить Счётчик' });
 
   expect(custom).toHaveAttribute('title', 'Fixture counter');
 
   for (const name of names) {
-    await user.click(screen.getByRole('button', { name }));
+    await page.getByRole('button', { name }).click();
+    await insert.click();
   }
 
   expect(commands.onInsertTextBlock.mock.calls).toEqual([
@@ -42,14 +54,14 @@ test('forwards exact insert/import arguments, preserves the media slot and block
   expect(commands.onInsertCustomComponent.mock.calls).toEqual([['@fixture/components', 'Counter']]);
   expect(commands.onInsertCarousel).toHaveBeenCalledTimes(1);
   expect(commands.onImportCustomComponents.mock.calls).toEqual([[]]);
-  const buttons = screen.getAllByRole('button');
   const media = screen.getByRole('button', { name: 'Медиа-инструменты' });
-  const mediaIndex = buttons.indexOf(media);
+  const inserts = screen.getByRole('group', { name: 'Вставить' });
 
-  expect(screen.getByRole('banner')).toContainElement(media);
-  expect(buttons[mediaIndex - 1]).toHaveAccessibleName('Добавить карусель');
-  expect(buttons[mediaIndex + 1]).toHaveAccessibleName('Собрать книгу');
+  expect(inserts).toContainElement(media);
+  expect(inserts).toContainElement(custom);
+  expect(inserts).not.toContainElement(screen.getByRole('button', { name: 'Собрать книгу' }));
   rerender(<Header {...busyProps} />);
+  await expect.element(importer).toBeDisabled();
 
   for (const name of names) {
     const button = screen.getByRole('button', { name });
@@ -80,7 +92,11 @@ test('distinguishes build progress from project busy and applies both build disa
 
   expect(building).toBeDisabled();
   expect(screen.getByRole('button', { name: 'Сохранить' })).toBeEnabled();
+  const insert = page.getByRole('button', { name: 'Вставить', exact: true });
+
+  await insert.click();
   expect(screen.getByRole('button', { name: 'Добавить карусель' })).toBeEnabled();
+  await insert.click();
   await user.click(building);
   expect(commands.onBuildBook).toHaveBeenCalledTimes(1);
   rerender(<Header
@@ -99,7 +115,11 @@ test('distinguishes build progress from project busy and applies both build disa
 });
 
 test('preview is available without a previous build and shares build disabling conditions', async () => {
-  const { props, commands, busyProps } = createHeaderFixture();
+  const {
+    props,
+    commands,
+    busyProps,
+  } = createHeaderFixture();
   const user = userEvent.setup();
   const { rerender } = render(<Header {...props} />);
   const reader = screen.getByRole('button', { name: 'Предпросмотр' });

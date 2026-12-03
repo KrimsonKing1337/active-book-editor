@@ -52,6 +52,10 @@ test('imports images, saves attributes and restores media after page/project cha
   render(<EditorScreen />);
   await expect.element(page.getByRole('button', { name: 'Новый проект', exact: true })).toBeEnabled();
   await page.getByRole('button', { name: 'Новый проект', exact: true }).click();
+  const insert = page.getByRole('button', { name: 'Вставить', exact: true });
+  const view = page.getByRole('button', { name: 'Вид', exact: true });
+
+  await insert.click();
   const addImage = page.getByRole('button', { name: 'Добавить изображение', exact: true });
   const importHint = page.getByText('Чтобы добавлять файлы, сначала сохраните проект в выбранную папку', {
     exact: false,
@@ -59,14 +63,21 @@ test('imports images, saves attributes and restores media after page/project cha
   await expect.element(addImage).toBeDisabled();
   await expect.element(importHint).toBeVisible();
 
+  await userEvent.keyboard('{Escape}');
   await save();
+  await insert.click();
   await expect.element(addImage).toBeEnabled();
   await expect.element(importHint).not.toBeInTheDocument();
+  await userEvent.keyboard('{Escape}');
   await page.getByRole('textbox', { name: 'Текст страницы', exact: true }).fill('Before after');
   await userEvent.keyboard('{ArrowLeft}{ArrowLeft}{ArrowLeft}{ArrowLeft}{ArrowLeft}');
+  await page.getByRole('button', { name: 'Вставить', exact: true }).click();
   await page.getByRole('button', { name: 'Добавить изображение', exact: true }).click();
+  await view.click();
   await page.getByRole('button', { name: 'Показать структуру', exact: true }).click();
-  await expect.element(page.getByRole('button', { name: 'Добавить изображение', exact: true })).toBeDisabled();
+  await insert.click();
+  await expect.element(addImage).toBeDisabled();
+  await userEvent.keyboard('{Escape}');
   finishPick([image]);
   await expect.poll(() => document.querySelector('[data-editor-media="image"] img')?.getAttribute('src'))
     .toMatch(/^blob:/u);
@@ -131,14 +142,16 @@ test('imports video inside the selected slide, saves native attributes and never
   await save();
   const editorRoot = page.getByRole('textbox', { name: 'Текст страницы', exact: true }).element();
   const pageId = editorRoot.closest('[data-editor-page-id]')?.getAttribute('data-editor-page-id');
-
+  await page.getByRole('button', { name: 'Вставить', exact: true }).click();
   await page.getByRole('button', { name: 'Добавить карусель', exact: true }).click();
   await page.getByRole('button', { name: 'Слайд 2', exact: true }).click();
   const paragraph = document.querySelector('[data-type="carouselSlide"]:not([hidden]) p');
   expect(paragraph).not.toBeNull();
   await page.elementLocator(paragraph!).click();
+  await page.getByRole('button', { name: 'Вставить', exact: true }).click();
   await page.getByRole('button', { name: 'Добавить заголовок 2', exact: true }).click();
   await expect.element(page.elementLocator(editorRoot).getByRole('heading', { level: 2 })).toBeInTheDocument();
+  await page.getByRole('button', { name: 'Вставить', exact: true }).click();
   await page.getByRole('button', { name: 'Добавить видео', exact: true }).click();
   await expect.poll(() => document.querySelector('[data-editor-media="video"] video')).not.toBeNull();
   const video = document.querySelector('[data-editor-media="video"] video');

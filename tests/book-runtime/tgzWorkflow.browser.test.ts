@@ -40,6 +40,7 @@ for (const name of [
     }, { name, bytes: [...archive] });
     await editor.getByRole('button', { name: 'Импортировать .tgz', exact: true }).click();
     await editor.getByRole('button', { name: 'Продолжить импорт', exact: true }).click();
+    await editor.getByRole('button', { name: 'Вставить', exact: true }).click();
     const insert = editor.getByRole('button', { name: 'Добавить Тестовая вставка', exact: true });
 
     await insert.waitFor();
@@ -71,7 +72,9 @@ for (const name of [
     await editor.getByRole('button', { name: 'Открыть проект', exact: true }).click();
     await editor.getByTestId('custom-badge').waitFor();
     assert.deepEqual(await readMediaAuthor(editor), saved);
+    await editor.getByRole('button', { name: 'Вставить', exact: true }).click();
     await insert.waitFor();
+    await editor.keyboard.press('Escape');
     const uploads: {
       path: string | null;
       status: number

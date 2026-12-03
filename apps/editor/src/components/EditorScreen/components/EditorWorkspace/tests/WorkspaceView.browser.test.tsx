@@ -75,6 +75,8 @@ test('persists view toggles and restores visibility after remount without replac
     },
   ];
 
+  await page.getByRole('button', { name: 'Вид', exact: true }).click();
+
   for (const control of controls) {
     const button = page.getByRole('button', { name: control.name, exact: true });
 
@@ -106,6 +108,7 @@ test('persists view toggles and restores visibility after remount without replac
   await checkVisibility();
   cleanup();
   render(<EditorScreen />);
+  await page.getByRole('button', { name: 'Вид', exact: true }).click();
   await expect.element(page.getByRole('button', { name: 'Скрыть структуру' })).toHaveAttribute('aria-pressed', 'true');
 
   for (const name of [

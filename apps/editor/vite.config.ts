@@ -70,7 +70,8 @@ export default defineConfig(({ mode }) => {
     },
     resolve: {
       alias: {
-        '~styles': path.resolve(__dirname, 'src/styles'),
+        // нужно для резолва алиаса в scss файлах, ts paths недостаточно
+        '@styles': path.resolve(__dirname, 'src/styles'),
       },
       tsconfigPaths: true,
       dedupe: ['react', 'react-dom'],

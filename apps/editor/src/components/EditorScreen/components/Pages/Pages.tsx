@@ -1,19 +1,23 @@
+import {
+  type KeyboardEvent,
+  useLayoutEffect,
+  useRef,
+} from 'react';
+
 import type { BookPage } from '@active-book/book-builder/book';
 
 import type { PageChangeRequest } from '../../book/pageChanges';
 
-import styles from './Pages.module.scss';
+import type { OnExtendEffects } from './PageActions';
 
-export type OnExtendEffects = (options: {
-  pageId: string;
-  direction: -1 | 1;
-}) => void;
+import { PageActions } from './PageActions';
+
+import styles from './Pages.module.scss';
 
 export type PagesProps = {
   pages: BookPage[];
   activeId: string;
   disabled: boolean;
-
   onSelect: (id: string) => void;
   onChange: (request: PageChangeRequest) => void;
   onExtendEffects: OnExtendEffects;
@@ -29,120 +33,138 @@ export const Pages = ({
   onExtendEffects,
   notice,
 }: PagesProps) => {
+  const listRef = useRef<HTMLOListElement>(null);
+  const activeButtonRef = useRef<HTMLButtonElement>(null);
+
   const activeIndex = pages.findIndex(({ id }) => id === activeId);
 
-  const canExtendFromPrevious = activeIndex > 0;
-  const canExtendFromNext = activeIndex >= 0 && activeIndex < pages.length - 1;
+  useLayoutEffect(() => {
+    const list = listRef.current;
+    const activeButton = activeButtonRef.current;
+
+    if (!list || !activeButton) {
+      return;
+    }
+
+    const revealActivePage = () => {
+      const area = list.getBoundingClientRect();
+      const page = activeButton.getBoundingClientRect();
+
+      if (page.left < area.left) {
+        list.scrollLeft += page.left - area.left;
+      } else if (page.right > area.right) {
+        list.scrollLeft += page.right - area.right;
+      }
+    };
+
+    revealActivePage();
+
+    if (list.contains(document.activeElement)) {
+      activeButton.focus({ preventScroll: true });
+    }
+
+    const observer = new ResizeObserver(revealActivePage);
+
+    observer.observe(list);
+
+    return () => observer.disconnect();
+    // A structural operation may move the active ID without replacing it.
+  }, [
+    activeId,
+    activeIndex,
+    pages.length,
+  ]);
+
+  const handlePageKey = (e: KeyboardEvent<HTMLOListElement>) => {
+    if (disabled) {
+      return;
+    }
+
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) {
+      return;
+    }
+
+    let targetIndex = activeIndex;
+
+    switch (e.key) {
+      case 'ArrowLeft':
+        targetIndex -= 1;
+
+        break;
+      case 'ArrowRight':
+        targetIndex += 1;
+
+        break;
+      case 'Home':
+        targetIndex = 0;
+
+        break;
+      case 'End':
+        targetIndex = pages.length - 1;
+
+        break;
+      default:
+        return;
+    }
+
+    e.preventDefault();
+
+    const targetPage = pages[targetIndex];
+
+    if (targetPage) {
+      const element = listRef.current?.children[targetIndex];
+      const target = element?.querySelector('button');
+
+      target?.focus({ preventScroll: true });
+
+      onSelect(targetPage.id);
+    }
+  };
 
   return (
     <>
-      <nav className={styles.Pages} aria-label="Страницы книги">
-        <ol>
-          {pages.map((pageCur, index) => {
-            const isActive = pageCur.id === activeId;
+      <nav className={styles.Pages} aria-label="Страницы книги" data-editor-toolbar>
+        <ol ref={listRef} className={styles.List} onKeyDown={handlePageKey}>
+          {pages.map(({ id }, index) => {
+            const pageNumber = index + 1;
+            const isActive = id === activeId;
 
             let current: 'page' | undefined;
+            let tabIndex = -1;
+            let ref: typeof activeButtonRef | undefined;
 
             if (isActive) {
               current = 'page';
+              tabIndex = 0;
+              ref = activeButtonRef;
             }
 
-            const pageNumber = index + 1;
-
-            const buttonUpIsDisabled = disabled || index === 0;
-            const buttonDownIsDisabled = disabled || index === pages.length - 1;
-            const buttonDeleteIsDisabled = disabled || pages.length === 1;
-
-            const handleMoveUp = () => {
-              onChange({
-                kind: 'move',
-                pageId: pageCur.id,
-                direction: -1,
-              });
-            };
-
-            const handleMoveDown = () => {
-              onChange({
-                kind: 'move',
-                pageId: pageCur.id,
-                direction: 1,
-              });
-            };
-
-            const handleDelete = () => {
-              onChange({
-                kind: 'delete',
-                pageId: pageCur.id,
-              });
-            };
-
             return (
-              <li key={pageCur.id} data-page-id={pageCur.id}>
+              <li key={id} data-page-id={id}>
                 <button
+                  ref={ref}
+                  type="button"
+                  aria-label={`Страница ${pageNumber}`}
                   aria-current={current}
                   disabled={disabled}
-                  onClick={() => onSelect(pageCur.id)}
+                  tabIndex={tabIndex}
+                  onClick={() => onSelect(id)}
                 >
-                  Страница {pageNumber}
-                </button>
-
-                <button
-                  className={styles.Move}
-                  aria-label={`Переместить страницу ${pageNumber} вверх`}
-                  disabled={buttonUpIsDisabled}
-                  onClick={handleMoveUp}
-                >
-                  ↑
-                </button>
-
-                <button
-                  className={styles.Move}
-                  aria-label={`Переместить страницу ${pageNumber} вниз`}
-                  disabled={buttonDownIsDisabled}
-                  onClick={handleMoveDown}
-                >
-                  ↓
-                </button>
-
-                <button
-                  aria-label={`Удалить страницу ${pageNumber}`}
-                  disabled={buttonDeleteIsDisabled}
-                  onClick={handleDelete}
-                >
-                  Удалить
+                  {pageNumber}
                 </button>
               </li>
             );
           })}
         </ol>
 
-        <div className={styles.Actions}>
-          <button disabled={disabled} onClick={() => onChange({ kind: 'append' })}>
-            Добавить страницу
-          </button>
-
-          <button disabled={disabled} onClick={() => onChange({ kind: 'insert', pageId: activeId })}>
-            Вставить перед текущей
-          </button>
-
-          <button disabled={disabled} onClick={() => onChange({ kind: 'copy', pageId: activeId })}>
-            Копировать текущую
-          </button>
-
-          <button
-            disabled={disabled || !canExtendFromPrevious}
-            onClick={() => onExtendEffects({ pageId: activeId, direction: -1 })}
-          >
-            Назначить текущей эффекты предыдущей страницы
-          </button>
-
-          <button
-            disabled={disabled || !canExtendFromNext}
-            onClick={() => onExtendEffects({ pageId: activeId, direction: 1 })}
-          >
-            Назначить текущей эффекты следующей страницы
-          </button>
-        </div>
+        <PageActions
+          pageId={activeId}
+          pageIndex={activeIndex}
+          pageCount={pages.length}
+          disabled={disabled}
+          onChange={onChange}
+          onExtendEffects={onExtendEffects}
+        />
       </nav>
 
       <div className={styles.Notice} role="status">

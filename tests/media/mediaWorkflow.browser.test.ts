@@ -19,6 +19,7 @@ import {
 
 test('author imports, saves, reopens and builds page/slide media for the production reader', async (context) => {
   const editor = await openMediaAuthor(context);
+  await editor.getByRole('button', { name: 'Вставить', exact: true }).click();
   await editor.getByRole('button', { name: 'Добавить изображение', exact: true }).click();
   await selectEditorMedia(editor, 'image');
   await editor.getByLabel('Альтернативное описание').fill('Author portrait');
@@ -26,14 +27,17 @@ test('author imports, saves, reopens and builds page/slide media for the product
   await editor.getByLabel('Высота (пиксели)').fill('180');
   await editor.getByLabel('Размещение в заданной области').selectOption('cover');
   await editor.locator('.tiptap > p').last().click();
+  await editor.getByRole('button', { name: 'Вставить', exact: true }).click();
   await editor.getByRole('button', { name: 'Добавить карусель', exact: true }).click();
   await editor.getByRole('button', { name: 'Слайд 1', exact: true }).click();
   await editor.locator('[data-type="carouselSlide"]:not([hidden]) p').click();
+  await editor.getByRole('button', { name: 'Вставить', exact: true }).click();
   await editor.getByRole('button', { name: 'Добавить изображение', exact: true }).click();
   await selectEditorMedia(editor, 'image');
   await editor.getByLabel('Альтернативное описание').fill('Slide portrait');
   await editor.getByLabel('Высота (пиксели)').fill('180');
   await editor.getByRole('button', { name: 'Слайд 2', exact: true }).click();
+  await editor.getByRole('button', { name: 'Вставить', exact: true }).click();
   await editor.getByRole('button', { name: 'Добавить видео', exact: true }).click();
   await selectEditorMedia(editor, 'video');
   await editor.getByLabel('Автовоспроизведение').check();
@@ -45,6 +49,7 @@ test('author imports, saves, reopens and builds page/slide media for the product
     return element instanceof HTMLVideoElement && element.paused && !element.autoplay;
   }), true);
   await editor.getByRole('button', { name: 'Добавить страницу', exact: true }).click();
+  await editor.getByRole('button', { name: 'Вставить', exact: true }).click();
   await editor.getByRole('button', { name: 'Добавить видео', exact: true }).click();
   await selectEditorMedia(editor, 'video');
   await editor.getByLabel('Высота (пиксели)').fill('180');

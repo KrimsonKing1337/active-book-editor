@@ -8,21 +8,16 @@ export type LibraryControlsProps = {
   onInsertComponent: (packageName: string, name: string) => void;
 };
 
-export const LibraryControls = ({
+export const LibraryComponents = ({
   definitions,
   disabled,
   insertDisabled = false,
-  onImport,
   onInsertComponent,
 }: LibraryControlsProps) => {
   const addButtonDisabled = disabled || insertDisabled;
 
   return (
     <>
-      <button type="button" disabled={disabled} onClick={() => onImport()}>
-        Импортировать .tgz
-      </button>
-
       {definitions.map((componentCur) => {
         const {
           id,

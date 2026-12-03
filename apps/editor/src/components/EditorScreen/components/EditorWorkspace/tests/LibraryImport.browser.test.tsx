@@ -97,6 +97,7 @@ test('retains a real TGZ registry until replacement is confirmed, then reloads a
 
   await trigger.click();
   await proceed.click();
+  await page.getByRole('button', { name: 'Вставить', exact: true }).click();
   const insert = page.getByRole('button', { name: 'Добавить Тестовая вставка', exact: true });
 
   await expect.element(insert).toBeEnabled();
@@ -115,6 +116,7 @@ test('retains a real TGZ registry until replacement is confirmed, then reloads a
   const urls = create.mock.results.map((entry) => entry.value);
 
   expect(urls.length).toBeGreaterThan(0);
+  await page.getByRole('button', { name: 'Вид', exact: true }).click();
   await page.getByRole('button', { name: 'Показать структуру' }).click();
   await page.getByRole('button', { name: 'Скрыть фон', exact: true }).click();
   expect(badge.element()).toBe(element);
@@ -141,6 +143,7 @@ test('retains a real TGZ registry until replacement is confirmed, then reloads a
     return description.dependencies['fixture-parts'];
   }).toBe('file:./dependencies/Fixture-Parts-1.tgz');
   await expect.poll(() => reads.mock.calls.length).toBe(readCount + 1);
+  await page.getByRole('button', { name: 'Вставить', exact: true }).click();
   await expect.element(insert).toBeEnabled();
   await expect.element(badge).toBeInTheDocument();
   expect(window.confirm).toHaveBeenCalledTimes(2);

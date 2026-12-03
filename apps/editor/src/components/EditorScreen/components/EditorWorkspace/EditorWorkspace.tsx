@@ -331,15 +331,6 @@ export const EditorWorkspace = () => {
     />
   );
 
-  const mediaInsert = (
-    <MediaInsert
-      editor={editor}
-      project={project}
-      scope={pageScope}
-      disabled={buttonIsDisabled || isIsolated}
-    />
-  );
-
   const headerProjectStatus = {
     projectName,
     projectMessage,
@@ -370,7 +361,6 @@ export const EditorWorkspace = () => {
   };
 
   const headerInsertControls = {
-    mediaTools: mediaInsert,
     disabled: buttonIsDisabled || isIsolated,
     onInsertTextBlock: handleInsertTextBlock,
     onInsertCarousel: () => editor?.commands.insertCarousel(),
@@ -402,14 +392,24 @@ export const EditorWorkspace = () => {
           onStylesFlusher={registerStylesFlusher}
         >
           <div className={editorScreenClassNames}>
-            <Header
-              projectStatus={headerProjectStatus}
-              projectControls={headerProjectControls}
-              viewControls={headerViewControls}
-              insertControls={headerInsertControls}
-              libraryControls={headerLibraryControls}
-              build={headerBuild}
-            />
+            <MediaInsert
+              editor={editor}
+              project={project}
+              scope={pageScope}
+              disabled={headerInsertControls.disabled}
+            >
+              {(mediaTools, mediaError) => (
+                <Header
+                  projectStatus={headerProjectStatus}
+                  projectControls={headerProjectControls}
+                  viewControls={headerViewControls}
+                  insertControls={{ ...headerInsertControls, mediaTools }}
+                  libraryControls={headerLibraryControls}
+                  build={headerBuild}
+                  mediaError={mediaError}
+                />
+              )}
+            </MediaInsert>
 
             <ContentError editor={editor} />
 

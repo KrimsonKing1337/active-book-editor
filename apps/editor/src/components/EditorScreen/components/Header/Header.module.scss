@@ -1,15 +1,11 @@
-@use '~styles/controls';
+@use '@styles/controls';
 
 .Header {
   position: sticky;
   top: 0;
   z-index: 20;
 
-  display: flex;
-  gap: 16px;
-  align-items: center;
-  justify-content: space-between;
-  padding: 12px 16px;
+  flex-shrink: 0;
 
   color: controls.$text;
 
@@ -17,15 +13,30 @@
   border-bottom: 1px solid #303030;
 }
 
-.ProjectTitle {
+.TopRow,
+.Tools {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 180px;
+  gap: 8px 16px;
+  align-items: center;
+  padding: 8px 16px;
+}
+
+.TopRow {
+  justify-content: space-between;
+  padding-block: 4px;
+
+  border-bottom: 1px solid #303030;
+}
+
+.ProjectTitle {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
 
   > span {
     color: controls.$muted-text;
     font-size: 0.8125rem;
+    overflow-wrap: anywhere;
   }
 }
 
@@ -33,12 +44,22 @@
   display: flex;
   gap: 8px;
   align-items: baseline;
+
+  strong {
+    min-width: 0;
+    overflow: hidden;
+
+    font-size: 1.125rem;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
 }
 
 .SavedStatus {
-  color: controls.$muted-text;
+  color: #b7edc8;
   font-size: 0.75rem;
   font-weight: 400;
+  white-space: nowrap;
 
   opacity: 0;
 
@@ -49,29 +70,63 @@
   }
 }
 
-.Actions {
+.Build,
+.Group {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  justify-content: flex-end;
+  gap: 4px;
+}
 
-  button {
-    &[aria-pressed='true'] {
-      @include controls.selected-button;
-    }
+.Tools {
+  flex-wrap: wrap;
+
+  > button,
+  .Group > button {
     @include controls.button;
-  }
-
-  > small {
-    color: controls.$muted-text;
-    font-size: 0.8125rem;
   }
 }
 
-.Separator {
-  align-self: stretch;
-  width: 1px;
-  margin: 0 4px;
+.Group + .Group {
+  padding-inline-start: 12px;
 
-  background: #303030;
+  border-inline-start: 1px solid #555;
+}
+
+.Build {
+  flex-shrink: 0;
+
+  button {
+    @include controls.button;
+  }
+
+  button:last-child {
+    background: controls.$selected-background;
+    border-color: controls.$selected-border;
+
+    &:where(:enabled):hover {
+      background: #405d86;
+    }
+
+    &:where(:enabled):active {
+      background: #283d60;
+    }
+  }
+}
+
+.PreviewHint {
+  color: controls.$muted-text;
+  font-size: 0.8125rem;
+}
+
+.MediaError {
+  padding: 4px 16px;
+
+  color: #ffb3b3;
+  font-size: 0.875rem;
+}
+
+@media (width <= 520px) {
+  .TopRow {
+    flex-wrap: wrap;
+  }
 }

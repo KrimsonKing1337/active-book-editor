@@ -44,7 +44,7 @@ export const useProjectRestore = ({
       if (result.status === 'opened') {
         replaceDocument(result.openedProject.document);
         setProject(result.openedProject.project);
-        setProjectMessage(`Открыт последний проект: ${result.openedProject.project.name}`);
+        setProjectMessage('Последний проект открыт');
       } else if (result.status === 'permission-required') {
         setPendingRestore(result.project);
         setProjectMessage(`Нужно разрешение, чтобы снова открыть «${result.project.name}»`);

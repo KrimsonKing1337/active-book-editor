@@ -1,4 +1,8 @@
-import { type ChangeEvent, useRef } from 'react';
+import {
+  type ChangeEvent,
+  type ReactNode,
+  useRef,
+} from 'react';
 
 import type { Editor } from '@tiptap/core';
 
@@ -16,6 +20,7 @@ type MediaInsertProps = {
   project: BookProject | null;
   scope: string;
   disabled: boolean;
+  children: (controls: ReactNode, error: string) => ReactNode;
 };
 
 type Control = {
@@ -23,7 +28,11 @@ type Control = {
   label: string;
 };
 
-export const MediaInsert = ({ disabled, ...options }: MediaInsertProps) => {
+export const MediaInsert = ({
+  disabled,
+  children,
+  ...options
+}: MediaInsertProps) => {
   const inputs = useRef<Inputs>({ image: null, video: null });
 
   const {
@@ -64,7 +73,7 @@ export const MediaInsert = ({ disabled, ...options }: MediaInsertProps) => {
     { kind: 'video', label: 'Добавить видео' },
   ];
 
-  return (
+  const mediaControls = (
     <>
       {controls.map(({ kind, label }) => {
         const ref = (element: HTMLInputElement | null) => {
@@ -102,12 +111,8 @@ export const MediaInsert = ({ disabled, ...options }: MediaInsertProps) => {
           Чтобы добавлять файлы, сначала сохраните проект в выбранную папку или откройте существующий.
         </small>
       )}
-
-      {error && (
-        <span role="alert">
-          {error}
-        </span>
-      )}
     </>
   );
+
+  return children(mediaControls, error);
 };

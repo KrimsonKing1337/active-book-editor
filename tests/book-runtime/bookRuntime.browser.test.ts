@@ -125,6 +125,7 @@ test('built Reader keeps page IDs, viewport and effects after a confirmed reorde
     const current = document.querySelector<HTMLVideoElement>(selector);
     return (current?.currentTime ?? 0) > 0.2;
   }, rangeVideoSelector);
+  await editor.getByRole('button', { name: 'Вид', exact: true }).click();
   await editor.getByRole('button', { name: 'Скрыть фон', exact: true }).click();
   assert(await video.evaluate((element, selector) => {
     return element === document.querySelector(selector) && element instanceof HTMLVideoElement && !element.paused;
@@ -132,6 +133,7 @@ test('built Reader keeps page IDs, viewport and effects after a confirmed reorde
   const visibility = await rangeSurface.evaluate((element) => getComputedStyle(element).visibility);
   assert.equal(visibility, 'hidden');
   await editor.getByRole('button', { name: 'Показать фон', exact: true }).click();
+  await editor.keyboard.press('Escape');
   await editor.evaluate(() => window.dispatchEvent(new Event('increment-native')));
   await editor.getByTestId('native-visual').filter({ hasText: '1' }).waitFor();
   await editor.getByRole('button', { name: 'Страница 3', exact: true }).click();
@@ -254,7 +256,8 @@ test('built Reader keeps page IDs, viewport and effects after a confirmed reorde
   const frameElement = await editor.locator(`[data-effect-id="${newFrame.id}"]`).elementHandle();
   assert(frameElement);
   await editor.getByRole('button', { name: 'Добавить страницу', exact: true }).click();
-  await editor.getByRole('button', { name: 'Удалить страницу 4', exact: true }).click();
+  await editor.getByRole('button', { name: 'Страница 4 — действия', exact: true }).click();
+  await editor.getByRole('button', { name: 'Удалить текущую страницу', exact: true }).click();
   await editor.getByRole('dialog', { name: 'Удалить страницу 4?' })
     .getByRole('button', { name: 'Продолжить', exact: true }).click();
   const afterDelete = await save();
@@ -267,6 +270,7 @@ test('built Reader keeps page IDs, viewport and effects after a confirmed reorde
   assert(originalIds.every((id: string) => allIds.includes(id)));
   await editor.getByRole('textbox', { name: 'Текст страницы', exact: true }).click();
   await editor.keyboard.press('Control+End');
+  await editor.getByRole('button', { name: 'Вставить', exact: true }).click();
   await editor.getByRole('button', { name: 'Добавить карусель', exact: true }).click();
   await editor.getByRole('button', { name: 'Слайд 1', exact: true }).click();
   await editor.keyboard.type('Первый слайд из редактора');
@@ -299,7 +303,8 @@ test('built Reader keeps page IDs, viewport and effects after a confirmed reorde
   await editor.getByRole('textbox', { name: 'Текст страницы', exact: true }).click();
   await editor.keyboard.press('Control+Home');
   await editor.keyboard.type('Из редактора. ');
-  await editor.getByRole('button', { name: 'Переместить страницу 3 вверх', exact: true }).click();
+  await editor.getByRole('button', { name: 'Страница 3', exact: true }).click();
+  await editor.getByRole('button', { name: 'Переместить страницу 3 влево', exact: true }).click();
   const consequences = editor.getByRole('dialog', { name: 'Переместить страницу 3 на позицию 2?' });
   await consequences.getByText('Range image', { exact: true }).waitFor();
   await consequences.getByText('Страницы до операции — 1, 3').first().waitFor();
