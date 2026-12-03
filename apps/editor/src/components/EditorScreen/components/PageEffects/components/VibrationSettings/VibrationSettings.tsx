@@ -174,6 +174,7 @@ export const VibrationSettings = ({
         </label>
 
         {assignmentControls}
+        {/*---*/}
         <AutoPlaySelect value={options.autoPlay} onChange={handleAutoPlaySelectChange} />
 
         <div className={styles.Preview}>

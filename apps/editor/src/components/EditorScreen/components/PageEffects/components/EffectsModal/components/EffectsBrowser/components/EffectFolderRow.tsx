@@ -2,11 +2,11 @@ import type { ReactNode } from 'react';
 
 import { CommandPopover } from '@components/EditorScreen/components/CommandPopover/CommandPopover';
 
-import type { EffectsBrowserProps } from './@types';
+import type { EffectsBrowserProps } from '../@types';
 
 import { CreateEffectMenu } from './CreateEffectMenu';
 
-import styles from './EffectsBrowser.module.scss';
+import styles from '../EffectsBrowser.module.scss';
 
 type EffectFolderRowProps = {
   id: string;

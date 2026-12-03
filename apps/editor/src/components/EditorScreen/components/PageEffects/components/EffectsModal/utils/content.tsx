@@ -12,6 +12,7 @@ export const getModalContent = ({
   project,
   selectedEffect,
   assignmentControls,
+
   onUpdateEffect,
   onDuplicateEffect,
   onDeleteEffect,
@@ -72,13 +73,16 @@ export const getModalContent = ({
   }
 
   if (selectedEffect?.type === 'background') {
-    const kindLabel = {
+    const kindLabels = {
       background: 'фона',
       image: 'изображения',
       video: 'видео',
       shadow: 'затемнения',
       component: 'фонового компонента',
-    }[selectedEffect.kind ?? 'background'];
+    };
+
+    const kindKey = selectedEffect.kind ?? 'background';
+    const kindLabel = kindLabels[kindKey];
 
     modalTitle = `Настройки ${kindLabel}`;
     modalDescription = 'Фон отображается прямо на странице книги';
@@ -99,11 +103,14 @@ export const getModalContent = ({
   }
 
   if (selectedEffect?.type === 'frame') {
-    const kindLabel = {
+    const kindLabels = {
       shadow: 'рамочной тени',
       text: 'рамочного текста',
       component: 'рамочного компонента',
-    }[selectedEffect.kind ?? 'shadow'];
+    };
+
+    const kindKey = selectedEffect.kind ?? 'shadow';
+    const kindLabel = kindLabels[kindKey];
 
     modalTitle = `Настройки ${kindLabel}`;
     modalDescription = 'Рамочные тени, текст и кастомные компоненты';

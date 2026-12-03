@@ -358,10 +358,7 @@ export const AudioSettings = ({
           </Select>
         </label>
 
-        <AudioPreview
-          effect={effect}
-          onLoadingChange={setIsPreviewLoading}
-        />
+        <AudioPreview effect={effect} onLoadingChange={setIsPreviewLoading} />
 
         <div className={styles.Field}>
           <span className={styles.VolumeLabel}>

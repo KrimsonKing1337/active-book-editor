@@ -1,14 +1,16 @@
 import { CommandPopover } from '@components/EditorScreen/components/CommandPopover/CommandPopover';
 
-import { EFFECT_CATEGORIES } from '../../constants';
+import { EFFECT_CATEGORIES } from '../../../constants';
 
-import type { EffectsBrowserProps } from './@types';
+import type { EffectsBrowserProps } from '../@types';
+
+type Folder = {
+  id: string;
+  label: string;
+};
 
 type CreateEffectMenuProps = {
-  folder?: {
-    id: string;
-    label: string;
-  };
+  folder?: Folder;
   onOpenView: EffectsBrowserProps['onOpenView'];
 };
 
@@ -23,7 +25,7 @@ export const CreateEffectMenu = ({ folder, onOpenView }: CreateEffectMenuProps) 
 
   return (
     <CommandPopover label={label} accessibleLabel={accessibleLabel}>
-      {EFFECT_CATEGORIES.map(({ value, label: categoryLabel }) => (
+      {EFFECT_CATEGORIES.map(({ value, label }) => (
         <button
           key={value}
           type="button"
@@ -33,7 +35,7 @@ export const CreateEffectMenu = ({ folder, onOpenView }: CreateEffectMenuProps) 
             folderId: folder?.id,
           })}
         >
-          {categoryLabel}
+          {label}
         </button>
       ))}
     </CommandPopover>

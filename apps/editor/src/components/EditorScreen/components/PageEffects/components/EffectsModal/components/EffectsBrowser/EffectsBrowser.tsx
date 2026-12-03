@@ -27,8 +27,7 @@ import {
 
 import type { EffectsBrowserProps } from './@types';
 
-import { CreateEffectMenu } from './CreateEffectMenu';
-import { EffectFolderRow } from './EffectFolderRow';
+import { CreateEffectMenu, EffectFolderRow } from './components';
 
 import styles from './EffectsBrowser.module.scss';
 
@@ -88,12 +87,17 @@ export const EffectsBrowser = ({
     const effectIsMissing = missingEffectAsset(effect);
 
     const label = formatScope(pageIds, effect.pageIds) || 'Без страниц';
-    const kind = getCategoryDefinition(effectCategory(effect)).label;
+
+    const categoryEffect = effectCategory(effect);
+    const categoryDefinition = getCategoryDefinition(categoryEffect);
+    const kind = categoryDefinition.label;
+
     const name = effect.name.trim() || 'Без названия';
     const wasOpened = lastOpenedId === effect.id;
 
     const handleOpen = () => {
       setLastOpenedId(effect.id);
+
       onSelectEffect(effect.id);
     };
 
@@ -172,6 +176,7 @@ export const EffectsBrowser = ({
   const hasSearch = Boolean(filters.query.trim());
   const hasType = Boolean(filters.type);
   const hasResults = visible.folders.length > 0 || visible.root.length > 0;
+
   let emptyMessage = 'На текущей странице нет эффектов';
 
   if (effects.length === 0 && folders.length === 0) {
@@ -226,10 +231,7 @@ export const EffectsBrowser = ({
             Сортировка
           </span>
 
-          <Select
-            value={filters.direction}
-            onChange={handleDirectionSelectChange}
-          >
+          <Select value={filters.direction} onChange={handleDirectionSelectChange}>
             <option value="ascending">
               По названию ↑
             </option>
@@ -267,7 +269,7 @@ export const EffectsBrowser = ({
 
       {hasResults && (
         <ul className={styles.List}>
-          {visible.folders.map(({ folderCur, effects: items }) => {
+          {visible.folders.map(({ folderCur, effects }) => {
             const { id } = folderCur;
             const label = folderLabel(folderCur, folders);
 
@@ -281,7 +283,7 @@ export const EffectsBrowser = ({
                 onToggle={() => toggle(id)}
                 onOpenView={onOpenView}
               >
-                {items.map(renderEffect)}
+                {effects.map(renderEffect)}
               </EffectFolderRow>
             );
           })}

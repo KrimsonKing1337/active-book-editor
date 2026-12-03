@@ -196,6 +196,7 @@ export const FlashlightSettings = ({
         </label>
 
         {assignmentControls}
+        {/*---*/}
         <AutoPlaySelect value={options.autoPlay} onChange={handleAutoPlaySelectChange} />
 
         <Checkbox checked={options.withFrameShadow} onChange={handleFrameShadowChange}>

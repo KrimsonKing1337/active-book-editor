@@ -12,17 +12,21 @@ export const readPanelBounds = (): PanelBounds => {
   const bottomGap = Math.min(gutter, Math.max(0, window.innerHeight - collapsedHeight));
   const lastSafeTop = Math.max(0, window.innerHeight - bottomGap - collapsedHeight);
   const top = Math.min(Math.max(gutter, Math.ceil(toolbarBottom) + 8), lastSafeTop);
+  const width = Math.max(1, window.innerWidth - 2 * left);
+  const height = Math.max(1, window.innerHeight - top - bottomGap);
 
   return {
     left,
     top,
-    width: Math.max(1, window.innerWidth - 2 * left),
-    height: Math.max(1, window.innerHeight - top - bottomGap),
+    width,
+    height,
   };
 };
 
 export const getSavedGeometry = (bounds: PanelBounds): PanelGeometry => {
-  const pageBounds = document.querySelector('#story-viewport')?.getBoundingClientRect();
+  const pageElement = document.querySelector('#story-viewport');
+  const pageBounds = pageElement?.getBoundingClientRect();
+
   let preferredX = bounds.left + bounds.width - 500;
 
   if (pageBounds) {
@@ -43,6 +47,7 @@ export const getSavedGeometry = (bounds: PanelBounds): PanelGeometry => {
     }
 
     const value: unknown = JSON.parse(raw);
+
     if (!value || typeof value !== 'object') {
       return fallback;
     }

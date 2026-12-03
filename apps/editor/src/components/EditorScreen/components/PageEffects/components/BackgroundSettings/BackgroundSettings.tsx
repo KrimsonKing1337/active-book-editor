@@ -41,6 +41,7 @@ export type BackgroundSettingsProps = {
   effect: BackgroundEffectDraft;
   assignmentControls?: ReactNode;
   project: BookProject | null;
+
   onLoadingChange: (loading: boolean, message?: string) => void;
   onUpdate: (previousId: string, effect: BackgroundEffectDraft) => void;
   onDuplicate: () => void;
@@ -57,6 +58,7 @@ export const BackgroundSettings = ({
   effect,
   assignmentControls,
   project,
+
   onLoadingChange,
   onUpdate,
   onDuplicate,

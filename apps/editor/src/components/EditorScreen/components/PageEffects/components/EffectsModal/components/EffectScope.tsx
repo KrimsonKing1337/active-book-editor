@@ -27,6 +27,7 @@ export const EffectScope = ({
   scope,
 }: EffectScopeProps) => {
   const { pages, flushStylePreviews } = usePageEffects();
+
   const order = pages.map(({ id }) => id);
   const label = formatScope(order, effect.pageIds);
 

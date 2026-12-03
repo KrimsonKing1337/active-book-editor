@@ -28,7 +28,9 @@ export const usePanelGeometry = () => {
 
   useLayoutEffect(() => {
     const updateBounds = () => setBounds(readPanelBounds());
+
     const observer = new ResizeObserver(updateBounds);
+
     const toolbar = document.querySelector('[data-editor-toolbar]');
     const header = toolbar?.parentElement?.querySelector('header');
 
@@ -104,8 +106,12 @@ type ScopeInputOptions = {
   ownerId?: string;
 };
 
-export const useScopeInput = (pageIds: readonly string[], options: ScopeInputOptions = {}) => {
+export const useScopeInput = (
+  pageIds: readonly string[],
+  options: ScopeInputOptions = {},
+) => {
   const { initialValue = '', ownerId } = options;
+
   const [draft, setDraft] = useState<ScopeDraft | null>(null);
   const [isOpen, setIsOpen] = useState(false);
 
