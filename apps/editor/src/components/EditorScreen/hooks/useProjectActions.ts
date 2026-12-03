@@ -162,7 +162,7 @@ export const useProjectActions = ({
 
       console.error('[project] Open failed.', error);
 
-      setProjectOpenIssue(describeProjectOpenIssue('Не удалось открыть проект', error));
+      setProjectOpenIssue(describeProjectOpenIssue('open', error));
     } finally {
       finishProjectAction();
     }
@@ -217,6 +217,7 @@ export const useProjectActions = ({
 
       if (!openedProject) {
         setProjectOpenIssue({
+          operation: 'continue',
           title: 'Не удалось открыть последний проект',
           directoryName: pendingRestore.name,
           reason: 'Нет разрешения на чтение и запись',
@@ -230,7 +231,7 @@ export const useProjectActions = ({
     } catch (error) {
       console.error('[project] Continue failed.', error);
 
-      setProjectOpenIssue(describeProjectOpenIssue('Не удалось открыть последний проект', error));
+      setProjectOpenIssue(describeProjectOpenIssue('continue', error));
     } finally {
       finishProjectAction();
     }
@@ -255,6 +256,14 @@ export const useProjectActions = ({
 
       setPendingRestore(null);
       setProjectMessage('Новый несохранённый проект');
+
+      setProjectOpenIssue((current) => {
+        if (current?.operation === 'restore' || current?.operation === 'continue') {
+          return null;
+        }
+
+        return current;
+      });
     } finally {
       finishProjectAction();
     }
@@ -263,6 +272,7 @@ export const useProjectActions = ({
     beginProjectAction,
     finishProjectAction,
     setProjectMessage,
+    setProjectOpenIssue,
   ]);
 
   return {

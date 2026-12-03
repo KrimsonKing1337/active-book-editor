@@ -4,7 +4,16 @@ import {
   ProjectOpenError,
 } from '@project/errors';
 
+const operationTitles = {
+  open: 'Не удалось открыть проект',
+  restore: 'Не удалось восстановить последний проект',
+  continue: 'Не удалось открыть последний проект',
+};
+
+type ProjectOpenOperation = keyof typeof operationTitles;
+
 export type ProjectOpenIssue = {
+  operation: ProjectOpenOperation;
   title: string;
   directoryName?: string;
   reason: string;
@@ -25,8 +34,10 @@ const getTechnicalDetails = (error: unknown): string | undefined => {
 };
 
 export const describeProjectOpenIssue = (
-  title: string,
-  error: unknown): ProjectOpenIssue => {
+  operation: ProjectOpenOperation,
+  error: unknown,
+): ProjectOpenIssue => {
+  const title = operationTitles[operation];
   let directoryName: string | undefined;
   let cause = error;
 
@@ -44,12 +55,12 @@ export const describeProjectOpenIssue = (
       reason = 'Структура book.json не соответствует формату ActiveBook';
     }
 
-    const directorNameValue = cause.directoryName ?? directoryName;
     const details = getTechnicalDetails(cause.cause);
 
     return {
+      operation,
       title,
-      directoryName: directorNameValue,
+      directoryName,
       reason,
       recovery: 'Проверьте book.json и снова откройте эту папку',
       details,
@@ -58,6 +69,7 @@ export const describeProjectOpenIssue = (
 
   if (cause instanceof FileSystemAccessUnsupportedError) {
     return {
+      operation,
       title,
       reason: 'Браузер не поддерживает выбор локальных папок',
       recovery: 'Откройте редактор в Chromium с доступом к локальным файлам',
@@ -77,6 +89,7 @@ export const describeProjectOpenIssue = (
   const details = getTechnicalDetails(cause);
 
   return {
+    operation,
     title,
     directoryName,
     reason,

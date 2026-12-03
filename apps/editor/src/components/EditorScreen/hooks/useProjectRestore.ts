@@ -64,7 +64,7 @@ export const useProjectRestore = ({
       console.error('[project] Restore failed.', error);
 
       setProjectMessage('Новый несохранённый проект');
-      setProjectOpenIssue(describeProjectOpenIssue('Не удалось восстановить последний проект', error));
+      setProjectOpenIssue(describeProjectOpenIssue('restore', error));
     } finally {
       if (!signal.aborted) {
         editor.setEditable(true);

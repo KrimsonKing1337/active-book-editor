@@ -81,7 +81,7 @@ export const MediaDimensions = ({ attrs, onChange }: MediaDimensionsProps) => {
     changeWidth(e.target.value);
   };
 
-  const handleUnitInputChange = (e: ChangeEvent<HTMLSelectElement>) => {
+  const handleUnitSelectChange = (e: ChangeEvent<HTMLSelectElement>) => {
     changeUnit(e.target.value);
   };
 
@@ -119,7 +119,7 @@ export const MediaDimensions = ({ attrs, onChange }: MediaDimensionsProps) => {
           <select
             value={unit}
             aria-label="Единица ширины"
-            onChange={handleUnitInputChange}
+            onChange={handleUnitSelectChange}
           >
             <option value="%">
               %

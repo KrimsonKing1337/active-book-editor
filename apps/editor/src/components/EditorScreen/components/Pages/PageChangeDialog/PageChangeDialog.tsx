@@ -55,7 +55,7 @@ export const PageChangeDialog = ({
     return kind === 'unassigned';
   });
 
-  const lostAssignmentsLength = lostAssignments.length;
+  const lostAssignmentCount = lostAssignments.length;
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -102,7 +102,7 @@ export const PageChangeDialog = ({
         <div id={descriptionId}>
           {isDelete && (
             <p>
-              Страница и её содержимое будут удалены
+              Страница и её содержимое будут удалены. Назначенные ей эффекты сохранятся в каталоге произведения
             </p>
           )}
 
@@ -121,12 +121,12 @@ export const PageChangeDialog = ({
           {hasConsequences && (
             <p className={styles.Summary}>
               <strong>
-                Затронуто эффектов — {consequences.length}
+                Эффекты, требующие внимания: {consequences.length}
               </strong>
 
-              {lostAssignmentsLength > 0 && (
+              {lostAssignmentCount > 0 && (
                 <span className={styles.Loss}>
-                  Останутся без страниц — {lostAssignmentsLength}
+                  Останутся без страниц — {lostAssignmentCount}
                 </span>
               )}
             </p>

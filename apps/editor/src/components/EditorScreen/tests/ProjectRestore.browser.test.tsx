@@ -17,7 +17,7 @@ import { createProject, writeBookFixture } from '@root/tests/editor-effects/proj
 import type { ProjectDirectoryHandle } from '@project/@types/fileSystemAccess';
 
 import { openLocalProject } from '@project/projectService';
-import { LocalProjectStorage } from '@project/storage';
+import { LocalProjectStorage, getLastProjectHandle } from '@project/storage';
 
 import { EditorScreen } from '../EditorScreen';
 
@@ -98,6 +98,48 @@ test('a permission denial keeps the last project available for a successful retr
   expect(project.pickDirectory).not.toHaveBeenCalled();
 });
 
+
+test.each([false, true])('forget clears only restoration errors (manual error: %s)', async (manualError) => {
+  project = await createProject();
+  const valid = await project.readDocument();
+  const handle = FileSystemHandle.prototype as FileSystemHandle & Pick<
+    ProjectDirectoryHandle,
+    'queryPermission' | 'requestPermission'
+  >;
+
+  vi.spyOn(handle, 'queryPermission').mockResolvedValue('prompt');
+  vi.spyOn(handle, 'requestPermission').mockResolvedValue('denied');
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  await openLocalProject();
+  render(<EditorScreen />);
+
+  const reopen = page.getByRole('button', { name: 'Открыть последний проект', exact: true });
+  const forget = page.getByRole('button', { name: 'Не открывать', exact: true });
+  const notice = page.getByRole('region', { name: 'Ошибка открытия' });
+
+  await expect.element(reopen).toBeEnabled();
+  await reopen.click();
+  await expect.element(notice).toHaveTextContent('Нет разрешения на чтение и запись');
+
+  if (manualError) {
+    const broken = await project.directory.getDirectoryHandle('broken-book', { create: true });
+
+    await writeBookFixture(broken, { ...valid, pages: [] });
+    project.pickDirectory.mockResolvedValueOnce(broken);
+    await page.getByRole('button', { name: 'Открыть проект', exact: true }).click();
+    await expect.element(notice).toHaveTextContent('Папка "broken-book"');
+  }
+
+  await forget.click();
+  await expect.element(forget).not.toBeInTheDocument();
+  expect(await getLastProjectHandle()).toBeNull();
+
+  if (manualError) {
+    await expect.element(notice).toHaveTextContent('Папка "broken-book"');
+  } else {
+    await expect.element(notice).not.toBeInTheDocument();
+  }
+});
 
 test('a late read failure from a previous restoration does not appear in the new workspace', async () => {
   project = await createProject();

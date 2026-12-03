@@ -2,7 +2,6 @@ import type { BookDocument } from '@active-book/book-builder/book';
 
 import {
   FileSystemAccessUnsupportedError,
-  InvalidProjectError,
   ProjectOpenError,
   isAbortError,
 } from './errors';
@@ -87,12 +86,6 @@ const openProjectFromHandle = async (
   const storage = new LocalProjectStorage(directoryHandle);
 
   const document = await storage.readBook().catch((error: unknown) => {
-    if (error instanceof InvalidProjectError) {
-      error.directoryName = directoryHandle.name;
-
-      throw error;
-    }
-
     throw new ProjectOpenError(directoryHandle.name, error);
   });
 

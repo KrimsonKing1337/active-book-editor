@@ -16,13 +16,15 @@ const describeRanges = (ranges: PageRange[]): string => {
     return 'Без страниц';
   }
 
-  return ranges.map(({ from, to }) => {
+  const labels = ranges.map(({ from, to }) => {
     if (from === to) {
       return String(from);
     }
 
     return `${from}–${to}`;
-  }).join(', ');
+  });
+
+  return labels.join(', ');
 };
 
 type EffectConsequencesProps = {
@@ -61,7 +63,7 @@ export const EffectConsequences = ({ consequences }: EffectConsequencesProps) =>
 
         const occurrence = occurrenceCount + 1;
 
-        nameOccurrences.set(name, occurrenceCount + 1);
+        nameOccurrences.set(name, occurrence);
 
         if (nameCount > 1) {
           label = `${label} · № ${occurrence}`;

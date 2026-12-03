@@ -4,9 +4,13 @@ import styles from '../../EditorScreen.module.scss';
 
 type ProjectOpenErrorNoticeProps = {
   issue: ProjectOpenIssue;
+  onDismiss: () => void;
 };
 
-export const ProjectOpenErrorNotice = ({ issue }: ProjectOpenErrorNoticeProps) => {
+export const ProjectOpenErrorNotice = ({
+  issue,
+  onDismiss,
+}: ProjectOpenErrorNoticeProps) => {
   const {
     title,
     directoryName,
@@ -17,20 +21,26 @@ export const ProjectOpenErrorNotice = ({ issue }: ProjectOpenErrorNoticeProps) =
 
   return (
     <section className={styles.ProjectOpenError} aria-label="Ошибка открытия">
-      <div role="alert">
-        <strong>
-          {title}
-        </strong>
+      <div className={styles.ProjectOpenErrorHeader}>
+        <div role="alert">
+          <strong>
+            {title}
+          </strong>
 
-        {directoryName && (
+          {directoryName && (
+            <span>
+              Папка "{directoryName}"
+            </span>
+          )}
+
           <span>
-            Папка "{directoryName}"
+            {reason}
           </span>
-        )}
+        </div>
 
-        <span>
-          {reason}
-        </span>
+        <button type="button" aria-label="Закрыть сообщение об ошибке открытия" onClick={onDismiss}>
+          Закрыть
+        </button>
       </div>
 
       <div>

@@ -180,3 +180,20 @@
     white-space: pre-wrap;
   }
 }
+
+.ProjectOpenErrorHeader {
+  display: flex;
+  gap: 8px 12px;
+  align-items: flex-start;
+  justify-content: space-between;
+
+  > [role='alert'] {
+    min-width: 0;
+  }
+
+  > button {
+    flex-shrink: 0;
+
+    @include controls.button;
+  }
+}

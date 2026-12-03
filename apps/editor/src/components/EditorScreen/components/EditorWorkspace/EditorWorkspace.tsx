@@ -429,7 +429,7 @@ export const EditorWorkspace = () => {
             />
 
             {projectOpenIssue && (
-              <ProjectOpenErrorNotice issue={projectOpenIssue} />
+              <ProjectOpenErrorNotice issue={projectOpenIssue} onDismiss={() => setProjectOpenIssue(null)} />
             )}
 
             <ContentError key={`content-error:${session}`} editor={editor} />

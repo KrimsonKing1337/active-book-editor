@@ -234,7 +234,8 @@ test('deleting a separator shows merged ranges and lost assignments in one confi
   await button('Страница 2 — действия').click();
   await button('Удалить текущую страницу').click();
   const dialog = page.getByRole('dialog', { name: 'Удалить страницу 2?' });
-  await expect.element(dialog.getByText('Затронуто эффектов — 2', { exact: true })).toBeVisible();
+  await expect.element(dialog.getByText('Эффекты, требующие внимания: 2', { exact: true })).toBeVisible();
+  await expect.element(dialog.getByText(/Назначенные ей эффекты сохранятся в каталоге произведения/)).toBeVisible();
   await expect.element(dialog.getByText('Останутся без страниц — 1', { exact: true })).toBeVisible();
   const groupedRow = dialog.getByRole('listitem').filter({ hasText: 'Вибрация · № 1' });
   const unassignedRow = dialog.getByRole('listitem').filter({ hasText: 'Вибрация · № 2' });
