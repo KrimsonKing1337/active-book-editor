@@ -27,6 +27,9 @@ export const PageActions = ({
   onExtendEffects,
 }: PageActionsProps) => {
   const pageNumber = pageIndex + 1;
+  const pageLabel = `Страница ${pageNumber}`;
+  const moveLeftLabel = `Переместить страницу ${pageNumber} влево`;
+  const moveRightLabel = `Переместить страницу ${pageNumber} вправо`;
   const hasPage = pageIndex >= 0;
   const hasPrevious = pageIndex > 0;
   const hasNext = hasPage && pageNumber < pageCount;
@@ -41,7 +44,8 @@ export const PageActions = ({
       <button
         type="button"
         className={styles.Move}
-        aria-label={`Переместить страницу ${pageNumber} вверх`}
+        aria-label={moveLeftLabel}
+        title={moveLeftLabel}
         disabled={actionsDisabled || !hasPrevious}
         onClick={() => onChange({
           kind: 'move',
@@ -49,13 +53,14 @@ export const PageActions = ({
           direction: -1,
         })}
       >
-        ↑
+        ←
       </button>
 
       <button
         type="button"
         className={styles.Move}
-        aria-label={`Переместить страницу ${pageNumber} вниз`}
+        aria-label={moveRightLabel}
+        title={moveRightLabel}
         disabled={actionsDisabled || !hasNext}
         onClick={() => onChange({
           kind: 'move',
@@ -63,10 +68,14 @@ export const PageActions = ({
           direction: 1,
         })}
       >
-        ↓
+        →
       </button>
 
-      <CommandPopover label="Действия страницы" alignEnd={true}>
+      <CommandPopover
+        label={pageLabel}
+        accessibleLabel={`${pageLabel} — действия`}
+        alignEnd={true}
+      >
         <button type="button" disabled={actionsDisabled} onClick={() => onChange({ kind: 'insert', pageId })}>
           Вставить перед текущей
         </button>

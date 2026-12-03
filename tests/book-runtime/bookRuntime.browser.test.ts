@@ -256,7 +256,7 @@ test('built Reader keeps page IDs, viewport and effects after a confirmed reorde
   const frameElement = await editor.locator(`[data-effect-id="${newFrame.id}"]`).elementHandle();
   assert(frameElement);
   await editor.getByRole('button', { name: 'Добавить страницу', exact: true }).click();
-  await editor.getByRole('button', { name: 'Действия страницы', exact: true }).click();
+  await editor.getByRole('button', { name: 'Страница 4 — действия', exact: true }).click();
   await editor.getByRole('button', { name: 'Удалить текущую страницу', exact: true }).click();
   await editor.getByRole('dialog', { name: 'Удалить страницу 4?' })
     .getByRole('button', { name: 'Продолжить', exact: true }).click();
@@ -304,7 +304,7 @@ test('built Reader keeps page IDs, viewport and effects after a confirmed reorde
   await editor.keyboard.press('Control+Home');
   await editor.keyboard.type('Из редактора. ');
   await editor.getByRole('button', { name: 'Страница 3', exact: true }).click();
-  await editor.getByRole('button', { name: 'Переместить страницу 3 вверх', exact: true }).click();
+  await editor.getByRole('button', { name: 'Переместить страницу 3 влево', exact: true }).click();
   const consequences = editor.getByRole('dialog', { name: 'Переместить страницу 3 на позицию 2?' });
   await consequences.getByText('Range image', { exact: true }).waitFor();
   await consequences.getByText('Страницы до операции — 1, 3').first().waitFor();

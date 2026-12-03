@@ -81,7 +81,7 @@ test('inserting in a range can be canceled with Escape or confirmed and reopened
   await expect.element(editorText()).toHaveTextContent('C');
 
   const insert = button('Вставить перед текущей');
-  await button('Действия страницы').click();
+  await button('Страница 3 — действия').click();
   await insert.click();
   const dialog = page.getByRole('dialog', { name: 'Вставить страницу перед страницей 3?' });
   await expect.element(dialog.getByText(effect.name, { exact: true })).toBeVisible();
@@ -108,7 +108,7 @@ test('inserting in a range can be canceled with Escape or confirmed and reopened
     'D',
   ]);
 
-  await button('Действия страницы').click();
+  await button('Страница 3 — действия').click();
   await insert.click();
   await dialog.getByRole('button', { name: 'Продолжить' }).click();
   await expect.element(button('Страница 3')).toHaveAttribute('aria-current', 'page');
@@ -147,7 +147,7 @@ test('copy explains scope inheritance without blocking unless the insertion chan
   await expect.element(editorText()).toHaveTextContent('B');
 
   const copy = button('Копировать текущую');
-  await button('Действия страницы').click();
+  await button('Страница 2 — действия').click();
   await copy.click();
   await expect.element(page.getByRole('status').getByText('Копия не наследует назначенные исходной странице эффекты'))
     .toBeVisible();
@@ -161,7 +161,7 @@ test('copy explains scope inheritance without blocking unless the insertion chan
   expect(saved.effects).toEqual([effect]);
 
   await button('Страница 1').click();
-  await button('Действия страницы').click();
+  await button('Страница 1 — действия').click();
   await copy.click();
   const dialog = page.getByRole('dialog', { name: 'Копировать страницу 1?' });
   await expect.element(dialog.getByText('Копия не наследует назначенные исходной странице эффекты')).toBeVisible();
@@ -184,7 +184,7 @@ test('adjacent commands extend scope with the current effects filter hiding the 
   ], [first, next]));
   const fromPrevious = button('Назначить текущей эффекты предыдущей страницы');
   const fromNext = button('Назначить текущей эффекты следующей страницы');
-  await button('Действия страницы').click();
+  await button('Страница 1 — действия').click();
   await expect.element(fromPrevious).toBeDisabled();
   await userEvent.keyboard('{Escape}');
 
@@ -194,10 +194,10 @@ test('adjacent commands extend scope with the current effects filter hiding the 
   await effects.getByRole('searchbox', { name: 'Поиск эффектов' }).fill('Несуществующий эффект');
   await expect.element(effects.getByText(first.name, { exact: true })).not.toBeInTheDocument();
 
-  await button('Действия страницы').click();
+  await button('Страница 2 — действия').click();
   (fromPrevious.element() as HTMLButtonElement).focus();
   await userEvent.keyboard('{Enter}');
-  await button('Действия страницы').click();
+  await button('Страница 2 — действия').click();
   (fromNext.element() as HTMLButtonElement).focus();
   await userEvent.keyboard('{Enter}');
   await expect.element(page.getByRole('button', { name: 'Продолжить', exact: true })).not.toBeInTheDocument();
@@ -217,7 +217,7 @@ test('adjacent commands extend scope with the current effects filter hiding the 
   ]);
 
   await button('Страница 3').click();
-  await button('Действия страницы').click();
+  await button('Страница 3 — действия').click();
   await expect.element(fromNext).toBeDisabled();
 });
 
@@ -231,7 +231,7 @@ test('deleting a separator shows merged ranges and lost assignments in one confi
   ], [grouped, unassigned]));
 
   await button('Страница 2').click();
-  await button('Действия страницы').click();
+  await button('Страница 2 — действия').click();
   await button('Удалить текущую страницу').click();
   const dialog = page.getByRole('dialog', { name: 'Удалить страницу 2?' });
   await expect.element(dialog.getByText(grouped.id, { exact: false })).toBeVisible();

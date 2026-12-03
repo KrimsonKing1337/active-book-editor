@@ -126,6 +126,7 @@ export const Pages = ({
       <nav className={styles.Pages} aria-label="Страницы книги" data-editor-toolbar>
         <ol ref={listRef} className={styles.List} onKeyDown={handlePageKey}>
           {pages.map(({ id }, index) => {
+            const pageNumber = index + 1;
             const isActive = id === activeId;
 
             let current: 'page' | undefined;
@@ -143,12 +144,13 @@ export const Pages = ({
                 <button
                   ref={ref}
                   type="button"
+                  aria-label={`Страница ${pageNumber}`}
                   aria-current={current}
                   disabled={disabled}
                   tabIndex={tabIndex}
                   onClick={() => onSelect(id)}
                 >
-                  Страница {index + 1}
+                  {pageNumber}
                 </button>
               </li>
             );

@@ -11,6 +11,7 @@ import styles from './CommandPopover.module.scss';
 
 type CommandPopoverProps = {
   label: string;
+  accessibleLabel?: string;
   children: ReactNode;
   alignEnd?: boolean;
   keepOpenOnClick?: boolean;
@@ -18,6 +19,7 @@ type CommandPopoverProps = {
 
 export const CommandPopover = ({
   label,
+  accessibleLabel,
   children,
   alignEnd = false,
   keepOpenOnClick = false,
@@ -57,6 +59,7 @@ export const CommandPopover = ({
         id={triggerId}
         className={styles.Trigger}
         type="button"
+        aria-label={accessibleLabel}
         popoverTarget={panelId}
       >
         {label}

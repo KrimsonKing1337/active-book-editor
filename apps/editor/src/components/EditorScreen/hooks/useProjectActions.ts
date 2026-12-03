@@ -110,7 +110,7 @@ export const useProjectActions = ({
 
       setProject(openedProject.project);
       setPendingRestore(null);
-      setProjectMessage(`Открыт проект: ${openedProject.project.name}`);
+      setProjectMessage('Проект открыт');
     } catch (error) {
       if (isAbortError(error)) {
         return;
@@ -188,7 +188,7 @@ export const useProjectActions = ({
 
       setProject(openedProject.project);
       setPendingRestore(null);
-      setProjectMessage(`Открыт проект: ${openedProject.project.name}`);
+      setProjectMessage('Проект открыт');
     } catch (error) {
       console.error('[project] Continue failed.', error);
 

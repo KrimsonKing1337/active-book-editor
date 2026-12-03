@@ -28,6 +28,8 @@
   }
 
   button {
+    min-width: 34px;
+
     white-space: nowrap;
 
     &[aria-current='page'] {

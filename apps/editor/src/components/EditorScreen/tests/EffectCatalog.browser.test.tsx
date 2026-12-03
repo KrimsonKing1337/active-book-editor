@@ -136,7 +136,7 @@ test('grouped effects survive reopening and compile to current ranges', async ()
   expect(authoredAssignments).toEqual([[authored.effectFolders[0].id, ['a', 'c']], [undefined, ['b', 'c']]]);
 
   await button('Страница 3').click();
-  await button('Переместить страницу 3 вверх').click();
+  await button('Переместить страницу 3 влево').click();
   const confirmation = page.getByRole('dialog', { name: 'Переместить страницу 3 на позицию 2?' });
   await expect.element(confirmation.getByText('Гром', { exact: true })).toBeVisible();
   await confirmation.getByRole('button', { name: 'Продолжить', exact: true }).click();
