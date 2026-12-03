@@ -81,7 +81,8 @@
   flex-wrap: wrap;
 
   > button,
-  .Group > button {    @include controls.button;
+  .Group > button {
+    @include controls.button;
   }
 }
 

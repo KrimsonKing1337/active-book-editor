@@ -24,23 +24,27 @@ export const CommandPopover = ({
 }: CommandPopoverProps) => {
   const panelId = useId();
   const triggerId = useId();
+
   const panelClassNames = classNames(styles.Panel, {
     [styles.alignEnd]: alignEnd,
   });
 
-  const handleToggle = (event: ToggleEvent<HTMLDivElement>) => {
-    if (event.newState === 'open') {
-      event.currentTarget.querySelector<HTMLButtonElement>('button:enabled')?.focus();
+  const handleToggle = (e: ToggleEvent<HTMLDivElement>) => {
+    if (e.newState === 'open') {
+      const target = e.currentTarget;
+      const buttonElement = target.querySelector<HTMLButtonElement>('button:enabled');
+
+      buttonElement?.focus();
     }
   };
 
-  const handleClick = (event: MouseEvent<HTMLDivElement>) => {
-    if (keepOpenOnClick || !(event.target instanceof Element)) {
+  const handleClick = (e: MouseEvent<HTMLDivElement>) => {
+    if (keepOpenOnClick || !(e.target instanceof Element)) {
       return;
     }
 
-    const command = event.target.closest('button:enabled');
-    const panel = event.currentTarget;
+    const command = e.target.closest('button:enabled');
+    const panel = e.currentTarget;
 
     if (command && panel.matches(':popover-open')) {
       panel.hidePopover();

@@ -35,6 +35,7 @@ export const Pages = ({
 }: PagesProps) => {
   const listRef = useRef<HTMLOListElement>(null);
   const activeButtonRef = useRef<HTMLButtonElement>(null);
+
   const activeIndex = pages.findIndex(({ id }) => id === activeId);
 
   useLayoutEffect(() => {
@@ -74,38 +75,48 @@ export const Pages = ({
     pages.length,
   ]);
 
-  const handlePageKey = (event: KeyboardEvent<HTMLOListElement>) => {
-    if (disabled || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
+  const handlePageKey = (e: KeyboardEvent<HTMLOListElement>) => {
+    if (disabled) {
+      return;
+    }
+
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) {
       return;
     }
 
     let targetIndex = activeIndex;
 
-    switch (event.key) {
+    switch (e.key) {
       case 'ArrowLeft':
         targetIndex -= 1;
+
         break;
       case 'ArrowRight':
         targetIndex += 1;
+
         break;
       case 'Home':
         targetIndex = 0;
+
         break;
       case 'End':
         targetIndex = pages.length - 1;
+
         break;
       default:
         return;
     }
 
-    event.preventDefault();
+    e.preventDefault();
 
     const targetPage = pages[targetIndex];
 
     if (targetPage) {
-      const target = listRef.current?.children[targetIndex]?.querySelector('button');
+      const element = listRef.current?.children[targetIndex];
+      const target = element?.querySelector('button');
 
       target?.focus({ preventScroll: true });
+
       onSelect(targetPage.id);
     }
   };
@@ -116,6 +127,7 @@ export const Pages = ({
         <ol ref={listRef} className={styles.List} onKeyDown={handlePageKey}>
           {pages.map(({ id }, index) => {
             const isActive = id === activeId;
+
             let current: 'page' | undefined;
             let tabIndex = -1;
             let ref: typeof activeButtonRef | undefined;

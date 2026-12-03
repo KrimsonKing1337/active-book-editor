@@ -54,6 +54,7 @@ export const Header = ({
     onBuild,
     onPreview,
   } = build;
+
   const { disabled: libraryIsDisabled, onImport } = libraryControls;
 
   const isBuilding = buildState === 'building';
