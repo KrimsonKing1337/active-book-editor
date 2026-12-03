@@ -3,6 +3,7 @@ import {
   type FocusEvent,
   type KeyboardEvent,
   type UIEvent,
+
   Fragment,
   useLayoutEffect,
   useRef,
@@ -13,7 +14,7 @@ import { createPortal } from 'react-dom';
 
 import { Rnd } from 'react-rnd';
 
-import { focusEditorPage, focusIfAvailable } from '../../../../focus';
+import { focusEditorPage, focusIfAvailable } from '@components/EditorScreen/focus';
 
 import { usePageEffects } from '../../context';
 
@@ -94,6 +95,7 @@ export const EffectsModal = ({
 
   const showCatalog = !effect && !activeView;
   const effectId = effect?.id;
+
   let assignedPages = '';
 
   if (effect) {
@@ -129,6 +131,7 @@ export const EffectsModal = ({
 
   useLayoutEffect(() => {
     const active = document.activeElement;
+
     const hasPanelFocus = windowRef.current?.contains(active);
     const lostPanelFocus = active === document.body && focusWasInside.current;
 
@@ -387,23 +390,23 @@ export const EffectsModal = ({
     focusWasInside.current = true;
   };
 
-  const handleWindowBlur = (event: FocusEvent<HTMLDivElement>) => {
-    if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) {
+  const handleWindowBlur = (e: FocusEvent<HTMLDivElement>) => {
+    if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) {
       focusWasInside.current = false;
     }
   };
 
-  const handleWindowKey = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.key !== 'Escape' || event.defaultPrevented) {
+  const handleWindowKey = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== 'Escape' || e.defaultPrevented) {
       return;
     }
 
-    if (event.currentTarget.querySelector(':popover-open')) {
+    if (e.currentTarget.querySelector(':popover-open')) {
       return;
     }
 
-    event.preventDefault();
-    event.stopPropagation();
+    e.preventDefault();
+    e.stopPropagation();
 
     if (isIsolated && !isCollapsed) {
       onReturnToPage();
@@ -423,15 +426,16 @@ export const EffectsModal = ({
       onKeyDown={handleWindowKey}
     >
       <Rnd
+        style={{ display: 'flex' }}
+        bounds="parent"
         className={styles.Dialog}
         dragHandleClassName={styles.Header}
         role="dialog"
         aria-label="Эффекты страницы"
         aria-modal={false}
         data-active-book-effects-ui
-        bounds="parent"
-        style={{ display: 'flex' }}
         {...rndOptions}
+
         onDragStop={handleDragStop}
         onResizeStop={handleResizeStop}
       >
@@ -455,10 +459,10 @@ export const EffectsModal = ({
         <PanelBody
           hidden={isCollapsed}
           scrollRef={bodyRef}
-          onScroll={handlePanelBodyScroll}
           loadingMessage={activeLoadingMessage}
           notice={footer}
           content={renderPanelBodyContent()}
+          onScroll={handlePanelBodyScroll}
         />
 
         {styleSaveError && (

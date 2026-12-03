@@ -1,6 +1,7 @@
 import {
   type ChangeEvent,
   type ReactNode,
+
   useId,
   useEffect,
   useRef,
@@ -288,13 +289,13 @@ export const AudioSettings = ({
           </span>
 
           <TextInput
-            aria-labelledby={nameLabelId}
-            aria-describedby={nameHintId}
             type="text"
             maxLength={120}
             value={effect.name}
-            onChange={handleNameChange}
             placeholder="Например, звук дождя"
+            aria-labelledby={nameLabelId}
+            aria-describedby={nameHintId}
+            onChange={handleNameChange}
           />
 
           <small id={nameHintId}>

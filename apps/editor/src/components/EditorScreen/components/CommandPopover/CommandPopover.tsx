@@ -2,6 +2,7 @@ import {
   type MouseEvent,
   type ReactNode,
   type ToggleEvent,
+
   useId,
   useRef,
 } from 'react';
@@ -29,6 +30,7 @@ export const CommandPopover = ({
 }: CommandPopoverProps) => {
   const panelId = useId();
   const triggerId = useId();
+
   const triggerRef = useRef<HTMLButtonElement>(null);
 
   const panelClassNames = classNames(styles.Panel, {

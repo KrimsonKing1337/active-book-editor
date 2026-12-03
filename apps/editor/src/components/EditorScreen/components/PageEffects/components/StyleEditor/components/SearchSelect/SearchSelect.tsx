@@ -34,13 +34,17 @@ export const SearchSelect = ({
   placeholder,
   onChange,
 }: SearchSelectProps) => {
-  const listId = useId();
-  const popupRef = useRef<HTMLDivElement>(null);
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
 
-  const selectedOption = options.find((cur) => cur.value === value);
+  const popupRef = useRef<HTMLDivElement>(null);
+
+  const listId = useId();
+
+  const selectedOption = options.find((optionCur) => {
+    return optionCur.value === value;
+  });
 
   const filteredOptions = options.filter((optionCur) => {
     const searchText = `${optionCur.label} ${optionCur.value}`.toLowerCase();
@@ -51,9 +55,15 @@ export const SearchSelect = ({
 
   const currentIndex = Math.min(activeIndex, filteredOptions.length - 1);
   const activeOption = filteredOptions[currentIndex];
-  const getOptionId = (optionValue: string) => `${listId}-${encodeURIComponent(optionValue)}`;
+
   let activeOptionId: string | undefined;
   let inputValue = selectedOption?.label ?? '';
+
+  const getOptionId = (optionValue: string) => {
+    const encodeOptionValue = encodeURIComponent(optionValue);
+
+    return `${listId}-${encodeOptionValue}`;
+  };
 
   if (isOpen) {
     inputValue = query;
@@ -71,6 +81,7 @@ export const SearchSelect = ({
     }
 
     const option = document.getElementById(activeOptionId);
+
     const viewport = popup.getBoundingClientRect();
     const box = option?.getBoundingClientRect();
 
@@ -89,6 +100,7 @@ export const SearchSelect = ({
 
   const selectOption = (nextValue: string) => {
     onChange(nextValue);
+
     closeList();
   };
 
@@ -108,52 +120,62 @@ export const SearchSelect = ({
     setIsOpen(true);
   };
 
-  const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === 'Escape' && isOpen) {
-      event.preventDefault();
-      event.stopPropagation();
+  const handleKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Escape' && isOpen) {
+      e.preventDefault();
+      e.stopPropagation();
+
       closeList();
 
       return;
     }
 
-    if (event.key === 'ArrowDown') {
-      event.preventDefault();
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+
       moveActiveOption(1);
 
       return;
     }
 
-    if (event.key === 'ArrowUp') {
-      event.preventDefault();
+    if (e.key === 'ArrowUp') {
+      e.preventDefault();
+
       moveActiveOption(-1);
 
       return;
     }
 
-    if (event.key === 'Enter' && isOpen && activeOption) {
-      event.preventDefault();
+    if (e.key === 'Enter' && isOpen && activeOption) {
+      e.preventDefault();
+
       selectOption(activeOption.value);
     }
   };
 
-  const handleBlur = (event: FocusEvent<HTMLDivElement>) => {
-    if (!event.currentTarget.contains(event.relatedTarget)) {
+  const handleBlur = (e: FocusEvent<HTMLDivElement>) => {
+    if (!e.currentTarget.contains(e.relatedTarget)) {
       closeList();
     }
   };
 
   const handleFocus = () => {
-    const selectedIndex = options.findIndex((option) => option.value === value);
+    const selectedIndex = options.findIndex((optionCur) => {
+      return optionCur.value === value;
+    });
+
+    const newActiveIndex = Math.max(0, selectedIndex);
 
     setQuery('');
-    setActiveIndex(Math.max(0, selectedIndex));
+    setActiveIndex(newActiveIndex);
+
     setIsOpen(true);
   };
 
   const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
     setQuery(event.target.value);
     setActiveIndex(0);
+
     setIsOpen(true);
   };
 
@@ -166,17 +188,17 @@ export const SearchSelect = ({
   return (
     <div className={styles.SearchSelect} onBlur={handleBlur}>
       <TextInput
+        role="combobox"
         type="search"
         maxLength={120}
-        role="combobox"
+        value={inputValue}
+        placeholder={placeholder}
+        autoComplete="off"
         aria-autocomplete="list"
         aria-controls={controlsId}
         aria-activedescendant={activeOptionId}
         aria-expanded={isOpen}
         aria-label={placeholder}
-        placeholder={placeholder}
-        value={inputValue}
-        autoComplete="off"
 
         onFocus={handleFocus}
         onChange={handleChange}
@@ -187,21 +209,26 @@ export const SearchSelect = ({
         <div ref={popupRef} className={styles.SearchOptions}>
           <div id={listId} role="listbox" aria-label={placeholder}>
             {filteredOptions.map(({ value: optionValue, label }, index) => {
-              const handleOptionMouseDown = (event: MouseEvent<HTMLButtonElement>) => {
-                event.preventDefault();
+              const handleMouseDown = (e: MouseEvent<HTMLButtonElement>) => {
+                e.preventDefault();
               };
+
+              const id = getOptionId(optionValue);
+
+              const ariaSelected = value === optionValue;
+              const ariaActive = index === currentIndex;
 
               return (
                 <Button
                   key={optionValue}
-                  id={getOptionId(optionValue)}
+                  id={id}
                   type="button"
                   role="option"
                   tabIndex={-1}
-                  aria-selected={value === optionValue}
-                  data-active={index === currentIndex}
+                  aria-selected={ariaSelected}
+                  data-active={ariaActive}
 
-                  onMouseDown={handleOptionMouseDown}
+                  onMouseDown={handleMouseDown}
                   onClick={() => selectOption(optionValue)}
                 >
                   {label}

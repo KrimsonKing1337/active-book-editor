@@ -81,6 +81,7 @@ export const EditorWorkspace = () => {
   const [showSavedStatus, setShowSavedStatus] = useState(false);
   const [projectMessage, setProjectMessage] = useState('Проверяем последний открытый проект...');
   const [projectOpenIssue, setProjectOpenIssue] = useState<ProjectOpenIssue | null>(null);
+
   const openProjectButtonRef = useRef<HTMLButtonElement>(null);
 
   const [showStructure, setShowStructure] = useState(() => {
@@ -350,6 +351,7 @@ export const EditorWorkspace = () => {
 
   const handleOpenProjectFromHeader = async () => {
     const opener = openProjectButtonRef.current;
+
     const wasFocused = document.activeElement === opener;
 
     await handleOpenProject();

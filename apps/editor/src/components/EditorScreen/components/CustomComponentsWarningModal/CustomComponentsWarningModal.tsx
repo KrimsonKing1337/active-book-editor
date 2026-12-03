@@ -1,9 +1,9 @@
 import {
+  type MouseEvent,
+  type SyntheticEvent,
   useRef,
   useState,
 } from 'react';
-
-import type { MouseEvent, SyntheticEvent } from 'react';
 
 import { createPortal } from 'react-dom';
 
@@ -16,7 +16,10 @@ type CustomComponentsWarningModalProps = {
   onConfirm: (doNotShowAgain: boolean) => void;
 };
 
-export const CustomComponentsWarningModal = ({ onClose, onConfirm }: CustomComponentsWarningModalProps) => {
+export const CustomComponentsWarningModal = ({
+  onClose,
+  onConfirm,
+}: CustomComponentsWarningModalProps) => {
   const [doNotShowAgain, setDoNotShowAgain] = useState(false);
 
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -25,18 +28,19 @@ export const CustomComponentsWarningModal = ({ onClose, onConfirm }: CustomCompo
 
   useModalFocus(dialogRef, cancelRef);
 
-  const handleCancel = (event: SyntheticEvent<HTMLDialogElement>) => {
-    event.preventDefault();
+  const handleCancel = (e: SyntheticEvent<HTMLDialogElement>) => {
+    e.preventDefault();
+
     onClose();
   };
 
-  const handleMouseDown = (event: MouseEvent<HTMLDialogElement>) => {
-    mouseDownTargetRef.current = event.button === 0 ? event.target : null;
+  const handleMouseDown = (e: MouseEvent<HTMLDialogElement>) => {
+    mouseDownTargetRef.current = e.button === 0 ? e.target : null;
   };
 
-  const handleMouseUp = (event: MouseEvent<HTMLDialogElement>) => {
-    const isBackdrop = event.target === event.currentTarget;
-    const startedOnBackdrop = mouseDownTargetRef.current === event.currentTarget;
+  const handleMouseUp = (e: MouseEvent<HTMLDialogElement>) => {
+    const isBackdrop = e.target === e.currentTarget;
+    const startedOnBackdrop = mouseDownTargetRef.current === e.currentTarget;
 
     mouseDownTargetRef.current = null;
 
@@ -69,7 +73,7 @@ export const CustomComponentsWarningModal = ({ onClose, onConfirm }: CustomCompo
         <input
           type="checkbox"
           checked={doNotShowAgain}
-          onChange={(event) => setDoNotShowAgain(event.target.checked)}
+          onChange={(e) => setDoNotShowAgain(e.target.checked)}
         />
 
         Больше не показывать

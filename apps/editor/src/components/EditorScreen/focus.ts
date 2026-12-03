@@ -7,7 +7,7 @@ export const isAvailableFocusTarget = (element: Element | null): element is HTML
     return false;
   }
 
-  return element.checkVisibility?.({ visibilityProperty: true }) !== false;
+  return element.checkVisibility?.({ visibilityProperty: true });
 };
 
 export const focusIfAvailable = (element: Element | null): boolean => {

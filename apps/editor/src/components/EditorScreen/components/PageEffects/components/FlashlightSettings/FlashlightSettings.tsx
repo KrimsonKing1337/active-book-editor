@@ -160,13 +160,13 @@ export const FlashlightSettings = ({
           </span>
 
           <TextInput
-            aria-labelledby={nameLabelId}
-            aria-describedby={nameHintId}
             type="text"
             maxLength={120}
             value={effect.name}
-            onChange={handleNameChange}
             placeholder="Например, разряд молнии"
+            aria-labelledby={nameLabelId}
+            aria-describedby={nameHintId}
+            onChange={handleNameChange}
           />
 
           <small id={nameHintId}>

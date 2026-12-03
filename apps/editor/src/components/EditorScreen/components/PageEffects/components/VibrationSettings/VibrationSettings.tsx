@@ -138,12 +138,12 @@ export const VibrationSettings = ({
           </span>
 
           <TextInput
-            aria-labelledby={nameLabelId}
-            aria-describedby={nameHintId}
             type="text"
             maxLength={120}
             value={effect.name}
             placeholder="Например, лёгкий толчок"
+            aria-labelledby={nameLabelId}
+            aria-describedby={nameHintId}
             onChange={handleNameChange}
           />
 
