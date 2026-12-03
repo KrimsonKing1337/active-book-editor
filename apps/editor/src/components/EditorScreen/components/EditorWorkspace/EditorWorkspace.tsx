@@ -27,9 +27,9 @@ import { useBookPages } from '../../book/useBookPages';
 
 import type { TextBlock } from '../../@types';
 
-import { focusEditorPage, focusIfAvailable } from '../../focus';
+import { focusEditorPage, focusIfAvailable } from '../../utils/focus';
 
-import type { ProjectOpenIssue } from '../../projectOpenIssue';
+import type { ProjectOpenIssue } from '../../utils/projectOpenIssue';
 
 import { ProjectOpenErrorNotice } from './ProjectOpenErrorNotice';
 

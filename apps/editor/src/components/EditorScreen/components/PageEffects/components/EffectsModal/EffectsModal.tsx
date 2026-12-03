@@ -14,7 +14,7 @@ import { createPortal } from 'react-dom';
 
 import { Rnd } from 'react-rnd';
 
-import { focusEditorPage, focusIfAvailable } from '@components/EditorScreen/focus';
+import { focusEditorPage, focusIfAvailable } from '@components/EditorScreen/utils/focus';
 
 import { usePageEffects } from '../../context';
 
@@ -113,19 +113,22 @@ export const EffectsModal = ({
 
     return () => {
       const active = document.activeElement;
-      const hadFocus = panel.contains(active) || (active === document.body && focusWasInside.current);
+      const hasPanelFocus = panel.contains(active);
+      const lostPanelFocus = active === document.body && focusWasInside.current;
 
-      if (hadFocus) {
-        queueMicrotask(() => {
-          if (panel.isConnected || document.activeElement !== document.body) {
-            return;
-          }
-
-          if (!focusIfAvailable(openerRef.current)) {
-            focusEditorPage();
-          }
-        });
+      if (!hasPanelFocus && !lostPanelFocus) {
+        return;
       }
+
+      queueMicrotask(() => {
+        if (panel.isConnected || document.activeElement !== document.body) {
+          return;
+        }
+
+        if (!focusIfAvailable(openerRef.current)) {
+          focusEditorPage();
+        }
+      });
     };
   }, [openerRef]);
 
@@ -182,13 +185,17 @@ export const EffectsModal = ({
 
   const handleToggleCollapsed = () => {
     void onBeforeCollapse().then((saved) => {
-      if (saved && windowRef.current?.isConnected) {
-        if (windowRef.current.contains(document.activeElement)) {
-          focusIfAvailable(collapseRef.current);
-        }
+      const panel = windowRef.current;
 
-        toggleCollapsed();
+      if (!saved || !panel?.isConnected) {
+        return;
       }
+
+      if (panel.contains(document.activeElement)) {
+        focusIfAvailable(collapseRef.current);
+      }
+
+      toggleCollapsed();
     });
   };
 
@@ -391,7 +398,13 @@ export const EffectsModal = ({
   };
 
   const handleWindowBlur = (e: FocusEvent<HTMLDivElement>) => {
-    if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) {
+    const nextTarget = e.relatedTarget;
+
+    if (!nextTarget) {
+      return;
+    }
+
+    if (!e.currentTarget.contains(nextTarget)) {
       focusWasInside.current = false;
     }
   };

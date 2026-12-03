@@ -4,7 +4,7 @@ import {
   focusEditorPage,
   focusIfAvailable,
   isAvailableFocusTarget,
-} from '../focus';
+} from '../utils/focus';
 
 export const useModalFocus = (
   dialogRef: RefObject<HTMLDialogElement | null>,
@@ -33,18 +33,22 @@ export const useModalFocus = (
         // Native dialog usually restores focus. Use a fallback after the page changes and removes the opener.
         const active = document.activeElement;
 
-        const nativeFocusIsValid = active !== document.body
-          && active !== document.documentElement
-          && !dialog.contains(active)
-          && isAvailableFocusTarget(active);
+        const isRootFocused = active === document.body || active === document.documentElement;
+        const isDialogFocused = dialog.contains(active);
 
-        if (nativeFocusIsValid) {
+        if (!isRootFocused && !isDialogFocused) {
+          if (isAvailableFocusTarget(active)) {
+            return;
+          }
+        }
+
+        const openerIsRoot = opener === document.body || opener === document.documentElement;
+
+        if (!openerIsRoot && focusIfAvailable(opener)) {
           return;
         }
 
-        if (opener === document.body || opener === document.documentElement || !focusIfAvailable(opener)) {
-          focusEditorPage();
-        }
+        focusEditorPage();
       });
     };
   }, [dialogRef, initialFocus]);

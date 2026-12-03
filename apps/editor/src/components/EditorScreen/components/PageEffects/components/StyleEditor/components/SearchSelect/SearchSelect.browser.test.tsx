@@ -70,6 +70,14 @@ test('combobox keeps the input focused and separates active, selected and absent
   expect(document.getElementById(active()!)?.textContent?.trim()).toBe('Чёткость');
   await userEvent.keyboard('{Escape}');
   await expect.element(input).toHaveValue('Яркость');
+
+  // Clicking an already focused, closed input must reopen the list.
+  await input.click();
+  await expect.element(input).toHaveAttribute('aria-expanded', 'true');
+  await expect.element(input).toHaveFocus();
+  expect(document.getElementById(active()!)?.textContent?.trim()).toBe('Яркость');
+  await userEvent.keyboard('{Escape}');
+
   await userEvent.keyboard('{ArrowDown}{Tab}');
   await expect.element(next).toHaveFocus();
   await expect.element(input).toHaveAttribute('aria-expanded', 'false');

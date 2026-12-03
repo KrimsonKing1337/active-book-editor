@@ -9,7 +9,7 @@ import {
 
 import classNames from 'classnames';
 
-import { focusIfAvailable } from '../../focus';
+import { focusIfAvailable } from '../../utils/focus';
 
 import styles from './CommandPopover.module.scss';
 
@@ -54,14 +54,16 @@ export const CommandPopover = ({
     const command = e.target.closest('button:enabled');
     const panel = e.currentTarget;
 
-    if (command && panel.matches(':popover-open')) {
-      const hadFocus = panel.contains(document.activeElement);
+    if (!command || !panel.matches(':popover-open')) {
+      return;
+    }
 
-      panel.hidePopover();
+    const hadFocus = panel.contains(document.activeElement);
 
-      if (hadFocus && document.activeElement === document.body) {
-        focusIfAvailable(triggerRef.current);
-      }
+    panel.hidePopover();
+
+    if (hadFocus && document.activeElement === document.body) {
+      focusIfAvailable(triggerRef.current);
     }
   };
 

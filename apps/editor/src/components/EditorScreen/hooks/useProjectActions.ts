@@ -22,7 +22,7 @@ import { getHasPendingProjectChanges } from '@project/pendingOperations';
 import { createEmptyBook } from '../book/documents';
 import { getProjectErrorMessage } from '../utils';
 
-import { type ProjectOpenIssue, describeProjectOpenIssue } from '../projectOpenIssue';
+import { type ProjectOpenIssue, describeProjectOpenIssue } from '../utils/projectOpenIssue';
 
 import type { StateSetter } from './@types';
 

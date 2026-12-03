@@ -3,11 +3,21 @@ export const isAvailableFocusTarget = (element: Element | null): element is HTML
     return false;
   }
 
-  if (element.matches(':disabled') || element.closest('[inert], [hidden], [aria-hidden="true"]')) {
+  const isDisabled = element.matches(':disabled');
+  const hiddenAncestor = element.closest('[inert], [hidden], [aria-hidden="true"]');
+
+  if (isDisabled || hiddenAncestor) {
     return false;
   }
 
-  return element.checkVisibility?.({ visibilityProperty: true });
+  if (typeof element.checkVisibility === 'function') {
+    return element.checkVisibility({ visibilityProperty: true });
+  }
+
+  const hasLayout = element.getClientRects().length > 0;
+  const { visibility } = getComputedStyle(element);
+
+  return hasLayout && visibility === 'visible';
 };
 
 export const focusIfAvailable = (element: Element | null): boolean => {

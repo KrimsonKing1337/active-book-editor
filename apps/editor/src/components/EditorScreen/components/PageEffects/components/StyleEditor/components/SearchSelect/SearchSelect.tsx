@@ -46,9 +46,10 @@ export const SearchSelect = ({
     return optionCur.value === value;
   });
 
+  const searchQuery = query.toLowerCase().trim();
+
   const filteredOptions = options.filter((optionCur) => {
     const searchText = `${optionCur.label} ${optionCur.value}`.toLowerCase();
-    const searchQuery = query.toLowerCase().trim();
 
     return searchText.includes(searchQuery);
   });
@@ -60,9 +61,9 @@ export const SearchSelect = ({
   let inputValue = selectedOption?.label ?? '';
 
   const getOptionId = (optionValue: string) => {
-    const encodeOptionValue = encodeURIComponent(optionValue);
+    const encodedOptionValue = encodeURIComponent(optionValue);
 
-    return `${listId}-${encodeOptionValue}`;
+    return `${listId}-${encodedOptionValue}`;
   };
 
   if (isOpen) {
@@ -82,12 +83,16 @@ export const SearchSelect = ({
 
     const option = document.getElementById(activeOptionId);
 
-    const viewport = popup.getBoundingClientRect();
-    const box = option?.getBoundingClientRect();
+    if (!option) {
+      return;
+    }
 
-    if (box && box.bottom > viewport.bottom) {
+    const viewport = popup.getBoundingClientRect();
+    const box = option.getBoundingClientRect();
+
+    if (box.bottom > viewport.bottom) {
       popup.scrollTop += box.bottom - viewport.bottom;
-    } else if (box && box.top < viewport.top) {
+    } else if (box.top < viewport.top) {
       popup.scrollTop += box.top - viewport.top;
     }
   }, [activeOptionId]);
@@ -146,11 +151,13 @@ export const SearchSelect = ({
       return;
     }
 
-    if (e.key === 'Enter' && isOpen && activeOption) {
-      e.preventDefault();
-
-      selectOption(activeOption.value);
+    if (e.key !== 'Enter' || !isOpen || !activeOption) {
+      return;
     }
+
+    e.preventDefault();
+
+    selectOption(activeOption.value);
   };
 
   const handleBlur = (e: FocusEvent<HTMLDivElement>) => {
@@ -172,8 +179,14 @@ export const SearchSelect = ({
     setIsOpen(true);
   };
 
-  const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
-    setQuery(event.target.value);
+  const handleClick = () => {
+    if (!isOpen) {
+      handleFocus();
+    }
+  };
+
+  const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
+    setQuery(e.target.value);
     setActiveIndex(0);
 
     setIsOpen(true);
@@ -201,6 +214,7 @@ export const SearchSelect = ({
         aria-label={placeholder}
 
         onFocus={handleFocus}
+        onClick={handleClick}
         onChange={handleChange}
         onKeyDown={handleKeyDown}
       />
@@ -215,8 +229,8 @@ export const SearchSelect = ({
 
               const id = getOptionId(optionValue);
 
-              const ariaSelected = value === optionValue;
-              const ariaActive = index === currentIndex;
+              const isSelected = value === optionValue;
+              const isActive = index === currentIndex;
 
               return (
                 <Button
@@ -225,8 +239,8 @@ export const SearchSelect = ({
                   type="button"
                   role="option"
                   tabIndex={-1}
-                  aria-selected={ariaSelected}
-                  data-active={ariaActive}
+                  aria-selected={isSelected}
+                  data-active={isActive}
 
                   onMouseDown={handleMouseDown}
                   onClick={() => selectOption(optionValue)}

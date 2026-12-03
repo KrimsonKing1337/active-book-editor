@@ -35,7 +35,11 @@ export const CustomComponentsWarningModal = ({
   };
 
   const handleMouseDown = (e: MouseEvent<HTMLDialogElement>) => {
-    mouseDownTargetRef.current = e.button === 0 ? e.target : null;
+    mouseDownTargetRef.current = null;
+
+    if (e.button === 0) {
+      mouseDownTargetRef.current = e.target;
+    }
   };
 
   const handleMouseUp = (e: MouseEvent<HTMLDialogElement>) => {
