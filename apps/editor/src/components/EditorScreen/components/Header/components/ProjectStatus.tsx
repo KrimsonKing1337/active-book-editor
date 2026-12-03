@@ -29,7 +29,7 @@ export const ProjectStatus = ({
   return (
     <div className={styles.ProjectTitle}>
       <div className={styles.TitleLine}>
-        <strong>
+        <strong title={projectName}>
           {projectName}
           {dirtyStatusLabel}
         </strong>
@@ -39,7 +39,7 @@ export const ProjectStatus = ({
         </span>
       </div>
 
-      <span>
+      <span title={projectMessage}>
         {projectMessage}
       </span>
     </div>

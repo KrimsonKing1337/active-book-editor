@@ -1,0 +1,85 @@
+@use '~styles/controls';
+
+.Trigger {
+  &:after {
+    content: '';
+
+    display: inline-block;
+    width: 0.4em;
+    height: 0.4em;
+
+    vertical-align: 0.2em;
+
+    border-right: 1px solid currentColor;
+    border-bottom: 1px solid currentColor;
+    transform: rotate(45deg);
+    margin-inline-start: 0.55em;
+  }
+}
+
+.Panel {
+  position: fixed;
+
+  width: max-content;
+  max-width: min(22rem, 100%);
+  max-height: min(22rem, 100%);
+  margin: 4px 0;
+  padding: 4px;
+  overflow: auto;
+
+  color: controls.$text;
+
+  background: #202020;
+  border: 1px solid #555;
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 48%);
+  inset: auto;
+  overscroll-behavior: contain;
+  position-area: block-end span-inline-end;
+  position-try-fallbacks: flip-inline, flip-block, flip-block flip-inline;
+  position-try-order: most-height;
+
+  &:popover-open {
+    display: grid;
+    gap: 4px;
+  }
+
+  &.alignEnd {
+    position-area: block-end span-inline-start;
+  }
+
+  button {
+    width: 100%;
+
+    white-space: normal;
+
+    text-align: start;
+    overflow-wrap: anywhere;
+
+    &:not([aria-pressed='true']) {
+      border-color: transparent;
+    }
+
+    &[aria-pressed='true'] {
+      @include controls.selected-button;
+    }
+
+    @include controls.button;
+  }
+
+  small {
+    max-width: 24ch;
+    padding: 4px 8px;
+
+    color: controls.$muted-text;
+    font-size: 0.8125rem;
+  }
+}
+
+@supports not (position-area: block-end span-inline-end) {
+  .Panel {
+    max-width: calc(100vw - 24px);
+    max-height: calc(100dvh - 24px);
+    inset: 12px auto auto 12px;
+  }
+}

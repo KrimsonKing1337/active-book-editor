@@ -1,3 +1,5 @@
+import { CommandPopover } from '../CommandPopover/CommandPopover';
+
 import type { BuildState } from '../../@types';
 
 import type {
@@ -13,7 +15,7 @@ import {
   ProjectControls,
   ViewControls,
   InsertControls,
-  LibraryControls,
+  LibraryComponents,
 } from './components';
 
 import styles from './Header.module.scss';
@@ -32,6 +34,7 @@ export type HeaderProps = {
   viewControls: ViewControlsProps;
   insertControls: InsertControlsProps;
   libraryControls: LibraryControlsProps;
+  mediaError?: string;
   build: HeaderBuildProp;
 };
 
@@ -41,6 +44,7 @@ export const Header = ({
   viewControls,
   insertControls,
   libraryControls,
+  mediaError,
   build,
 }: HeaderProps) => {
   const {
@@ -50,6 +54,7 @@ export const Header = ({
     onBuild,
     onPreview,
   } = build;
+  const { disabled: libraryIsDisabled, onImport } = libraryControls;
 
   const isBuilding = buildState === 'building';
   let buttonBuildLabel = 'Собрать книгу';
@@ -68,40 +73,63 @@ export const Header = ({
   }
 
   return (
-    <header className={styles.Header} data-editor-toolbar>
-      <ProjectStatus {...projectStatus} />
+    <header className={styles.Header}>
+      <div className={styles.TopRow}>
+        <ProjectStatus {...projectStatus} />
 
-      <div className={styles.Actions}>
-        <ProjectControls {...projectControls} />
-        <span className={styles.Separator} />
-        <ViewControls {...viewControls} />
-        <LibraryControls {...libraryControls} />
-        <InsertControls {...insertControls} />
+        <div className={styles.Build} role="group" aria-label="Выпуск книги">
+          <button
+            type="button"
+            disabled={buildButtonIsDisabled}
+            onClick={() => onBuild()}
+          >
+            {buttonBuildLabel}
+          </button>
 
-        <button
-          type="button"
-          disabled={buildButtonIsDisabled}
-          onClick={() => onBuild()}
-        >
-          {buttonBuildLabel}
-        </button>
+          <button
+            type="button"
+            disabled={previewButtonIsDisabled}
+            title={previewTitle}
+            aria-description={previewTitle}
+            onClick={() => onPreview()}
+          >
+            Предпросмотр
+          </button>
+        </div>
+      </div>
 
-        <button
-          type="button"
-          disabled={previewButtonIsDisabled}
-          title={previewTitle}
-          aria-description={previewTitle}
-          onClick={() => onPreview()}
-        >
-          Предпросмотр
+      <div className={styles.Tools}>
+        <div className={styles.Group} role="group" aria-label="Проект">
+          <ProjectControls {...projectControls} />
+        </div>
+
+        <div className={styles.Group} role="group" aria-label="Инструменты редактирования">
+          <CommandPopover label="Вид" keepOpenOnClick={true}>
+            <ViewControls {...viewControls} />
+          </CommandPopover>
+
+          <CommandPopover label="Вставить">
+            <InsertControls {...insertControls} />
+            <LibraryComponents {...libraryControls} />
+          </CommandPopover>
+        </div>
+
+        <button type="button" disabled={libraryIsDisabled} onClick={() => onImport()}>
+          Импортировать .tgz
         </button>
 
         {!hasProject && (
-          <small>
+          <small className={styles.PreviewHint}>
             {previewTitle}
           </small>
         )}
       </div>
+
+      {mediaError && (
+        <p className={styles.MediaError} role="alert">
+          {mediaError}
+        </p>
+      )}
     </header>
   );
 };

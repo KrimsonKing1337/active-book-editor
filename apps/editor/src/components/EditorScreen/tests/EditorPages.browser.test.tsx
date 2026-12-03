@@ -103,10 +103,12 @@ afterEach(async () => {
 });
 
 test('edits, reorders, saves and reopens three independent pages with isolated history', async () => {
+  await page.getByRole('button', { name: 'Действия страницы', exact: true }).click();
   await expect.element(page.getByRole('button', {
-    name: 'Удалить страницу 1',
+    name: 'Удалить текущую страницу',
     exact: true,
   })).toBeDisabled();
+  await userEvent.keyboard('{Escape}');
   await typeText('Первая история');
   await saveBook();
   const firstBook = await project.readDocument();
@@ -178,10 +180,8 @@ test('edits, reorders, saves and reopens three independent pages with isolated h
     beforeMove.pages[1].id,
   ]);
   expect(moved.pages[1]).toEqual(beforeMove.pages[2]);
-  await page.getByRole('button', {
-    name: 'Удалить страницу 2',
-    exact: true,
-  }).click();
+  await page.getByRole('button', { name: 'Действия страницы', exact: true }).click();
+  await page.getByRole('button', { name: 'Удалить текущую страницу', exact: true }).click();
   await confirmPageChange('Удалить страницу 2?');
   await expect.element(editorText()).toHaveTextContent('Вторая история');
   const deleted = await saveBook();
@@ -199,15 +199,16 @@ test('edits, reorders, saves and reopens three independent pages with isolated h
   await expect.element(editorText()).toHaveTextContent('Первая история');
   await selectPage(2);
   await expect.element(editorText()).toHaveTextContent('Вторая история');
-  await page.getByRole('button', {
-    name: 'Удалить страницу 1',
-    exact: true,
-  }).click();
+  await selectPage(1);
+  await page.getByRole('button', { name: 'Действия страницы', exact: true }).click();
+  await page.getByRole('button', { name: 'Удалить текущую страницу', exact: true }).click();
   await confirmPageChange('Удалить страницу 1?');
+  await page.getByRole('button', { name: 'Действия страницы', exact: true }).click();
   await expect.element(page.getByRole('button', {
-    name: 'Удалить страницу 1',
+    name: 'Удалить текущую страницу',
     exact: true,
   })).toBeDisabled();
+  await userEvent.keyboard('{Escape}');
   await expect.element(page.getByText('1 из 1', { exact: true })).toBeVisible();
 }, 60_000);
 
@@ -407,10 +408,12 @@ test('new project replaces the book with one fresh author page', async () => {
   }).click();
   expect(window.confirm).toHaveBeenCalled();
   await expect.element(editorText()).not.toHaveTextContent('Несохранённая история');
+  await page.getByRole('button', { name: 'Действия страницы', exact: true }).click();
   await expect.element(page.getByRole('button', {
-    name: 'Удалить страницу 1',
+    name: 'Удалить текущую страницу',
     exact: true,
   })).toBeDisabled();
+  await userEvent.keyboard('{Escape}');
   const next = await saveBook();
   expect(next.pages).toHaveLength(1);
   expect(next.pages[0].id).not.toBe(previous);
@@ -738,7 +741,9 @@ test('book effect edits follow its UUID across pages and survive an empty scope'
   expect(saved.effects[1].id).not.toBe(id);
   expect(saved.effects[1].pageIds).toEqual(saved.effects[0].pageIds);
   expect(saved.effects[1].options).toEqual(saved.effects[0].options);
-  await page.getByRole('button', { name: 'Удалить страницу 1', exact: true }).click();
+  await selectPage(1);
+  await page.getByRole('button', { name: 'Действия страницы', exact: true }).click();
+  await page.getByRole('button', { name: 'Удалить текущую страницу', exact: true }).click();
   const removal = page.getByRole('dialog', { name: 'Удалить страницу 1?' });
   expect(removal.getByText('Эффект останется без назначенных страниц', { exact: true }).all()).toHaveLength(2);
   await confirmPageChange('Удалить страницу 1?');

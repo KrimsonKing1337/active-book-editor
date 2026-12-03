@@ -1,10 +1,21 @@
-import { render, screen } from '@testing-library/react';
+import {
+  cleanup,
+  render,
+  screen,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { expect, test } from 'vitest';
+import {
+  afterEach,
+  expect,
+  test,
+} from 'vitest';
+import { page } from 'vitest/browser';
 
 import { Header } from '../Header';
 
 import { createHeaderFixture } from './fixture';
+
+afterEach(cleanup);
 
 test('renders project status without issuing commands and forwards New, Open and Save once', async () => {
   const {
@@ -71,6 +82,8 @@ test('keeps view labels, pressed states and their distinct availability rules', 
   } = createHeaderFixture();
   const user = userEvent.setup();
   const { rerender } = render(<Header {...busyProps} />);
+
+  await page.getByRole('button', { name: 'Вид', exact: true }).click();
   const controls = [
     {
       show: 'Показать структуру',
