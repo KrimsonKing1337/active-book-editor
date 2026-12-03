@@ -331,6 +331,13 @@ test('nested Escape, stand navigation and closing maintain focus ownership', asy
   await expect.element(button('Развернуть окно')).toHaveFocus();
   await userEvent.keyboard('{Enter}');
   await expect.element(button('Свернуть окно')).toHaveFocus();
+
+  const remove = button('Удалить эффект');
+
+  (remove.element() as HTMLButtonElement).focus();
+  await userEvent.keyboard('{Enter}');
+  await expect.element(catalogHeading).toHaveFocus();
+  await expect.element(row).not.toBeInTheDocument();
   await userEvent.keyboard('{Escape}');
   await expect.element(dialog()).not.toBeInTheDocument();
   await expect.element(button('Эффекты страницы')).toHaveFocus();
