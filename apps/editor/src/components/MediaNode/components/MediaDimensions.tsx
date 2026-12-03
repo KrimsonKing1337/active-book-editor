@@ -1,5 +1,7 @@
 import type { BookMediaAttributes } from '@active-book/types';
 
+import styles from '../MediaNode.module.scss';
+
 type MediaDimensionsProps = {
   attrs: BookMediaAttributes;
   onChange: (attributes: Record<string, unknown>) => void;
@@ -78,37 +80,39 @@ export const MediaDimensions = ({ attrs, onChange }: MediaDimensionsProps) => {
 
   return (
     <>
-      <label>
-        <span>
-          Ширина
-        </span>
+      <div className={styles.Width}>
+        <label>
+          <span>
+            Ширина
+          </span>
 
-        <input
-          type="number"
-          min={0.01}
-          max={maximum}
-          step="any"
-          value={widthValue}
-          placeholder="100"
-          onChange={(e) => changeWidth(e.target.value)}
-        />
-      </label>
+          <input
+            type="number"
+            min={0.01}
+            max={maximum}
+            step="any"
+            value={widthValue}
+            placeholder="100"
+            onChange={(e) => changeWidth(e.target.value)}
+          />
+        </label>
 
-      <label>
-        <span>
-          Единица ширины
-        </span>
+        <label>
+          <span>
+            Ед.
+          </span>
 
-        <select value={unit} onChange={(e) => changeUnit(e.target.value)}>
-          <option value="%">
-            % области содержимого
-          </option>
+          <select aria-label="Единица ширины" value={unit} onChange={(e) => changeUnit(e.target.value)}>
+            <option value="%">
+              %
+            </option>
 
-          <option value="px">
-            Пиксели
-          </option>
-        </select>
-      </label>
+            <option value="px">
+              px
+            </option>
+          </select>
+        </label>
+      </div>
 
       <label>
         <span>

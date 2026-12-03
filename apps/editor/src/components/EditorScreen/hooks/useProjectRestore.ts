@@ -8,7 +8,7 @@ import { restoreLastProject } from '@project/projectService';
 
 import { useAsyncEffect } from '@hooks/useAsyncEffect';
 
-import { getProjectErrorMessage } from '../utils';
+import { type ProjectOpenIssue, describeProjectOpenIssue } from '../projectOpenIssue';
 
 import type { StateSetter } from './@types';
 
@@ -19,6 +19,7 @@ type UseProjectRestoreParams = {
   setPendingRestore: StateSetter<PendingLocalProject | null>;
   setIsProjectBusy: StateSetter<boolean>;
   setProjectMessage: StateSetter<string>;
+  setProjectOpenIssue: StateSetter<ProjectOpenIssue | null>;
 };
 
 export const useProjectRestore = ({
@@ -28,6 +29,7 @@ export const useProjectRestore = ({
   setPendingRestore,
   setIsProjectBusy,
   setProjectMessage,
+  setProjectOpenIssue,
 }: UseProjectRestoreParams): void => {
   useAsyncEffect(async (signal) => {
     if (!editor) {
@@ -45,6 +47,7 @@ export const useProjectRestore = ({
         replaceDocument(result.openedProject.document);
         setProject(result.openedProject.project);
         setProjectMessage('Последний проект открыт');
+        setProjectOpenIssue(null);
       } else if (result.status === 'permission-required') {
         setPendingRestore(result.project);
         setProjectMessage(`Нужно разрешение, чтобы снова открыть «${result.project.name}»`);
@@ -60,7 +63,8 @@ export const useProjectRestore = ({
 
       console.error('[project] Restore failed.', error);
 
-      setProjectMessage(getProjectErrorMessage(error));
+      setProjectMessage('Новый несохранённый проект');
+      setProjectOpenIssue(describeProjectOpenIssue('Не удалось восстановить последний проект', error));
     } finally {
       if (!signal.aborted) {
         editor.setEditable(true);

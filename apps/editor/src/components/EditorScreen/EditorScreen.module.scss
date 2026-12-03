@@ -1,3 +1,5 @@
+@use '@styles/controls';
+
 .EditorScreen {
   display: flex;
   flex-direction: column;
@@ -135,4 +137,46 @@
 
 .PreviewNotice {
   padding: 8px 12px;
+}
+
+.ProjectOpenError {
+  display: grid;
+  gap: 4px;
+  padding: 8px 16px;
+
+  color: #eee;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+
+  background: #2b2220;
+  border-top: 1px solid #735346;
+
+  [role='alert'] {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 12px;
+  }
+
+  strong {
+    color: #ffce90;
+  }
+
+  summary {
+    width: fit-content;
+
+    color: #c3d6f2;
+
+    cursor: pointer;
+
+    @include controls.focus-ring;
+  }
+
+  code {
+    display: block;
+    max-height: 22dvh;
+    margin-top: 4px;
+    overflow: auto;
+
+    white-space: pre-wrap;
+  }
 }

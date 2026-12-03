@@ -15,10 +15,20 @@ export class ExistingProjectError extends Error {
 }
 
 export class InvalidProjectError extends Error {
+  public directoryName?: string;
+
   constructor(message = 'The selected directory is not a valid Active Book project.', options?: ErrorOptions) {
     super(message, options);
 
     this.name = 'InvalidProjectError';
+  }
+}
+
+export class ProjectOpenError extends Error {
+  constructor(public readonly directoryName: string, cause: unknown) {
+    super(`Could not load project from "${directoryName}".`, { cause });
+
+    this.name = 'ProjectOpenError';
   }
 }
 

@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 
 import { isContentAssetPath, contentMediaFormat } from '@root/packages/book-builder/src/content';
 
+import styles from '../MediaNode.module.scss';
+
 type MediaPosterProps = {
   value: string | null | undefined;
   onChange: (attrs: Record<string, unknown>) => void;
@@ -42,7 +44,7 @@ export const MediaPoster = ({ value, onChange }: MediaPosterProps) => {
   };
 
   return (
-    <label>
+    <label className={styles.WideField}>
       <span>
         Постер (путь в assets/)
       </span>

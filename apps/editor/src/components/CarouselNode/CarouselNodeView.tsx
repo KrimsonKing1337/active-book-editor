@@ -61,25 +61,32 @@ export const CarouselNodeView = ({
 
   return (
     <NodeViewWrapper className={styles.Carousel} data-editor-carousel>
-      <div className={styles.Controls} contentEditable={false}>
+      <div
+        className={styles.Controls}
+        contentEditable={false}
+        role="group"
+        aria-label="Настройки карусели"
+      >
         <button type="button" onClick={selectCarousel}>
           Выделить карусель
         </button>
 
-        {slides.map((slide) => {
-          const label = `Слайд ${slide + 1}`;
+        <div className={styles.SlideList} role="group" aria-label="Слайды">
+          {slides.map((slide) => {
+            const label = `Слайд ${slide + 1}`;
 
-          return (
-            <button
-              key={slide}
-              type="button"
-              aria-pressed={index === slide}
-              onClick={() => select(slide)}
-            >
-              {label}
-            </button>
-          );
-        })}
+            return (
+              <button
+                key={slide}
+                type="button"
+                aria-pressed={index === slide}
+                onClick={() => select(slide)}
+              >
+                {label}
+              </button>
+            );
+          })}
+        </div>
 
         <button type="button" onClick={() => change('add')}>
           Добавить слайд

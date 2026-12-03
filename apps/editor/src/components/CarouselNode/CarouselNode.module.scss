@@ -1,21 +1,32 @@
+@use '@styles/controls';
+
 .Carousel {
   margin-block: 12px;
+}
 
-  padding: 8px;
-
-  border: 1px solid currentColor;
-  border-radius: 4px;
+.Controls,
+.SlideList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+  min-width: 0;
 }
 
 .Controls {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
   margin-bottom: 8px;
 
-  button[aria-pressed='true'] {
-    outline: 2px solid currentColor;
+  button {
+    overflow-wrap: anywhere;
+
+    &[aria-pressed='true'] {
+      @include controls.selected-button;
+    }
+
+    @include controls.button(32px, 4px 8px);
   }
+
+  @include controls.inline-editor-surface;
 }
 
 .Content {

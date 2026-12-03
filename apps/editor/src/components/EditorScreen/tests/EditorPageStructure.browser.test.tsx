@@ -85,8 +85,8 @@ test('inserting in a range can be canceled with Escape or confirmed and reopened
   await insert.click();
   const dialog = page.getByRole('dialog', { name: 'Вставить страницу перед страницей 3?' });
   await expect.element(dialog.getByText(effect.name, { exact: true })).toBeVisible();
-  await expect.element(dialog.getByText('Страницы до операции — 2–4', { exact: true })).toBeVisible();
-  await expect.element(dialog.getByText('Страницы после операции — 2, 4–5', { exact: true })).toBeVisible();
+  await expect.element(dialog.getByText('2–4', { exact: true })).toBeVisible();
+  await expect.element(dialog.getByText('2, 4–5', { exact: true })).toBeVisible();
   await expect.element(dialog.getByRole('button', { name: 'Отмена' })).toHaveFocus();
   expect(pageIds()).toEqual([
     'A',
@@ -110,7 +110,7 @@ test('inserting in a range can be canceled with Escape or confirmed and reopened
 
   await button('Страница 3 — действия').click();
   await insert.click();
-  await dialog.getByRole('button', { name: 'Продолжить' }).click();
+  await dialog.getByRole('button', { name: 'Вставить страницу' }).click();
   await expect.element(button('Страница 3')).toHaveAttribute('aria-current', 'page');
   await expect.element(editorText()).not.toHaveTextContent('C');
   const inserted = await saveBook();
@@ -167,7 +167,7 @@ test('copy explains scope inheritance without blocking unless the insertion chan
   await expect.element(dialog.getByText('Копия не наследует назначенные исходной странице эффекты')).toBeVisible();
   await expect.element(dialog.getByText(effect.name, { exact: true })).toBeVisible();
   expect(pageIds()).toEqual(saved.pages.map(({ id }) => id));
-  await dialog.getByRole('button', { name: 'Продолжить' }).click();
+  await dialog.getByRole('button', { name: 'Копировать страницу' }).click();
   await expect.element(button('Страница 2')).toHaveAttribute('aria-current', 'page');
   const confirmed = await saveBook();
   expect(confirmed.pages[1].document).toEqual(confirmed.pages[0].document);
@@ -200,7 +200,7 @@ test('adjacent commands extend scope with the current effects filter hiding the 
   await button('Страница 2 — действия').click();
   (fromNext.element() as HTMLButtonElement).focus();
   await userEvent.keyboard('{Enter}');
-  await expect.element(page.getByRole('button', { name: 'Продолжить', exact: true })).not.toBeInTheDocument();
+  await expect.element(page.getByRole('dialog', { name: /страницу.*\?$/ })).not.toBeInTheDocument();
   await effects.getByRole('button', { name: 'Закрыть', exact: true }).click();
   const saved = await saveBook();
 
@@ -234,17 +234,25 @@ test('deleting a separator shows merged ranges and lost assignments in one confi
   await button('Страница 2 — действия').click();
   await button('Удалить текущую страницу').click();
   const dialog = page.getByRole('dialog', { name: 'Удалить страницу 2?' });
-  await expect.element(dialog.getByText(grouped.id, { exact: false })).toBeVisible();
-  await expect.element(dialog.getByText(unassigned.id, { exact: false })).toBeVisible();
-  await expect.element(dialog.getByText('Страницы после операции — 1–2')).toBeVisible();
-  await expect.element(dialog.getByText('Эффект останется без назначенных страниц')).toBeVisible();
+  await expect.element(dialog.getByText('Затронуто эффектов — 2', { exact: true })).toBeVisible();
+  await expect.element(dialog.getByText('Останутся без страниц — 1', { exact: true })).toBeVisible();
+  const groupedRow = dialog.getByRole('listitem').filter({ hasText: 'Вибрация · № 1' });
+  const unassignedRow = dialog.getByRole('listitem').filter({ hasText: 'Вибрация · № 2' });
+
+  await expect.element(groupedRow.getByText('1–2', { exact: true })).toBeVisible();
+  await expect.element(groupedRow.getByText('Изменится непрерывность области действия')).toBeVisible();
+  await expect.element(unassignedRow.getByText('Эффект останется без назначенных страниц')).toBeVisible();
+  await groupedRow.getByText('UUID эффекта', { exact: true }).click();
+  await unassignedRow.getByText('UUID эффекта', { exact: true }).click();
+  await expect.element(groupedRow.getByText(grouped.id, { exact: true })).toBeVisible();
+  await expect.element(unassignedRow.getByText(unassigned.id, { exact: true })).toBeVisible();
   expect(page.getByRole('dialog').all()).toHaveLength(1);
   expect(pageIds()).toEqual([
     'A',
     'X',
     'C',
   ]);
-  await dialog.getByRole('button', { name: 'Продолжить' }).click();
+  await dialog.getByRole('button', { name: 'Удалить страницу' }).click();
 
   await expect.element(dialog).not.toBeInTheDocument();
   await expect.element(button('Страница 2')).toHaveAttribute('aria-current', 'page');

@@ -1,91 +1,169 @@
+@use '@styles/controls';
+
 .Dialog {
   position: fixed;
 
+  flex-direction: column;
   width: min(560px, calc(100% - 32px));
   max-height: calc(100dvh - 32px);
   margin: auto;
-  padding: 24px;
-  overflow: auto;
+  padding: 0;
+  overflow: hidden;
 
-  color: #f5f5f5;
+  color: controls.$text;
 
   background: #202020;
-  border: 1px solid #555;
+  border: 1px solid #676767;
   border-radius: 12px;
   box-shadow: 0 24px 80px rgb(0 0 0 / 55%);
   inset: 0;
+
+  &[open] {
+    display: flex;
+  }
 
   &::backdrop {
     background: rgb(0 0 0 / 70%);
   }
 
   h2 {
-    margin: 0 0 16px;
+    margin: 0;
 
     font-size: 19px;
   }
 
   p {
-    margin: 8px 0;
+    margin: 6px 0 0;
 
-    color: #e0e0e0;
-    line-height: 1.5;
+    color: #ddd;
+    font-size: 0.875rem;
+    line-height: 1.45;
   }
 }
 
+.Header,
+.Actions {
+  padding: 12px 16px;
+}
+
+.Summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
 .Consequences {
-  max-height: min(42dvh, 28rem);
-  margin: 12px 0;
+  min-height: 0;
+  max-height: min(56dvh, 30rem);
+  margin: 0 12px;
+  padding: 8px 4px;
   overflow: auto;
+  overscroll-behavior: contain;
+
+  h3 {
+    margin: 0 0 4px;
+
+    color: controls.$muted-text;
+    font-size: 0.8125rem;
+    font-weight: 500;
+  }
+
+  @include controls.focus-ring;
+}
+
+.Effects {
+  margin: 0;
+  padding: 0;
 
   overflow-wrap: anywhere;
 
-  ul {
-    margin: 0;
-    padding: 0;
-
-    list-style: none;
-  }
+  list-style: none;
 
   li {
-    padding: 8px 10px;
+    display: grid;
+    gap: 3px;
+    padding: 8px 0;
 
-    border-bottom: 1px solid #555;
+    font-size: 0.875rem;
+
+    border-top: 1px solid #535353;
+  }
+}
+
+.EffectLabel,
+.Change,
+.Technical {
+  color: controls.$muted-text;
+  font-size: 0.8125rem;
+}
+
+.Ranges {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+
+  color: #cfdff7;
+
+  > :nth-child(2) {
+    flex-shrink: 0;
+  }
+}
+
+.Loss {
+  color: #ffce90;
+}
+
+.Technical {
+  summary {
+    width: fit-content;
+
+    cursor: pointer;
+
+    @include controls.focus-ring;
   }
 
-  small {
+  code {
     display: block;
-    margin-bottom: 4px;
-
-    color: #ccc;
+    margin-top: 3px;
   }
 }
 
 .Actions {
   display: flex;
-  gap: 10px;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  gap: 8px;
   justify-content: flex-end;
-  margin-top: 16px;
+
+  border-top: 1px solid #535353;
 
   button {
-    padding: 9px 14px;
-
-    color: #f5f5f5;
-
-    background: #303030;
-    border: 1px solid #777;
-    border-radius: 6px;
-
-    cursor: pointer;
+    @include controls.button(34px, 5px 12px);
   }
 
   button:last-child {
-    color: #111;
+    background: controls.$selected-background;
+    border-color: controls.$selected-border;
 
-    background: #f2f2f2;
+    &:hover {
+      background: #405d86;
+    }
+
+    &:active {
+      background: #283d60;
+    }
   }
 
-  button:hover {
-    border-color: #f2f2f2;
+  button[data-destructive='true'] {
+    background: #832f35;
+    border-color: #eca0a3;
+
+    &:hover {
+      background: #9c3d44;
+    }
+
+    &:active {
+      background: #70252b;
+    }
   }
 }

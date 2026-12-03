@@ -67,3 +67,20 @@ $control-radius: 6px;
   font-size: 1.125rem;
   line-height: 1;
 }
+
+@mixin inline-editor-surface {
+  min-width: 0;
+  padding: 10px 12px;
+
+  color: $text;
+  font: normal 400 0.875rem/1.4 Inter, system-ui, sans-serif;
+  letter-spacing: normal;
+  text-align: start;
+  text-transform: none;
+  text-indent: 0;
+
+  background: #202020;
+  border: 1px solid #676767;
+  border-radius: $control-radius;
+  color-scheme: dark;
+}

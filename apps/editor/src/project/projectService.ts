@@ -2,6 +2,8 @@ import type { BookDocument } from '@active-book/book-builder/book';
 
 import {
   FileSystemAccessUnsupportedError,
+  InvalidProjectError,
+  ProjectOpenError,
   isAbortError,
 } from './errors';
 
@@ -83,7 +85,15 @@ const openProjectFromHandle = async (
   remember = true,
 ): Promise<OpenedBookProject> => {
   const storage = new LocalProjectStorage(directoryHandle);
-  const document = await storage.readBook();
+  const document = await storage.readBook().catch((error: unknown) => {
+    if (error instanceof InvalidProjectError) {
+      error.directoryName = directoryHandle.name;
+
+      throw error;
+    }
+
+    throw new ProjectOpenError(directoryHandle.name, error);
+  });
 
   if (remember) {
     await rememberProject(directoryHandle);
@@ -149,24 +159,15 @@ export const restoreLastProject = async (): Promise<RestoreLastProjectResult> =>
     };
   }
 
-  const permission = await queryWritePermission(directoryHandle);
+  const permission = await queryWritePermission(directoryHandle).catch((error: unknown) => {
+    throw new ProjectOpenError(directoryHandle.name, error);
+  });
 
   if (permission === 'granted') {
-    try {
-      return {
-        status: 'opened',
-        openedProject: await openProjectFromHandle(directoryHandle, false),
-      };
-    } catch (error) {
-      console.warn('[project] Could not restore the last project.', error);
-
-
-      await forgetProject();
-
-      return {
-        status: 'unavailable',
-      };
-    }
+    return {
+      status: 'opened',
+      openedProject: await openProjectFromHandle(directoryHandle, false),
+    };
   }
 
   if (permission === 'prompt' || permission === 'denied') {
@@ -189,7 +190,9 @@ export const restoreLastProject = async (): Promise<RestoreLastProjectResult> =>
 export const continueLastProject = async (
   pendingProject: PendingLocalProject,
 ): Promise<OpenedBookProject | null> => {
-  const permission = await requestWritePermission(pendingProject.directoryHandle);
+  const permission = await requestWritePermission(pendingProject.directoryHandle).catch((error: unknown) => {
+    throw new ProjectOpenError(pendingProject.name, error);
+  });
 
   if (permission !== 'granted') {
     return null;

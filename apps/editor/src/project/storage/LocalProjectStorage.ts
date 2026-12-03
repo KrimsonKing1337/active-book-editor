@@ -140,8 +140,8 @@ export class LocalProjectStorage implements ProjectStorage {
 
     try {
       document = JSON.parse(raw);
-    } catch {
-      throw new InvalidProjectError('book.json содержит некорректный JSON.');
+    } catch (error) {
+      throw new InvalidProjectError('book.json содержит некорректный JSON.', { cause: error });
     }
 
     try {
