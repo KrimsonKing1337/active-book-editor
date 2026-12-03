@@ -7,7 +7,7 @@ import {
   test,
   vi,
 } from 'vitest';
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 
 import { compileBookDocument } from '@active-book/book-builder/bookPreparation';
 
@@ -293,6 +293,64 @@ test('a resized effect window keeps its commands and range draft available', asy
   } finally {
     localStorage.removeItem(geometryKey);
   }
+});
+
+test('nested Escape, stand navigation and closing maintain focus ownership', async () => {
+  const effect = scopeEffect(['a'], 'Ритм');
+
+  await openBook(structureBook([
+    'a',
+    'b',
+    'c',
+  ], [effect]));
+  const catalogHeading = dialog().getByRole('heading', { name: 'Каталог эффектов' });
+  const create = button('Создать эффект в корне');
+
+  await expect.element(catalogHeading).toHaveFocus();
+  (create.element() as HTMLButtonElement).focus();
+  await userEvent.keyboard('{Enter}');
+  await expect.element(button('Звук')).toHaveFocus();
+  await userEvent.keyboard('{Escape}');
+  await expect.element(create).toHaveFocus();
+  await expect.element(dialog()).toBeVisible();
+
+  const row = dialog().getByRole('button', { name: /^Ритм / });
+
+  (row.element() as HTMLButtonElement).focus();
+  await userEvent.keyboard('{Enter}');
+  await expect.element(dialog().getByRole('heading', { name: 'Ритм' })).toHaveFocus();
+  const stand = button('Открыть стенд');
+
+  (stand.element() as HTMLButtonElement).focus();
+  await userEvent.keyboard('{Enter}');
+  await expect.element(button('Вернуться к странице')).toBeVisible();
+  await userEvent.keyboard('{Escape}');
+  await expect.element(stand).toBeVisible();
+
+  await button('Свернуть окно').click();
+  await expect.element(button('Развернуть окно')).toHaveFocus();
+  await userEvent.keyboard('{Enter}');
+  await expect.element(button('Свернуть окно')).toHaveFocus();
+  await userEvent.keyboard('{Escape}');
+  await expect.element(dialog()).not.toBeInTheDocument();
+  await expect.element(button('Эффекты страницы')).toHaveFocus();
+});
+
+test('changing page outside the effects window leaves focus on the page strip', async () => {
+  const effect = scopeEffect(['a'], 'Только первая');
+
+  await openBook(structureBook([
+    'a',
+    'b',
+    'c',
+  ], [effect]));
+  await dialog().getByRole('button', { name: /^Только первая / }).click();
+  const first = button('Страница 1');
+
+  (first.element() as HTMLButtonElement).focus();
+  await userEvent.keyboard('{ArrowRight}');
+  await expect.element(button('Страница 2')).toHaveFocus();
+  await expect.element(dialog().getByRole('heading', { name: 'Каталог эффектов' })).toBeVisible();
 });
 
 const scopeWithoutFolder = ({ folderId: _folder, ...effect }: ReturnType<typeof scopeEffect> & {

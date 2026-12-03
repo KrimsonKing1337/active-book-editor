@@ -27,6 +27,8 @@ import { useBookPages } from '../../book/useBookPages';
 
 import type { TextBlock } from '../../@types';
 
+import { focusEditorPage, focusIfAvailable } from '../../focus';
+
 import type { ProjectOpenIssue } from '../../projectOpenIssue';
 
 import { ProjectOpenErrorNotice } from './ProjectOpenErrorNotice';
@@ -79,6 +81,7 @@ export const EditorWorkspace = () => {
   const [showSavedStatus, setShowSavedStatus] = useState(false);
   const [projectMessage, setProjectMessage] = useState('Проверяем последний открытый проект...');
   const [projectOpenIssue, setProjectOpenIssue] = useState<ProjectOpenIssue | null>(null);
+  const openProjectButtonRef = useRef<HTMLButtonElement>(null);
 
   const [showStructure, setShowStructure] = useState(() => {
     return localStorage.getItem(SHOW_STRUCTURE_STORAGE_KEY) === 'true';
@@ -345,11 +348,36 @@ export const EditorWorkspace = () => {
     showSavedStatus,
   };
 
+  const handleOpenProjectFromHeader = async () => {
+    const opener = openProjectButtonRef.current;
+    const wasFocused = document.activeElement === opener;
+
+    await handleOpenProject();
+
+    if (wasFocused) {
+      // The button was disabled during the directory picker. Wait for the React commit that enables it.
+      requestAnimationFrame(() => {
+        if (document.activeElement === document.body) {
+          focusIfAvailable(opener);
+        }
+      });
+    }
+  };
+
+  const dismissProjectError = () => {
+    setProjectOpenIssue(null);
+
+    if (!focusIfAvailable(openProjectButtonRef.current)) {
+      focusEditorPage();
+    }
+  };
+
   const headerProjectControls = {
     disabled: buttonIsDisabled,
     isProjectBusy,
     onNewProject: handleNewProject,
-    onOpenProject: handleOpenProject,
+    openButtonRef: openProjectButtonRef,
+    onOpenProject: handleOpenProjectFromHeader,
     onSaveProject: handleSaveProject,
   };
 
@@ -429,7 +457,7 @@ export const EditorWorkspace = () => {
             />
 
             {projectOpenIssue && (
-              <ProjectOpenErrorNotice issue={projectOpenIssue} onDismiss={() => setProjectOpenIssue(null)} />
+              <ProjectOpenErrorNotice issue={projectOpenIssue} onDismiss={dismissProjectError} />
             )}
 
             <ContentError key={`content-error:${session}`} editor={editor} />

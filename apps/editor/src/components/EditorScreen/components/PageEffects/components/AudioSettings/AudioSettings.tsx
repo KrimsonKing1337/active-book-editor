@@ -1,6 +1,7 @@
 import {
   type ChangeEvent,
   type ReactNode,
+  useId,
   useEffect,
   useRef,
   useState,
@@ -66,6 +67,9 @@ export const AudioSettings = ({
   onDuplicate,
   onDelete,
 }: AudioSettingsProps) => {
+  const nameLabelId = useId();
+  const nameHintId = useId();
+
   const { options } = effect;
   const { getCurrentEffects } = usePageEffects();
 
@@ -279,11 +283,13 @@ export const AudioSettings = ({
     <div className={styles.AudioSettings}>
       <div className={styles.Fields}>
         <label className={styles.Field}>
-          <span>
+          <span id={nameLabelId}>
             Название эффекта
           </span>
 
           <TextInput
+            aria-labelledby={nameLabelId}
+            aria-describedby={nameHintId}
             type="text"
             maxLength={120}
             value={effect.name}
@@ -291,7 +297,7 @@ export const AudioSettings = ({
             placeholder="Например, звук дождя"
           />
 
-          <small>
+          <small id={nameHintId}>
             Имя в каталоге
           </small>
         </label>

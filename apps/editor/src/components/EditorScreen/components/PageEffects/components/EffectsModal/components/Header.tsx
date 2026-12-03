@@ -6,6 +6,7 @@ import styles from '../EffectsModal.module.scss';
 
 type HeaderProps = {
   headingRef: Ref<HTMLHeadingElement>;
+  collapseRef: Ref<HTMLButtonElement>;
   title: string;
   description: string;
   isCollapsed: boolean;
@@ -22,6 +23,7 @@ type HeaderProps = {
 
 export const Header = ({
   headingRef,
+  collapseRef,
   title,
   description,
   isCollapsed,
@@ -62,7 +64,9 @@ export const Header = ({
       <div className={styles.WindowActions}>
         <Button
           className={styles.Close}
+          ref={collapseRef}
           aria-label={collapseLabel}
+          aria-expanded={!isCollapsed}
           title={collapseLabel}
           onClick={onToggleCollapsed}
         >

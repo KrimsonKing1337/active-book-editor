@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ReactNode, RefObject } from 'react';
 
 import type { AuthoredEffect, EffectFolder } from '@active-book/types';
 
@@ -16,6 +16,7 @@ export type OnAddEffectDefinition = {
 };
 
 export type EffectsModalProps = {
+  openerRef: RefObject<HTMLButtonElement | null>;
   catalog: CatalogAccess;
   pageId: string;
   project: BookProject | null;

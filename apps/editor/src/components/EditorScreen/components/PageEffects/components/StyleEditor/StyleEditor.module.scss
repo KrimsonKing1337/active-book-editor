@@ -192,6 +192,10 @@
     border: 0;
     cursor: pointer;
 
+    &[aria-selected='true'] {
+      color: #b6d2ff;
+    }
+
     &:hover,
     &[data-active='true'] {
       background: #555;

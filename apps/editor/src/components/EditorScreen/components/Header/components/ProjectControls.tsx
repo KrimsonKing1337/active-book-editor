@@ -1,6 +1,9 @@
+import type { Ref } from 'react';
+
 export type ProjectControlsProps = {
   disabled: boolean;
   isProjectBusy: boolean;
+  openButtonRef?: Ref<HTMLButtonElement>;
   onNewProject: () => Promise<void>;
   onOpenProject: () => Promise<void>;
   onSaveProject: () => Promise<void>;
@@ -9,6 +12,7 @@ export type ProjectControlsProps = {
 export const ProjectControls = ({
   disabled,
   isProjectBusy,
+  openButtonRef,
   onNewProject,
   onOpenProject,
   onSaveProject,
@@ -25,7 +29,12 @@ export const ProjectControls = ({
         Новый проект
       </button>
 
-      <button type="button" disabled={disabled} onClick={() => onOpenProject()}>
+      <button
+        ref={openButtonRef}
+        type="button"
+        disabled={disabled}
+        onClick={() => onOpenProject()}
+      >
         Открыть проект
       </button>
 

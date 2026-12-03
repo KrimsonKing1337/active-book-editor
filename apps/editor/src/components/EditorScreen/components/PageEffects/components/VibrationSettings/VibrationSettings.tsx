@@ -1,4 +1,8 @@
-import { type ChangeEvent, type ReactNode } from 'react';
+import {
+  type ChangeEvent,
+  type ReactNode,
+  useId,
+} from 'react';
 
 import type { EffectAutoPlay } from '@active-book/types';
 
@@ -42,6 +46,9 @@ export const VibrationSettings = ({
   onDuplicate,
   onDelete,
 }: VibrationSettingsProps) => {
+  const nameLabelId = useId();
+  const nameHintId = useId();
+
   const { options } = effect;
 
   const { vibrationOn, vibrationOff } = useVibration();
@@ -126,11 +133,13 @@ export const VibrationSettings = ({
     <div className={styles.VibrationSettings}>
       <div className={styles.Fields}>
         <label className={styles.Field}>
-          <span>
+          <span id={nameLabelId}>
             Название эффекта
           </span>
 
           <TextInput
+            aria-labelledby={nameLabelId}
+            aria-describedby={nameHintId}
             type="text"
             maxLength={120}
             value={effect.name}
@@ -138,7 +147,7 @@ export const VibrationSettings = ({
             onChange={handleNameChange}
           />
 
-          <small>
+          <small id={nameHintId}>
             Подпись на плитке эффекта, не попадает в сборку
           </small>
         </label>

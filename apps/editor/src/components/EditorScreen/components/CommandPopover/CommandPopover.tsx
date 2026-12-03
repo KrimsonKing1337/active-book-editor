@@ -3,9 +3,12 @@ import {
   type ReactNode,
   type ToggleEvent,
   useId,
+  useRef,
 } from 'react';
 
 import classNames from 'classnames';
+
+import { focusIfAvailable } from '../../focus';
 
 import styles from './CommandPopover.module.scss';
 
@@ -26,6 +29,7 @@ export const CommandPopover = ({
 }: CommandPopoverProps) => {
   const panelId = useId();
   const triggerId = useId();
+  const triggerRef = useRef<HTMLButtonElement>(null);
 
   const panelClassNames = classNames(styles.Panel, {
     [styles.alignEnd]: alignEnd,
@@ -49,13 +53,20 @@ export const CommandPopover = ({
     const panel = e.currentTarget;
 
     if (command && panel.matches(':popover-open')) {
+      const hadFocus = panel.contains(document.activeElement);
+
       panel.hidePopover();
+
+      if (hadFocus && document.activeElement === document.body) {
+        focusIfAvailable(triggerRef.current);
+      }
     }
   };
 
   return (
     <>
       <button
+        ref={triggerRef}
         id={triggerId}
         className={styles.Trigger}
         type="button"

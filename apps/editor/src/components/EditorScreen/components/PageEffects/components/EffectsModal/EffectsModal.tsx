@@ -1,5 +1,7 @@
 import {
   type ReactNode,
+  type FocusEvent,
+  type KeyboardEvent,
   type UIEvent,
   Fragment,
   useLayoutEffect,
@@ -10,6 +12,8 @@ import {
 import { createPortal } from 'react-dom';
 
 import { Rnd } from 'react-rnd';
+
+import { focusEditorPage, focusIfAvailable } from '../../../../focus';
 
 import { usePageEffects } from '../../context';
 
@@ -44,6 +48,7 @@ import {
 import styles from './EffectsModal.module.scss';
 
 export const EffectsModal = ({
+  openerRef,
   catalog,
   pageId,
   project,
@@ -72,6 +77,10 @@ export const EffectsModal = ({
   const bodyRef = useRef<HTMLDivElement>(null);
   const catalogScroll = useRef(0);
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const collapseRef = useRef<HTMLButtonElement>(null);
+  const windowRef = useRef<HTMLDivElement>(null);
+  const focusWasInside = useRef(false);
+  const justOpened = useRef(true);
 
   const pageIds = pages.map(({ id }) => id);
   const folder = catalog.effectFolders.find(({ id }) => id === view?.folderId);
@@ -94,7 +103,40 @@ export const EffectsModal = ({
   const scope = useScopeInput(pageIds, { initialValue: assignedPages, ownerId: effectId });
 
   useLayoutEffect(() => {
-    headingRef.current?.focus({ preventScroll: true });
+    const panel = windowRef.current;
+
+    if (!panel) {
+      return;
+    }
+
+    return () => {
+      const active = document.activeElement;
+      const hadFocus = panel.contains(active) || (active === document.body && focusWasInside.current);
+
+      if (hadFocus) {
+        queueMicrotask(() => {
+          if (panel.isConnected || document.activeElement !== document.body) {
+            return;
+          }
+
+          if (!focusIfAvailable(openerRef.current)) {
+            focusEditorPage();
+          }
+        });
+      }
+    };
+  }, [openerRef]);
+
+  useLayoutEffect(() => {
+    const active = document.activeElement;
+    const hasPanelFocus = windowRef.current?.contains(active);
+    const lostPanelFocus = active === document.body && focusWasInside.current;
+
+    if (justOpened.current || hasPanelFocus || lostPanelFocus) {
+      focusIfAvailable(headingRef.current);
+    }
+
+    justOpened.current = false;
   }, [
     effectId,
     activeView,
@@ -137,7 +179,11 @@ export const EffectsModal = ({
 
   const handleToggleCollapsed = () => {
     void onBeforeCollapse().then((saved) => {
-      if (saved) {
+      if (saved && windowRef.current?.isConnected) {
+        if (windowRef.current.contains(document.activeElement)) {
+          focusIfAvailable(collapseRef.current);
+        }
+
         toggleCollapsed();
       }
     });
@@ -337,8 +383,45 @@ export const EffectsModal = ({
     );
   };
 
+  const handleWindowFocus = () => {
+    focusWasInside.current = true;
+  };
+
+  const handleWindowBlur = (event: FocusEvent<HTMLDivElement>) => {
+    if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) {
+      focusWasInside.current = false;
+    }
+  };
+
+  const handleWindowKey = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== 'Escape' || event.defaultPrevented) {
+      return;
+    }
+
+    if (event.currentTarget.querySelector(':popover-open')) {
+      return;
+    }
+
+    event.preventDefault();
+    event.stopPropagation();
+
+    if (isIsolated && !isCollapsed) {
+      onReturnToPage();
+    } else {
+      onClose();
+    }
+  };
+
   return createPortal(
-    <div className={styles.WorkArea} style={bounds}>
+    <div
+      ref={windowRef}
+      className={styles.WorkArea}
+      style={bounds}
+
+      onFocusCapture={handleWindowFocus}
+      onBlurCapture={handleWindowBlur}
+      onKeyDown={handleWindowKey}
+    >
       <Rnd
         className={styles.Dialog}
         dragHandleClassName={styles.Header}
@@ -354,6 +437,7 @@ export const EffectsModal = ({
       >
         <Header
           headingRef={headingRef}
+          collapseRef={collapseRef}
           title={title}
           description={description}
           isCollapsed={isCollapsed}

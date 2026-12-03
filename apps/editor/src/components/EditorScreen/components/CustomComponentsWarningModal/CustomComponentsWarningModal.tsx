@@ -1,5 +1,4 @@
 import {
-  useEffect,
   useRef,
   useState,
 } from 'react';
@@ -7,6 +6,8 @@ import {
 import type { MouseEvent, SyntheticEvent } from 'react';
 
 import { createPortal } from 'react-dom';
+
+import { useModalFocus } from '../../hooks/useModalFocus';
 
 import styles from './CustomComponentsWarningModal.module.scss';
 
@@ -19,21 +20,10 @@ export const CustomComponentsWarningModal = ({ onClose, onConfirm }: CustomCompo
   const [doNotShowAgain, setDoNotShowAgain] = useState(false);
 
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const cancelRef = useRef<HTMLButtonElement>(null);
   const mouseDownTargetRef = useRef<EventTarget | null>(null);
 
-  useEffect(() => {
-    const dialog = dialogRef.current;
-
-    if (!dialog) {
-      return;
-    }
-
-    dialog.showModal();
-
-    return () => {
-      dialog.close();
-    };
-  }, []);
+  useModalFocus(dialogRef, cancelRef);
 
   const handleCancel = (event: SyntheticEvent<HTMLDialogElement>) => {
     event.preventDefault();
@@ -86,7 +76,12 @@ export const CustomComponentsWarningModal = ({ onClose, onConfirm }: CustomCompo
       </label>
 
       <div className={styles.Actions}>
-        <button className={styles.Cancel} type="button" onClick={onClose}>
+        <button
+          ref={cancelRef}
+          className={styles.Cancel}
+          type="button"
+          onClick={onClose}
+        >
           Отмена
         </button>
 

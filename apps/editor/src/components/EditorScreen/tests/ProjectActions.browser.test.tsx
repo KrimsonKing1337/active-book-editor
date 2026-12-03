@@ -132,6 +132,7 @@ test('open failures and picker cancellation preserve the book until a repaired p
   expect(editor.getJSON()).toEqual(original);
 
   await notice.getByRole('button', { name: 'Закрыть сообщение об ошибке открытия' }).click();
+  await expect.element(open).toHaveFocus();
   await expect.element(notice).not.toBeInTheDocument();
   await expect.element(contentError).toBeVisible();
   expect(editor.getJSON()).toEqual(original);

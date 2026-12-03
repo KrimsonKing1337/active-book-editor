@@ -1,7 +1,6 @@
 import {
   type SyntheticEvent,
   type MouseEvent,
-  useEffect,
   useId,
   useRef,
 } from 'react';
@@ -9,6 +8,8 @@ import {
 import { createPortal } from 'react-dom';
 
 import type { PendingPageChange } from '../../../book/usePageStructure';
+
+import { useModalFocus } from '../../../hooks/useModalFocus';
 
 import { EffectConsequences } from './EffectConsequences';
 
@@ -57,21 +58,7 @@ export const PageChangeDialog = ({
 
   const lostAssignmentCount = lostAssignments.length;
 
-  useEffect(() => {
-    const dialog = dialogRef.current;
-
-    if (!dialog) {
-      return;
-    }
-
-    dialog.showModal();
-
-    cancelRef.current?.focus();
-
-    return () => {
-      dialog.close();
-    };
-  }, []);
+  useModalFocus(dialogRef, cancelRef);
 
   const handleCancel = (e: SyntheticEvent<HTMLDialogElement>) => {
     e.preventDefault();

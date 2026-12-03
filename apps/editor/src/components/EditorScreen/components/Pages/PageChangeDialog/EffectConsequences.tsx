@@ -87,12 +87,20 @@ export const EffectConsequences = ({ consequences }: EffectConsequencesProps) =>
               role="group"
               aria-label="Страницы до и после операции"
             >
+              <span className={styles.AssistiveLabel}>
+                До операции
+              </span>
+
               <span>
                 {beforeRanges}
               </span>
 
               <span aria-hidden="true">
                 →
+              </span>
+
+              <span className={styles.AssistiveLabel}>
+                После операции
               </span>
 
               <strong>
