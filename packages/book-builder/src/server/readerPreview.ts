@@ -55,20 +55,23 @@ export const createReaderPreview = (root: string) => {
         host: '127.0.0.1',
         headers: { 'Cache-Control': 'no-store' },
       },
-      plugins: [{
-        name: 'active-book-reader-availability',
-        configurePreviewServer(previewServer) {
-          previewServer.middlewares.use((_req, res, next) => {
-            if (!isAvailable) {
-              res.writeHead(503).end('Reader build is not available');
+      plugins: [
+        {
+          name: 'active-book-reader-availability',
+          configurePreviewServer(previewServer) {
+          // eslint-disable-next-line max-params
+            previewServer.middlewares.use((_req, res, next) => {
+              if (!isAvailable) {
+                res.writeHead(503).end('Reader build is not available');
 
-              return;
-            }
+                return;
+              }
 
-            next();
-          });
+              next();
+            });
+          },
         },
-      }],
+      ],
     });
   };
 

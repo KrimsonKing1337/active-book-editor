@@ -1,6 +1,10 @@
 import { renderHook } from '@testing-library/react';
 
-import { expect, test, vi } from 'vitest';
+import {
+  expect,
+  test,
+  vi,
+} from 'vitest';
 
 import type { AuthoredVisualEffect } from '@active-book/types';
 
