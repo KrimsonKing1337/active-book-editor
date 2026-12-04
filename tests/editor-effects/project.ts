@@ -3,6 +3,7 @@ import { page } from 'vitest/browser';
 
 import type { BookDocument } from '@active-book/book-builder/book';
 
+import { getHasPendingProjectChanges } from '@project/pendingOperations';
 import { clearLastProjectHandle } from '@project/storage';
 
 import { effectToDraft } from '@components/EditorScreen/components/PageEffects/context/drafts';
@@ -117,6 +118,9 @@ export const createProject = async ({ empty = false } = {}) => {
 
   const dispose = async () => {
     await clearLastProjectHandle();
+    // Unmount cancels future autosaves, but an open OPFS writer still has to close.
+    await expect.poll(getHasPendingProjectChanges, { message: 'Project writes must finish before OPFS cleanup' })
+      .toBe(false);
     await storageRoot.removeEntry(projectRootName, { recursive: true });
   };
 
