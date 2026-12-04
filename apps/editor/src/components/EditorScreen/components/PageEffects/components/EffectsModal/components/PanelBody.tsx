@@ -23,6 +23,11 @@ type PanelBodyProps = {
   onScroll: UIEventHandler<HTMLDivElement>;
 };
 
+type PendingFocus = {
+  target: Element;
+  activation: object;
+};
+
 export const PanelBody = ({
   content,
   notice,
@@ -33,12 +38,10 @@ export const PanelBody = ({
   settingsActivation,
   onScroll,
 }: PanelBodyProps) => {
-  const isLoading = Boolean(loadingMessage);
   const contentRef = useRef<HTMLDivElement>(null);
-  const pendingFocus = useRef<{
-    target: Element;
-    activation: object;
-  } | null>(null);
+  const pendingFocus = useRef<PendingFocus | null>(null);
+
+  const isLoading = Boolean(loadingMessage);
 
   useLayoutEffect(() => {
     const body = contentRef.current;
@@ -48,17 +51,24 @@ export const PanelBody = ({
       return;
     }
 
-    if (hidden || pendingFocus.current?.activation !== settingsActivation) {
+    const pendingFocusIsSettings= pendingFocus.current?.activation === settingsActivation;
+
+    if (hidden || !pendingFocusIsSettings) {
       pendingFocus.current = null;
     }
 
     // Move focus before inert excludes the active control from keyboard navigation.
-    const active = document.activeElement;
     const isLocking = isLoading && !body.inert;
 
-    if (isLocking && !hidden && active && body.contains(active)) {
+    const activeElement = document.activeElement;
+    const isAvailable = activeElement && body.contains(activeElement);
+
+    if (isLocking && !hidden && isAvailable) {
       if (focusIfAvailable(heading)) {
-        pendingFocus.current = { target: active, activation: settingsActivation };
+        pendingFocus.current = {
+          target: activeElement,
+          activation: settingsActivation,
+        };
       }
     }
 
@@ -66,9 +76,13 @@ export const PanelBody = ({
 
     if (!isLoading) {
       const previous = pendingFocus.current;
+
+      const isHeading = document.activeElement === heading;
+      const isAvailable = previous && body.contains(previous.target);
+
       pendingFocus.current = null;
 
-      if (previous && document.activeElement === heading && body.contains(previous.target)) {
+      if (isHeading && isAvailable) {
         focusIfAvailable(previous.target);
       }
 
@@ -82,7 +96,9 @@ export const PanelBody = ({
 
       heading.addEventListener('blur', abandonFocus);
 
-      return () => heading.removeEventListener('blur', abandonFocus);
+      return () => {
+        heading.removeEventListener('blur', abandonFocus);
+      };
     }
   }, [
     headingRef,
