@@ -345,10 +345,13 @@ test('opens a complete book with page content and a real custom TGZ, preserving 
   const moduleGate = new Promise<void>((resolve) => {
     finishModule = resolve;
   });
-  const enteredModule = vi.fn();
+  let markModuleStarted = () => {};
+  const moduleStarted = new Promise<void>((resolve) => {
+    markModuleStarted = resolve;
+  });
   vi.stubGlobal('__fixtureLibraryGate', {
     then(resolve: () => void) {
-      enteredModule();
+      markModuleStarted();
       void moduleGate.then(resolve);
     },
   });
@@ -360,7 +363,7 @@ test('opens a complete book with page content and a real custom TGZ, preserving 
     await page.getByRole('button', { name: 'Открыть проект', exact: true }).click();
     await expect.element(editorText()).toHaveTextContent('Альфа: первая страница');
     await expect.element(page.getByText('Проект открыт', { exact: true })).toBeVisible();
-    await expect.poll(() => enteredModule.mock.calls.length).toBeGreaterThan(0);
+    await moduleStarted;
     await insertMenu.click();
     await expect.element(insertBadge).not.toBeInTheDocument();
     await expect.element(page.getByTestId('custom-badge')).not.toBeInTheDocument();
