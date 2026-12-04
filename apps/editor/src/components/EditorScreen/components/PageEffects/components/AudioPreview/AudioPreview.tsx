@@ -103,7 +103,7 @@ export const AudioPreview = ({ effect, onLoadingChange }: AudioPreviewProps) => 
   }, [isLoading, onLoadingChange]);
 
   const handlePlay = () => {
-    if (!audio || !isReady) {
+    if (!audio || !isReady || isStarting) {
       return;
     }
 
@@ -143,7 +143,8 @@ export const AudioPreview = ({ effect, onLoadingChange }: AudioPreviewProps) => 
         <button
           className={styles.PlayButton}
           type="button"
-          disabled={!isReady || isStarting}
+          disabled={!isReady}
+          aria-disabled={isStarting}
           onClick={handlePlay}
         >
           {playButtonLabel}

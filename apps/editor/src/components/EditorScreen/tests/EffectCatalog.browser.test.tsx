@@ -323,8 +323,19 @@ test('nested Escape, stand navigation and closing maintain focus ownership', asy
 
   (stand.element() as HTMLButtonElement).focus();
   await userEvent.keyboard('{Enter}');
-  await expect.element(button('Вернуться к странице')).toBeVisible();
+  const returnToPage = button('Вернуться к странице');
+  await expect.element(returnToPage).toBeVisible();
+  returnToPage.element().focus();
+  await userEvent.keyboard('{Enter}');
+  const effectHeading = dialog().getByRole('heading', { name: 'Ритм' });
+
+  await expect.element(effectHeading).toHaveFocus();
+  await expect.element(stand).toBeVisible();
+  stand.element().focus();
+  await userEvent.keyboard('{Enter}');
+  await expect.element(returnToPage).toBeVisible();
   await userEvent.keyboard('{Escape}');
+  await expect.element(effectHeading).toHaveFocus();
   await expect.element(stand).toBeVisible();
 
   await button('Свернуть окно').click();

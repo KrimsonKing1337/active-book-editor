@@ -535,8 +535,14 @@ test('changes and saves the gain of a playing audio preview without replacing it
   await expect.element(settings.getByRole('button', { name: 'Остановить', exact: true })).toBeEnabled();
 
   const volume = settings.getByRole('slider', { name: 'Относительная громкость' });
+  await expect.poll(() => getAudio()?.playing()).toBe(true);
+  await expect.element(settings.getByText('Подготавливаем аудио...')).not.toBeInTheDocument();
   await expect.element(volume).toHaveAttribute('aria-valuemax', '200');
-  volume.element().focus();
+  const thumb = volume.element();
+
+  await expect.poll(() => thumb.closest('[inert]')).toBeNull();
+  thumb.focus();
+  expect(document.activeElement).toBe(thumb);
   await userEvent.keyboard('{ArrowRight}');
   await expect.element(volume).toHaveAttribute('aria-valuenow', '151');
   await expect.poll(() => getAudio()?.relativeVolume).toBe(151);

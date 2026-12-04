@@ -472,6 +472,8 @@ export const EffectsModal = ({
         <PanelBody
           hidden={isCollapsed}
           scrollRef={bodyRef}
+          headingRef={headingRef}
+          settingsActivation={settings.identity}
           loadingMessage={activeLoadingMessage}
           notice={footer}
           content={renderPanelBodyContent()}

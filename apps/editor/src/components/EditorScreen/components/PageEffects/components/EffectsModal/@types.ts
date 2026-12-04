@@ -96,6 +96,12 @@ export type FolderScope = {
   mode: ScopeMode;
 };
 
+export type SettingsActivationIdentity = {
+  effectId: string | undefined;
+  scope: string;
+  isCollapsed: boolean;
+};
+
 export type ScopeDraft = {
   value: string;
   order: string;
