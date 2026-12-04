@@ -239,6 +239,7 @@ export const useSettingsActivation = ({
   }
 
   return {
+    identity,
     loadingMessage,
     reportLoading,
     update,
