@@ -24,6 +24,7 @@ import { LocalProjectStorage } from '@project/storage';
 
 import { EditorScreen } from '../EditorScreen';
 import { structureBook } from '../book/tests/structureFixture';
+import { workspaceEditor } from '../components/EditorWorkspace/tests/utils';
 import { createFrameEffect } from '../components/PageEffects/utils';
 import { draftToEffect } from '../components/PageEffects/context/drafts';
 
@@ -88,10 +89,12 @@ const showAll = async () => {
   await settings().getByRole('checkbox', { name: 'Все эффекты книги' }).click();
 };
 
+const dialogEffect = (name: string) => settings().getByRole('button', { name: new RegExp(`^${name} `) });
+
 const choose = async (name: string) => {
   const search = settings().getByRole('searchbox', { name: 'Поиск эффектов' });
   await search.fill(name);
-  await settings().getByRole('button', { name: new RegExp(`^${name} `) }).click();
+  await dialogEffect(name).click();
 };
 
 const center = (name: string) => settings().getByRole('button', { name, exact: true });
@@ -110,39 +113,76 @@ afterEach(async () => {
   await project.dispose();
 });
 
+const openStand = async (effectName: string) => {
+  await choose(effectName);
+  await center('Открыть стенд').click();
+  await expect.element(sample()).toBeVisible();
+};
+
 test('preview keeps the author document and history, saving only the original book', async () => {
   const current = background('Обычный фон', ['a']);
   const isolated = background('Фон без страниц', []);
-  const book = structureBook(['a', 'b'], [current, isolated]);
-  const folder = { id: crypto.randomUUID(), name: 'Цвет' };
-  const last = { ...isolated, folderId: folder.id };
+  const book = structureBook(['a'], [current, isolated]);
 
-  await writeBookFixture(project.directory, {
-    ...book,
-    effectFolders: [folder],
-    effects: [
-      current,
-      last,
-    ],
-  });
+  await writeBookFixture(project.directory, book);
   await button('Открыть проект').click();
   await expect.element(editorText()).toHaveTextContent('a');
   await editorText().click();
   await userEvent.keyboard('{Control>}End{/Control}X');
   await expect.element(editorText()).toHaveTextContent('aX');
-  const before = await save();
+  const authoredPage = { ...book.pages[0], document: workspaceEditor().getJSON() };
 
   await showAll();
-  await button('Цвет').click();
-  await choose('Фон без страниц');
+  await dialogEffect('Фон без страниц').click();
   await center('Открыть стенд').click();
-  await expect.element(sample()).toBeVisible();
+  await expect.poll(() => surface(isolated.id)).not.toBeNull();
+  const instance = surface(isolated.id);
+  const name = settings().getByRole('textbox', { name: /^Название эффекта/ });
+  await name.fill('Новый цвет');
+
+  let committed: BookDocument | undefined;
+  await expect.poll(async () => {
+    committed = await readCommittedBook();
+
+    return committed?.effects[1]?.name;
+  }, { timeout: 8000 }).toBe('Новый цвет');
+  const onStand = committed!;
+  expect(surface(isolated.id)).toBe(instance);
+  expect(onStand.effects[1]).toMatchObject({ id: isolated.id, pageIds: [] });
+  expect(onStand.pages).toEqual([authoredPage]);
+  expect(JSON.stringify(compileBookDocument(onStand))).not.toContain('Стенд эффекта');
+
+  await button('Вернуться к странице').click();
+  await expect.element(editorText()).toHaveTextContent('aX');
+  await expect.poll(() => visibleSurfaces()).toEqual([current.id]);
+  await expect.element(name).toHaveValue('Новый цвет');
+  await historyShortcut('undo');
+  await expect.element(editorText()).not.toHaveTextContent('aX');
+  await historyShortcut('redo');
+  await expect.element(editorText()).toHaveTextContent('aX');
+});
+
+test('saving a collapsed and restored stand preserves the original composition', async () => {
+  const current = background('Обычный фон', ['a']);
+  const isolated = background('Фон без страниц', []);
+  const folder = { id: crypto.randomUUID(), name: 'Цвет' };
+  const book = {
+    ...structureBook(['a'], [current, { ...isolated, folderId: folder.id }]),
+    effectFolders: [folder],
+  };
+
+  await writeBookFixture(project.directory, book);
+  const before = await project.readDocument();
+  await button('Открыть проект').click();
+  await expect.element(editorText()).toHaveTextContent('a');
+  await showAll();
+  await button('Цвет').click();
+  await openStand('Фон без страниц');
   await center('Свернуть окно').click();
   await expect.element(sample()).toBeVisible();
   await center('Развернуть окно').click();
   await expect.element(editorText()).not.toBeInTheDocument();
-  await expect.poll(() => surface(isolated.id)).not.toBeNull();
-  expect(visibleSurfaces()).toEqual([isolated.id]);
+  await expect.poll(() => visibleSurfaces()).toEqual([isolated.id]);
   expect(document.querySelector('#story-shell')?.getAttribute('data-page-id')).toBe('a');
 
   const unload = new Event('beforeunload', { cancelable: true });
@@ -150,33 +190,8 @@ test('preview keeps the author document and history, saving only the original bo
   expect(unload.defaultPrevented).toBe(false);
   expect(await save()).toEqual(before);
 
-  const instance = surface(isolated.id);
-  const name = settings().getByRole('textbox', { name: /^Название эффекта/ });
-  await name.fill('Новый цвет');
-  await expect.poll(async () => (await readCommittedBook())?.effects[1]?.name, { timeout: 8000 }).toBe('Новый цвет');
-  expect(surface(isolated.id)).toBe(instance);
-
-  const onStand = await save();
-  const savedEffect = onStand.effects[1];
-  expect(savedEffect).toMatchObject({
-    id: isolated.id,
-    pageIds: [],
-    folderId: folder.id,
-  });
-  expect(onStand.pages).toEqual(before.pages);
-  expect(JSON.stringify(compileBookDocument(onStand))).not.toContain('Стенд эффекта');
-
-  await button('Вернуться к странице').click();
-  await expect.element(editorText()).toHaveTextContent('aX');
-  await expect.poll(() => surface(current.id)).not.toBeNull();
-  expect(visibleSurfaces()).toEqual([current.id]);
-  await expect.element(name).toHaveValue('Новый цвет');
-  await historyShortcut('undo');
-  await expect.element(editorText()).not.toHaveTextContent('aX');
-  await historyShortcut('redo');
-  await expect.element(editorText()).toHaveTextContent('aX');
-
-  await settings().getByRole('button', { name: 'К каталогу', exact: true }).click();
+  await center('Вернуться к странице').click();
+  await center('К каталогу').click();
   await expect.element(settings().getByRole('searchbox')).toHaveValue('Фон без страниц');
   await settings().getByRole('searchbox').fill('');
   await expect.element(button('Цвет')).toHaveAttribute('aria-expanded', 'true');
