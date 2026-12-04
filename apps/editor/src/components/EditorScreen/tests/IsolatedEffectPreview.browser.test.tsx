@@ -55,6 +55,18 @@ const background = (name: string, pageIds: string[]): AuthoredVisualEffect => ({
   },
 });
 
+const readCommittedBook = async () => {
+  try {
+    return await project.readDocument();
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'NotReadableError') {
+      return undefined;
+    }
+
+    throw error;
+  }
+};
+
 const save = async () => {
   await button('Сохранить').click();
   await expect.element(button('Сохранить')).toBeEnabled();
@@ -63,18 +75,10 @@ const save = async () => {
   let result: BookDocument | undefined;
 
   await expect.poll(async () => {
-    try {
-      result = await project.readDocument();
+    result = await readCommittedBook();
 
-      return true;
-    } catch (error) {
-      if (error instanceof DOMException && error.name === 'NotReadableError') {
-        return false;
-      }
-
-      throw error;
-    }
-  }).toBe(true);
+    return result;
+  }).toBeDefined();
 
   return result!;
 };
@@ -108,13 +112,8 @@ afterEach(async () => {
 
 test('preview keeps the author document and history, saving only the original book', async () => {
   const current = background('Обычный фон', ['a']);
-  const third = background('Фон другой страницы', ['b']);
   const isolated = background('Фон без страниц', []);
-  const book = structureBook(['a', 'b'], [
-    current,
-    third,
-    isolated,
-  ]);
+  const book = structureBook(['a', 'b'], [current, isolated]);
   const folder = { id: crypto.randomUUID(), name: 'Цвет' };
   const last = { ...isolated, folderId: folder.id };
 
@@ -123,15 +122,14 @@ test('preview keeps the author document and history, saving only the original bo
     effectFolders: [folder],
     effects: [
       current,
-      third,
       last,
     ],
   });
   await button('Открыть проект').click();
   await expect.element(editorText()).toHaveTextContent('a');
   await editorText().click();
-  await userEvent.keyboard('{Control>}End{/Control} авторский текст');
-  await expect.element(editorText()).toHaveTextContent('авторский текст');
+  await userEvent.keyboard('{Control>}End{/Control}X');
+  await expect.element(editorText()).toHaveTextContent('aX');
   const before = await save();
 
   await showAll();
@@ -155,11 +153,11 @@ test('preview keeps the author document and history, saving only the original bo
   const instance = surface(isolated.id);
   const name = settings().getByRole('textbox', { name: /^Название эффекта/ });
   await name.fill('Новый цвет');
-  await expect.poll(async () => (await project.readDocument()).effects[2].name, { timeout: 8000 }).toBe('Новый цвет');
+  await expect.poll(async () => (await readCommittedBook())?.effects[1]?.name, { timeout: 8000 }).toBe('Новый цвет');
   expect(surface(isolated.id)).toBe(instance);
 
   const onStand = await save();
-  const savedEffect = onStand.effects[2];
+  const savedEffect = onStand.effects[1];
   expect(savedEffect).toMatchObject({
     id: isolated.id,
     pageIds: [],
@@ -169,22 +167,31 @@ test('preview keeps the author document and history, saving only the original bo
   expect(JSON.stringify(compileBookDocument(onStand))).not.toContain('Стенд эффекта');
 
   await button('Вернуться к странице').click();
-  await expect.element(editorText()).toHaveTextContent('авторский текст');
+  await expect.element(editorText()).toHaveTextContent('aX');
   await expect.poll(() => surface(current.id)).not.toBeNull();
   expect(visibleSurfaces()).toEqual([current.id]);
   await expect.element(name).toHaveValue('Новый цвет');
   await historyShortcut('undo');
-  await expect.element(editorText()).not.toHaveTextContent('авторский текст');
+  await expect.element(editorText()).not.toHaveTextContent('aX');
   await historyShortcut('redo');
-  await expect.element(editorText()).toHaveTextContent('авторский текст');
+  await expect.element(editorText()).toHaveTextContent('aX');
 
   await settings().getByRole('button', { name: 'К каталогу', exact: true }).click();
   await expect.element(settings().getByRole('searchbox')).toHaveValue('Фон без страниц');
   await settings().getByRole('searchbox').fill('');
   await expect.element(button('Цвет')).toHaveAttribute('aria-expanded', 'true');
+});
+
+test('direct page navigation exits the stand opened for another page', async () => {
+  const other = background('Фон другой страницы', ['b']);
+
+  await writeBookFixture(project.directory, structureBook(['a', 'b'], [other]));
+  await button('Открыть проект').click();
+  await expect.element(editorText()).toHaveTextContent('a');
+  await showAll();
   await choose('Фон другой страницы');
   await center('Открыть стенд').click();
-  await expect.poll(() => surface(third.id)).not.toBeNull();
+  await expect.poll(() => surface(other.id)).not.toBeNull();
   await button('Страница 2').click();
   await expect.element(sample()).not.toBeInTheDocument();
   await expect.element(editorText()).toHaveTextContent('b');
