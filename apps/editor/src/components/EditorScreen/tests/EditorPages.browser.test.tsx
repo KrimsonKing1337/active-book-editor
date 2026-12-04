@@ -341,12 +341,35 @@ test('opens a complete book with page content and a real custom TGZ, preserving 
     name: 'range-pattern.svg',
     data: await (await fetch(imageUrl)).blob(),
   });
-  await page.getByRole('button', {
-    name: 'Открыть проект',
-    exact: true,
-  }).click();
-  await expect.element(editorText()).toHaveTextContent('Альфа: первая страница');
-  await expect.element(page.getByText('Проект открыт', { exact: true })).toBeVisible();
+  let finishModule = () => {};
+  const moduleGate = new Promise<void>((resolve) => {
+    finishModule = resolve;
+  });
+  const enteredModule = vi.fn();
+  vi.stubGlobal('__fixtureLibraryGate', {
+    then(resolve: () => void) {
+      enteredModule();
+      void moduleGate.then(resolve);
+    },
+  });
+
+  const insertMenu = page.getByRole('button', { name: 'Вставить', exact: true });
+  const insertBadge = page.getByRole('button', { name: 'Добавить Тестовая вставка', exact: true });
+
+  try {
+    await page.getByRole('button', { name: 'Открыть проект', exact: true }).click();
+    await expect.element(editorText()).toHaveTextContent('Альфа: первая страница');
+    await expect.element(page.getByText('Проект открыт', { exact: true })).toBeVisible();
+    await expect.poll(() => enteredModule.mock.calls.length).toBeGreaterThan(0);
+    await insertMenu.click();
+    await expect.element(insertBadge).not.toBeInTheDocument();
+    await expect.element(page.getByTestId('custom-badge')).not.toBeInTheDocument();
+  } finally {
+    finishModule();
+  }
+
+  await expect.element(insertBadge).toBeEnabled();
+  await userEvent.keyboard('{Escape}');
   await expect.element(page.getByTestId('custom-badge')).toHaveAttribute('data-audio-alpha', 'true');
   await selectEffect('Звук');
   const settings = page.getByRole('dialog', { name: 'Эффекты страницы' });
