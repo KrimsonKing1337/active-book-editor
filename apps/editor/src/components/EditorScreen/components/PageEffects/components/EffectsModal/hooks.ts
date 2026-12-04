@@ -11,6 +11,7 @@ import type {
   PanelGeometry,
   Position,
   ScopeDraft,
+  SettingsActivationIdentity,
 } from './@types';
 
 import {
@@ -164,12 +165,6 @@ type SettingsActivationOptions = {
   scope: string;
   isCollapsed: boolean;
   onUpdate: EffectsModalProps['onUpdateEffect'];
-};
-
-type SettingsActivationIdentity = {
-  effectId: string | undefined;
-  scope: string;
-  isCollapsed: boolean;
 };
 
 type SettingsActivationLoading = {

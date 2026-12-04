@@ -10,6 +10,8 @@ import {
 
 import { focusIfAvailable } from '@components/EditorScreen/utils/focus';
 
+import type { SettingsActivationIdentity } from '../@types';
+
 import styles from '../EffectsModal.module.scss';
 
 type PanelBodyProps = {
@@ -19,13 +21,13 @@ type PanelBodyProps = {
   hidden: boolean;
   scrollRef: Ref<HTMLDivElement>;
   headingRef: RefObject<HTMLHeadingElement | null>;
-  settingsActivation: object;
+  settingsActivation: SettingsActivationIdentity;
   onScroll: UIEventHandler<HTMLDivElement>;
 };
 
-type PendingFocus = {
+type PendingFocusRestore = {
   target: Element;
-  activation: object;
+  activation: SettingsActivationIdentity;
 };
 
 export const PanelBody = ({
@@ -39,65 +41,69 @@ export const PanelBody = ({
   onScroll,
 }: PanelBodyProps) => {
   const contentRef = useRef<HTMLDivElement>(null);
-  const pendingFocus = useRef<PendingFocus | null>(null);
+  const pendingFocusRestore = useRef<PendingFocusRestore | null>(null);
 
   const isLoading = Boolean(loadingMessage);
 
   useLayoutEffect(() => {
-    const body = contentRef.current;
+    const contentElement = contentRef.current;
     const heading = headingRef.current;
 
-    if (!body) {
+    if (!contentElement) {
       return;
     }
 
-    const pendingFocusIsSettings= pendingFocus.current?.activation === settingsActivation;
+    const isSameSettingsActivation = pendingFocusRestore.current?.activation === settingsActivation;
 
-    if (hidden || !pendingFocusIsSettings) {
-      pendingFocus.current = null;
+    if (hidden || !isSameSettingsActivation) {
+      pendingFocusRestore.current = null;
     }
 
     // Move focus before inert excludes the active control from keyboard navigation.
-    const isLocking = isLoading && !body.inert;
+    const isStartingLock = isLoading && !contentElement.inert;
 
     const activeElement = document.activeElement;
-    const isAvailable = activeElement && body.contains(activeElement);
+    const isFocusInsideContent = activeElement !== null && contentElement.contains(activeElement);
 
-    if (isLocking && !hidden && isAvailable) {
+    if (isStartingLock && !hidden && isFocusInsideContent) {
       if (focusIfAvailable(heading)) {
-        pendingFocus.current = {
+        pendingFocusRestore.current = {
           target: activeElement,
           activation: settingsActivation,
         };
       }
     }
 
-    body.inert = isLoading;
+    contentElement.inert = isLoading;
 
     if (!isLoading) {
-      const previous = pendingFocus.current;
+      const focusToRestore = pendingFocusRestore.current;
 
-      const isHeading = document.activeElement === heading;
-      const isAvailable = previous && body.contains(previous.target);
+      pendingFocusRestore.current = null;
 
-      pendingFocus.current = null;
+      if (!focusToRestore) {
+        return;
+      }
 
-      if (isHeading && isAvailable) {
-        focusIfAvailable(previous.target);
+      const isHeadingFocused = document.activeElement === heading;
+      const isTargetInsideContent = contentElement.contains(focusToRestore.target);
+
+      if (isHeadingFocused && isTargetInsideContent) {
+        focusIfAvailable(focusToRestore.target);
       }
 
       return;
     }
 
-    if (heading && pendingFocus.current) {
-      const abandonFocus = () => {
-        pendingFocus.current = null;
+    if (heading && pendingFocusRestore.current) {
+      const handleHeadingBlur = () => {
+        pendingFocusRestore.current = null;
       };
 
-      heading.addEventListener('blur', abandonFocus);
+      heading.addEventListener('blur', handleHeadingBlur);
 
       return () => {
-        heading.removeEventListener('blur', abandonFocus);
+        heading.removeEventListener('blur', handleHeadingBlur);
       };
     }
   }, [
