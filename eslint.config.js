@@ -1,5 +1,18 @@
+import { fileURLToPath } from 'node:url';
+
 import { defineConfig, globalIgnores } from 'eslint/config';
-import common, { importOrder } from '@active-book/common/eslint';
+import common, { importOrder, typescriptImportResolvers } from '@active-book/common/eslint';
+
+const projects = [
+  './apps/editor/tsconfig.json',
+  './apps/book-runtime/tsconfig.json',
+  './packages/book-builder/tsconfig.json',
+  './tsconfig.test.json',
+].map((project) => fileURLToPath(new URL(project, import.meta.url)));
+
+// Cross-application aliases stay internal when no-cycle follows an import across workspace packages.
+const internalImports =
+  '^(@root|@build|@project|@hooks|@components|@utils|@active-book/core|@book-runtime|@editor)(/.*)?$';
 
 export default defineConfig([
   globalIgnores([
@@ -14,7 +27,10 @@ export default defineConfig([
   ]),
   {
     extends: [common],
-    settings: { 'import-x/internal-regex': '^(@root|@build|@project|@hooks|@components|@utils|@active-book/core)(/.*)?$' },
+    settings: {
+      'import-x/internal-regex': internalImports,
+      'import-x/resolver-next': typescriptImportResolvers(projects),
+    },
     rules: {
       'import-x/order': ['error', {
         ...importOrder,
