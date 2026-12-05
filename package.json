@@ -19,7 +19,7 @@
     "lint-staged": "lint-staged",
     "pre-commit": "lint-staged",
     "prepare": "husky",
-    "check": "npm run typecheck && npm run typecheck:test && npm --prefix ../active-book-common run lint -- --repo=active-book-editor",
+    "check": "npm run typecheck && npm run typecheck:test && node ./node_modules/@active-book/common/scripts/check.js lint --local",
     "core:package": "node scripts/packageCore.mjs",
     "test": "vitest run --configLoader runner",
     "test:all": "node scripts/testAll.mjs",
