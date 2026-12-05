@@ -44,14 +44,14 @@ const replaceCatalogEffect = (
   return { effects, effectFolders: snapshot.effectFolders };
 };
 
-type ModeEffectToFolderOptions = {
+type MoveEffectToFolderOptions = {
   effectId: string;
   folderId: string | undefined;
 };
 
 export const moveEffectToFolder = (
   snapshot: CatalogSnapshot,
-  options: ModeEffectToFolderOptions,
+  options: MoveEffectToFolderOptions,
 ): CatalogData | null => {
   const { effectId, folderId } = options;
 

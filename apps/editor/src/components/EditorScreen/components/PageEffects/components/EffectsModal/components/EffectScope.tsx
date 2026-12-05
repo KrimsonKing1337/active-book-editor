@@ -6,7 +6,9 @@ import type { CatalogAccess, EffectPageChange } from '@components/EditorScreen/b
 
 import { changeEffectPages } from '@components/EditorScreen/book/effectCatalog';
 
-import { usePageEffects } from '@components/EditorScreen/components';
+// Avoid a circular dependency through EditorScreen/components,
+// which indirectly exports EffectScope.
+import { usePageEffects } from '@components/EditorScreen/components/PageEffects/context';
 
 import { Button } from '../../EffectControls';
 
