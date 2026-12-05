@@ -183,3 +183,59 @@ test('serializes opening and saving while a directory read is pending', async ()
   await expect.element(open).toBeEnabled();
   expect(workspaceEditor().getJSON()).toEqual(data.pages[0].document);
 });
+
+test.each([
+  { command: 'Новый проект', expectedText: '' },
+  { command: 'Открыть проект', expectedText: 'Другой проект' },
+])('$command waits for old autosave before switching sessions', async ({ command, expectedText }) => {
+  project = await createProject();
+  const nextDirectory = await project.directory.getDirectoryHandle('next-project', { create: true });
+  const nextBook = structureBook(['Другой проект']);
+  await writeBookFixture(nextDirectory, nextBook);
+
+  render(<EditorScreen />);
+  const open = page.getByRole('button', { name: 'Открыть проект', exact: true });
+  const editor = page.getByRole('textbox', { name: 'Текст страницы', exact: true });
+
+  await open.click();
+  await expect.element(page.getByText('Проект открыт', { exact: true })).toBeVisible();
+  let startClose = () => {};
+  const closing = new Promise<void>((resolve) => {
+    startClose = resolve;
+  });
+  let finishWrite = () => {};
+  const writeGate = new Promise<void>((resolve) => {
+    finishWrite = resolve;
+  });
+  const closeFile = FileSystemWritableFileStream.prototype.close;
+  const close = vi.spyOn(FileSystemWritableFileStream.prototype, 'close').mockImplementationOnce(async function (
+    this: FileSystemWritableFileStream,
+  ) {
+    startClose();
+    await writeGate;
+    await closeFile.call(this);
+  });
+
+  const switchProject = page.getByRole('button', { name: command, exact: true });
+  project.pickDirectory.mockResolvedValueOnce(nextDirectory);
+
+  try {
+    await editor.fill('Запись прежнего проекта');
+    await closing;
+    await switchProject.click();
+    await expect.element(switchProject).toBeDisabled();
+    expect(project.pickDirectory).toHaveBeenCalledTimes(1);
+    await expect.element(editor).toHaveTextContent('Запись прежнего проекта');
+  } finally {
+    finishWrite();
+  }
+
+  await expect.element(switchProject).toBeEnabled();
+  expect(workspaceEditor().getText()).toBe(expectedText);
+  expect(JSON.stringify(await project.readDocument())).toContain('Запись прежнего проекта');
+  const nextHandle = await nextDirectory.getFileHandle('book.json');
+  const nextFile = await nextHandle.getFile();
+
+  expect(JSON.parse(await nextFile.text())).toEqual(nextBook);
+  expect(close).toHaveBeenCalledTimes(1);
+});

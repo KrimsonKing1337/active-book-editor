@@ -70,7 +70,8 @@ export const checkRebuiltReader = async (editor: Page, firstReaderUrl: string) =
 
   await editor.bringToFront();
   await editText.press('Control+Home');
-  await editor.keyboard.type('Повторная сборка. ');
+  // Insert the phrase as one input operation so Undo does not depend on inter-key scheduling.
+  await editor.keyboard.insertText('Повторная сборка. ');
   await editor.getByText(editedTitle, { exact: true }).waitFor();
   await editText.press('Control+z');
   await editor.getByText(firstPageTitle, { exact: true }).waitFor();
