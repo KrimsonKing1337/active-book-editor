@@ -4,21 +4,17 @@ export const EFFECT_CATEGORIES: EffectCategoryDefinition[] = [
   {
     value: 'audio',
     label: 'Звук',
-    description: 'Звуковые эффекты и музыка',
     groups: [
       {
-        value: 'sfx',
-        label: 'Звуковой эффект',
+        choice: { category: 'audio', kind: 'sfx' },
         addLabel: 'Добавить звуковой эффект',
       },
       {
-        value: 'music',
-        label: 'Музыка',
+        choice: { category: 'audio', kind: 'music' },
         addLabel: 'Добавить музыку',
       },
       {
-        value: 'bg',
-        label: 'Фоновый звук',
+        choice: { category: 'audio', kind: 'bg' },
         addLabel: 'Добавить фоновый звук',
       },
     ],
@@ -26,31 +22,25 @@ export const EFFECT_CATEGORIES: EffectCategoryDefinition[] = [
   {
     value: 'background',
     label: 'Фон',
-    description: 'Фон, изображения, видео и затемнение',
     groups: [
       {
-        value: 'background',
-        label: 'Фон',
+        choice: { category: 'background', kind: 'background' },
         addLabel: 'Добавить фон',
       },
       {
-        value: 'image',
-        label: 'Изображение',
+        choice: { category: 'background', kind: 'image' },
         addLabel: 'Добавить изображение',
       },
       {
-        value: 'video',
-        label: 'Видео',
+        choice: { category: 'background', kind: 'video' },
         addLabel: 'Добавить видео',
       },
       {
-        value: 'shadow',
-        label: 'Тень',
+        choice: { category: 'background', kind: 'shadow' },
         addLabel: 'Добавить затемнение',
       },
       {
-        value: 'component',
-        label: 'Компонент',
+        choice: { category: 'background', kind: 'component' },
         addLabel: 'Добавить фоновый компонент',
       },
     ],
@@ -58,21 +48,17 @@ export const EFFECT_CATEGORIES: EffectCategoryDefinition[] = [
   {
     value: 'frame',
     label: 'Рамка',
-    description: 'Рамочные тени, текст и компоненты',
     groups: [
       {
-        value: 'shadow',
-        label: 'Тень',
+        choice: { category: 'frame', kind: 'shadow' },
         addLabel: 'Добавить рамочную тень',
       },
       {
-        value: 'text',
-        label: 'Текст',
+        choice: { category: 'frame', kind: 'text' },
         addLabel: 'Добавить рамочный текст',
       },
       {
-        value: 'component',
-        label: 'Компонент',
+        choice: { category: 'frame', kind: 'component' },
         addLabel: 'Добавить рамочный компонент',
       },
     ],
@@ -80,11 +66,9 @@ export const EFFECT_CATEGORIES: EffectCategoryDefinition[] = [
   {
     value: 'vibration',
     label: 'Вибрация',
-    description: 'Вибрация устройства',
     groups: [
       {
-        value: 'vibration',
-        label: 'Вибрация',
+        choice: { category: 'vibration', kind: 'vibration' },
         addLabel: 'Добавить вибрацию',
       },
     ],
@@ -92,11 +76,9 @@ export const EFFECT_CATEGORIES: EffectCategoryDefinition[] = [
   {
     value: 'flashlight',
     label: 'Вспышка',
-    description: 'Вспышки и фонарик',
     groups: [
       {
-        value: 'flashlight',
-        label: 'Вспышка',
+        choice: { category: 'flashlight', kind: 'flashlight' },
         addLabel: 'Добавить вспышку',
       },
     ],

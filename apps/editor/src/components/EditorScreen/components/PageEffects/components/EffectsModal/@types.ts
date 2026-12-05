@@ -6,14 +6,12 @@ import type { BookProject } from '@project/@types';
 
 import type { CatalogAccess } from '@components/EditorScreen/book/effectCatalog';
 
-import type { EditorEffectDraft } from '../../@types';
+import type {
+  CreateEffectChoice,
+  CreateEffectCommand,
+  EditorEffectDraft,
+} from '../../@types';
 import type { EditableEffect } from '../../context/drafts';
-
-export type OnAddEffectDefinition = {
-  category: EffectCategory;
-  kind: string;
-  folderId?: string
-};
 
 export type EffectsModalProps = {
   openerRef: RefObject<HTMLButtonElement | null>;
@@ -30,7 +28,7 @@ export type EffectsModalProps = {
   onOpenPreview: () => void;
   onReturnToPage: () => void;
   onBack: () => void;
-  onAddEffect: (definition: OnAddEffectDefinition) => boolean;
+  onAddEffect: (command: CreateEffectCommand) => boolean;
   onSelectEffect: (id: string) => void;
   onUpdateEffect: (previousId: string, effect: EditorEffectDraft) => void;
   onDuplicateEffect: () => void;
@@ -40,18 +38,20 @@ export type EffectsModalProps = {
 
 export type EffectCategory = EditorEffectDraft['type'];
 
-export type EffectGroup = {
-  value: string;
-  label: string;
+type EffectGroup<Choice extends CreateEffectChoice> = {
+  choice: Choice;
   addLabel: string;
 };
 
 export type EffectCategoryDefinition = {
-  value: EffectCategory;
-  label: string;
-  description: string;
-  groups: EffectGroup[];
-};
+  [Category in EffectCategory]: {
+    value: Category;
+    label: string;
+    groups: EffectGroup<Extract<CreateEffectChoice, {
+      category: Category;
+    }>>[];
+  };
+}[EffectCategory];
 
 export type SortDirection = 'ascending' | 'descending';
 

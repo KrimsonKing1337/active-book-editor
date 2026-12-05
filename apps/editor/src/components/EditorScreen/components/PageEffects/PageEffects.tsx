@@ -4,17 +4,14 @@ import {
   useState,
 } from 'react';
 
-import type { BackgroundEffectKind, FrameEffectKind } from '@active-book/book-builder/effects';
-
 import type { BookProject } from '@project/@types';
 
 import type { CatalogAccess } from '@components/EditorScreen/book/effectCatalog';
 
-import type { AudioEffectDraft, EditorEffectDraft } from './@types';
+import type { CreateEffectCommand, EditorEffectDraft } from './@types';
 
 import { usePageEffects } from './context';
 import { EffectsModal } from './components';
-import type { OnAddEffectDefinition } from './components/EffectsModal/@types';
 import { assignEffectFolder } from './components/EffectsModal/utils';
 import { draftToEffect } from './context/drafts';
 
@@ -218,7 +215,7 @@ export const PageEffects = ({
     afterStylesSaved(() => setSelectedEffectId(id));
   };
 
-  const addEffect = (definition: OnAddEffectDefinition) => {
+  const addEffect = (command: CreateEffectCommand) => {
     const current = catalog.read();
 
     if (!current) {
@@ -233,7 +230,7 @@ export const PageEffects = ({
       category,
       kind,
       folderId,
-    } = definition;
+    } = command;
 
     if (folderId) {
       const folderExists = current.effectFolders.some(({ id }) => {
@@ -249,13 +246,13 @@ export const PageEffects = ({
 
     switch (category) {
       case 'audio':
-        draft = createAudioEffect(kind as AudioEffectDraft['options']['type']);
+        draft = createAudioEffect(kind);
         break;
       case 'background':
-        draft = createBackgroundEffect(kind as BackgroundEffectKind);
+        draft = createBackgroundEffect(kind);
         break;
       case 'frame':
-        draft = createFrameEffect(kind as FrameEffectKind);
+        draft = createFrameEffect(kind);
         break;
       case 'flashlight':
         draft = createFlashlightEffect();

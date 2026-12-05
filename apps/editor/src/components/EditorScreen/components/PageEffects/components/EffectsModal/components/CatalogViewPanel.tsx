@@ -39,11 +39,10 @@ export const CatalogViewPanel = ({
           </p>
         )}
 
-        {definition.groups.map(({ value, addLabel }) => {
+        {definition.groups.map(({ choice, addLabel }) => {
           const handleAddEffect = () => {
             const wasAdded = onAddEffect({
-              category: view.category,
-              kind: value,
+              ...choice,
               folderId: folder?.id,
             });
 
@@ -54,7 +53,7 @@ export const CatalogViewPanel = ({
 
           return (
             <Button
-              key={value}
+              key={choice.kind}
               type="button"
               onClick={handleAddEffect}
             >
