@@ -14,6 +14,8 @@ import { createPortal } from 'react-dom';
 
 import { Rnd } from 'react-rnd';
 
+import { moveEffectToFolder } from '@components/EditorScreen/book/effectCatalog';
+
 import { focusEditorPage, focusIfAvailable } from '@components/EditorScreen/utils/focus';
 
 import { usePageEffects } from '../../context';
@@ -29,7 +31,6 @@ import {
 } from './hooks';
 
 import {
-  assignEffectFolder,
   formatScope,
   missingEffectAsset,
   viewTitle,
@@ -206,38 +207,11 @@ export const EffectsModal = ({
       return;
     }
 
-    const latest = currentCatalog.effects.find(({ id }) => {
-      return id === effect.id;
-    });
+    const catalogData = moveEffectToFolder(currentCatalog, { effectId: effect.id, folderId });
 
-    if (!latest || latest.folderId === folderId) {
+    if (!catalogData) {
       return;
     }
-
-    if (folderId) {
-      const folderExists = currentCatalog.effectFolders.some(({ id }) => {
-        return id === folderId;
-      });
-
-      if (!folderExists) {
-        return;
-      }
-    }
-
-    const moved = assignEffectFolder(latest, folderId);
-
-    const effects = currentCatalog.effects.map((effectCur) => {
-      if (effectCur.id === latest.id) {
-        return moved;
-      }
-
-      return effectCur;
-    });
-
-    const catalogData = {
-      effects,
-      effectFolders: currentCatalog.effectFolders,
-    };
 
     catalog.write(catalogData, currentCatalog.revision);
   };
