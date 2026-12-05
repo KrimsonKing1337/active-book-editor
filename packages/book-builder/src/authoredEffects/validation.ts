@@ -1,7 +1,8 @@
 import type { AuthoredEffect } from '@active-book/types';
 
 import { assertAudioOptions } from '../audioEffects';
-import { assertVisualOptions } from '../visualEffects';
+// The visualEffects barrel also exports compile.ts, which depends on authoredEffects.
+import { assertVisualOptions } from '../visualEffects/validation';
 import { isRecord } from '../effects/utils';
 
 import { assertHardwareOptions } from './hardware';
