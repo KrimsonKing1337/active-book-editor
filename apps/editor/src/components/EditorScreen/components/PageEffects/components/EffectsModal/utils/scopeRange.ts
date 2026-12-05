@@ -42,13 +42,3 @@ export const parseScope = (value: string, order: readonly string[]): string[] | 
 
   return order.filter((_, index) => positions.has(index + 1));
 };
-
-export const samePageSet = (current: readonly string[], next: readonly string[]): boolean => {
-  if (current.length !== next.length) {
-    return false;
-  }
-
-  const ids = new Set(current);
-
-  return next.every((id) => ids.has(id));
-};

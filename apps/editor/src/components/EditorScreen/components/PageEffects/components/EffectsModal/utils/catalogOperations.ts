@@ -1,24 +1,10 @@
-import type { AuthoredEffect, EffectFolder } from '@active-book/types';
+import type { EffectFolder } from '@active-book/types';
 
 import type { CatalogData, CatalogSnapshot } from '@components/EditorScreen/book/effectCatalog';
 
+import { assignEffectFolder, samePageSet } from '@components/EditorScreen/book/effectCatalog';
+
 import type { FolderScope } from '../@types';
-
-import { samePageSet } from './scopeRange';
-
-export const assignEffectFolder = (effect: AuthoredEffect, folderId: string | undefined): AuthoredEffect => {
-  if (effect.folderId === folderId) {
-    return effect;
-  }
-
-  if (folderId) {
-    return { ...effect, folderId };
-  }
-
-  const { folderId: _folder, ...root } = effect;
-
-  return root;
-};
 
 export const folderMembers = (data: CatalogData, id: string) => data.effects.filter((effect) => effect.folderId === id);
 

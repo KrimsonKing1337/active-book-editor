@@ -8,11 +8,12 @@ import type { BookProject } from '@project/@types';
 
 import type { CatalogAccess } from '@components/EditorScreen/book/effectCatalog';
 
+import { assignEffectFolder } from '@components/EditorScreen/book/effectCatalog';
+
 import type { CreateEffectCommand, EditorEffectDraft } from './@types';
 
 import { usePageEffects } from './context';
 import { EffectsModal } from './components';
-import { assignEffectFolder } from './components/EffectsModal/utils';
 import { draftToEffect } from './context/drafts';
 
 import {

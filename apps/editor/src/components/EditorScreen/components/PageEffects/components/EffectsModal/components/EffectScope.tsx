@@ -2,7 +2,9 @@ import { type ChangeEvent, type SyntheticEvent } from 'react';
 
 import type { AuthoredEffect } from '@active-book/types';
 
-import type { CatalogAccess } from '@components/EditorScreen/book/effectCatalog';
+import type { CatalogAccess, EffectPageChange } from '@components/EditorScreen/book/effectCatalog';
+
+import { changeEffectPages } from '@components/EditorScreen/book/effectCatalog';
 
 import { usePageEffects } from '../../../context';
 
@@ -11,7 +13,7 @@ import { Button } from '../../EffectControls';
 import { ScopeRangeInput } from './ScopeRangeInput';
 
 import type { useScopeInput } from '../hooks';
-import { formatScope, samePageSet } from '../utils';
+import { formatScope } from '../utils';
 
 import styles from '../EffectsModal.module.scss';
 
@@ -31,76 +33,39 @@ export const EffectScope = ({
   const order = pages.map(({ id }) => id);
   const label = formatScope(order, effect.pageIds);
 
-  type GetPageIds = (order: string[], current: string[]) => string[] | null;
-
-  const update = (getPageIds: GetPageIds) => {
+  const updateAssignments = (change: EffectPageChange) => {
     if (!flushStylePreviews()) {
       return;
     }
 
     const current = catalog.read();
-
     if (!current) {
       return;
     }
 
-    const selected = current.effects.find(({ id }) => {
-      return id === effect.id;
-    });
-
-    if (!selected) {
+    const result = changeEffectPages(current, { effectId: effect.id, change });
+    if (!result) {
       return;
     }
 
-    const next = getPageIds(current.pageIds, selected.pageIds);
-
-    if (!next) {
-      return;
-    }
-
-    if (samePageSet(selected.pageIds, next)) {
+    if (result.status === 'unchanged') {
       scope.reset();
 
       return;
     }
 
-    const effects = current.effects.map((effectCur) => {
-      if (effectCur.id === selected.id) {
-        return {
-          ...effectCur,
-          pageIds: next,
-        };
-      }
-
-      return effectCur;
-    });
-
-    const catalogData = {
-      effects,
-      effectFolders: current.effectFolders,
-    };
-
-    if (catalog.write(catalogData, current.revision)) {
+    const saved = catalog.write(result.data, current.revision);
+    if (saved) {
       scope.reset();
     }
   };
 
-  const toggle = (id: string, checked: boolean) => {
-    update((latestOrder, current) => {
-      if (!latestOrder.includes(id)) {
-        return null;
-      }
+  const handleApply = () => {
+    updateAssignments({ kind: 'replace', resolvePageIds: scope.read });
+  };
 
-      const assigned = new Set(current);
-
-      if (checked) {
-        assigned.add(id);
-      } else {
-        assigned.delete(id);
-      }
-
-      return [...assigned];
-    });
+  const handleClear = () => {
+    updateAssignments({ kind: 'replace', resolvePageIds: () => [] });
   };
 
   const summaryLabel = label || 'Без страниц';
@@ -121,11 +86,11 @@ export const EffectScope = ({
       <ScopeRangeInput scope={scope} />
 
       <div className={styles.ScopeActions}>
-        <Button type="button" disabled={applyButtonDisabled} onClick={() => update(scope.read)}>
+        <Button type="button" disabled={applyButtonDisabled} onClick={handleApply}>
           Применить область действия
         </Button>
 
-        <Button type="button" disabled={resetButtonDisabled} onClick={() => update(() => [])}>
+        <Button type="button" disabled={resetButtonDisabled} onClick={handleClear}>
           Снять все назначения
         </Button>
       </div>
@@ -139,7 +104,11 @@ export const EffectScope = ({
           const checked = effect.pageIds.includes(pageId);
 
           const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
-            toggle(pageId, e.currentTarget.checked);
+            updateAssignments({
+              kind: 'toggle',
+              pageId,
+              checked: e.currentTarget.checked,
+            });
           };
 
           return (
