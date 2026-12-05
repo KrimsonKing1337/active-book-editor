@@ -208,6 +208,7 @@ export const EffectsModal = ({
     }
 
     const catalogData = moveEffectToFolder(currentCatalog, { effectId: effect.id, folderId });
+
     if (!catalogData) {
       return;
     }

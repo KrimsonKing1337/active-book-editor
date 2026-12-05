@@ -6,14 +6,24 @@ import { assignEffectFolder, samePageSet } from '@components/EditorScreen/book/e
 
 import type { FolderScope } from '../@types';
 
-export const folderMembers = (data: CatalogData, id: string) => data.effects.filter((effect) => effect.folderId === id);
+export const folderMembers = (data: CatalogData, id: string) => {
+  return data.effects.filter((cur) => cur.folderId === id);
+};
 
-export const deleteFolder = (data: CatalogData, options: {
+type DeleteFolderOptions = {
   id: string;
   withEffects: boolean;
-}): CatalogData => {
+};
+
+export const deleteFolder = (
+  data: CatalogData,
+  options: DeleteFolderOptions,
+): CatalogData => {
   const { id, withEffects } = options;
-  const effectFolders = data.effectFolders.filter((folder) => folder.id !== id);
+
+  const effectFolders = data.effectFolders.filter((folderCur) => {
+    return folderCur.id !== id;
+  });
 
   if (effectFolders.length === data.effectFolders.length) {
     return data;
@@ -24,38 +34,56 @@ export const deleteFolder = (data: CatalogData, options: {
   if (withEffects) {
     effects = effects.filter((effect) => effect.folderId !== id);
   } else {
-    effects = effects.map((effect) => {
-      if (effect.folderId === id) {
-        return assignEffectFolder(effect, undefined);
+    effects = effects.map((effectCur) => {
+      if (effectCur.folderId === id) {
+        return assignEffectFolder(effectCur, undefined);
       }
 
-      return effect;
+      return effectCur;
     });
   }
 
   return { effectFolders, effects };
 };
 
-export const upsertFolder = (data: CatalogData, folder: EffectFolder): CatalogData => {
-  const previous = data.effectFolders.find(({ id }) => id === folder.id);
+export const upsertFolder = (
+  data: CatalogData,
+  folder: EffectFolder,
+): CatalogData => {
+  const previous = data.effectFolders.find(({ id }) => {
+    return id === folder.id;
+  });
 
   if (!previous) {
-    return { ...data, effectFolders: [...data.effectFolders, folder] };
+    const effectFolders = [...data.effectFolders, folder];
+
+    return {
+      ...data,
+      effectFolders,
+    };
   }
 
   if (previous.name === folder.name) {
     return data;
   }
 
-  const effectFolders = data.effectFolders.map((item) => {
-    if (item.id === folder.id) {
+  const effectFolders = data.effectFolders.map((folderCur) => {
+    if (folderCur.id === folder.id) {
       return folder;
     }
 
-    return item;
+    return folderCur;
   });
 
-  return { ...data, effectFolders };
+  return {
+    ...data,
+    effectFolders,
+  };
+};
+
+type PrepareFolderScopeChange = {
+  before: string[];
+  after: string[];
 };
 
 export const prepareFolderScope = (snapshot: CatalogSnapshot, options: FolderScope) => {
@@ -64,54 +92,70 @@ export const prepareFolderScope = (snapshot: CatalogSnapshot, options: FolderSco
     pageIds,
     mode,
   } = options;
-  const folder = snapshot.effectFolders.find(({ id }) => id === folderId);
+
+  const folder = snapshot.effectFolders.find(({ id }) => {
+    return id === folderId;
+  });
 
   if (!folder) {
     return null;
   }
 
   const members: string[] = [];
-  const changes = new Map<string, {
-    before: string[];
-    after: string[];
-  }>();
-  const effects = snapshot.effects.map((effect) => {
-    if (effect.folderId !== folderId) {
-      return effect;
+  const changes = new Map<string, PrepareFolderScopeChange>();
+
+  const effects = snapshot.effects.map((effectCur) => {
+    if (effectCur.folderId !== folderId) {
+      return effectCur;
     }
 
-    members.push(effect.id);
+    members.push(effectCur.id);
+
     let next = pageIds;
 
     if (mode === 'append') {
-      next = [...new Set([...effect.pageIds, ...pageIds])];
+      const newValue = [...effectCur.pageIds, ...pageIds];
+
+      next = [...new Set(newValue)];
     }
 
-    if (samePageSet(effect.pageIds, next)) {
-      return effect;
+    if (samePageSet(effectCur.pageIds, next)) {
+      return effectCur;
     }
 
-    const before = [...effect.pageIds].sort();
+    const before = [...effectCur.pageIds].sort();
     const after = [...next].sort();
 
-    changes.set(effect.id, { before, after });
+    changes.set(effectCur.id, { before, after });
 
-    return { ...effect, pageIds: next };
+    return { ...effectCur, pageIds: next };
   });
+
   members.sort();
 
-  const orderedChanges = members.map((id) => [id, changes.get(id)]);
+  const orderedChanges = members.map((id) => {
+    const change = changes.get(id);
+
+    return [id, change];
+  });
+
+  const data = {
+    effects,
+    effectFolders: snapshot.effectFolders,
+  };
+
+  const signature = {
+    name: folder.name,
+    pageIds,
+    mode,
+    orderedChanges,
+  };
 
   return {
     revision: snapshot.revision,
-    data: { effectFolders: snapshot.effectFolders, effects },
+    data,
     count: members.length,
     changed: changes.size,
-    signature: JSON.stringify({
-      name: folder.name,
-      pageIds,
-      mode,
-      orderedChanges,
-    }),
+    signature: JSON.stringify(signature),
   };
 };

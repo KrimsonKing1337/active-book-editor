@@ -14,7 +14,9 @@ export type CatalogAccess = CatalogData & {
   write: (next: CatalogData, revision: number) => boolean;
 };
 
-export const assignEffectFolder = (effect: AuthoredEffect, folderId: string | undefined): AuthoredEffect => {
+export const assignEffectFolder = (
+  effect: AuthoredEffect,
+  folderId: string | undefined): AuthoredEffect => {
   if (effect.folderId === folderId) {
     return effect;
   }
@@ -28,7 +30,9 @@ export const assignEffectFolder = (effect: AuthoredEffect, folderId: string | un
   return root;
 };
 
-const replaceCatalogEffect = (snapshot: CatalogSnapshot, replacement: AuthoredEffect): CatalogData => {
+const replaceCatalogEffect = (
+  snapshot: CatalogSnapshot,
+  replacement: AuthoredEffect): CatalogData => {
   const effects = snapshot.effects.map((effect) => {
     if (effect.id === replacement.id) {
       return replacement;
@@ -40,20 +44,30 @@ const replaceCatalogEffect = (snapshot: CatalogSnapshot, replacement: AuthoredEf
   return { effects, effectFolders: snapshot.effectFolders };
 };
 
+type ModeEffectToFolderOptions = {
+  effectId: string;
+  folderId: string | undefined;
+};
+
 export const moveEffectToFolder = (
   snapshot: CatalogSnapshot,
-  { effectId, folderId }: {
-    effectId: string;
-    folderId: string | undefined;
-  },
+  options: ModeEffectToFolderOptions,
 ): CatalogData | null => {
-  const effect = snapshot.effects.find(({ id }) => id === effectId);
+  const { effectId, folderId } = options;
+
+  const effect = snapshot.effects.find(({ id }) => {
+    return id === effectId;
+  });
+
   if (!effect || effect.folderId === folderId) {
     return null;
   }
 
   if (folderId) {
-    const folderExists = snapshot.effectFolders.some(({ id }) => id === folderId);
+    const folderExists = snapshot.effectFolders.some(({ id }) => {
+      return id === folderId;
+    });
+
     if (!folderExists) {
       return null;
     }
@@ -64,7 +78,9 @@ export const moveEffectToFolder = (
   return replaceCatalogEffect(snapshot, moved);
 };
 
-export const samePageSet = (current: readonly string[], next: readonly string[]): boolean => {
+export const samePageSet = (
+  current: readonly string[],
+  next: readonly string[]): boolean => {
   if (current.length !== next.length) {
     return false;
   }
@@ -94,21 +110,30 @@ type EffectPageChangeResult =
     data: CatalogData;
   };
 
+type ChangeEffectPagesOptions = {
+  effectId: string;
+  change: EffectPageChange;
+};
+
 export const changeEffectPages = (
   snapshot: CatalogSnapshot,
-  { effectId, change }: {
-    effectId: string;
-    change: EffectPageChange;
-  },
+  options: ChangeEffectPagesOptions,
 ): EffectPageChangeResult | null => {
-  const effect = snapshot.effects.find(({ id }) => id === effectId);
+  const { effectId, change } = options;
+
+  const effect = snapshot.effects.find(({ id }) => {
+    return id === effectId;
+  });
+
   if (!effect) {
     return null;
   }
 
   let pageIds: string[];
+
   if (change.kind === 'replace') {
     const resolved = change.resolvePageIds(snapshot.pageIds);
+
     if (!resolved) {
       return null;
     }
@@ -120,6 +145,7 @@ export const changeEffectPages = (
     }
 
     const assigned = new Set(effect.pageIds);
+
     if (change.checked) {
       assigned.add(change.pageId);
     } else {
@@ -129,7 +155,9 @@ export const changeEffectPages = (
     pageIds = [...assigned];
   }
 
-  if (samePageSet(effect.pageIds, pageIds)) {
+  const isUnchanged = samePageSet(effect.pageIds, pageIds);
+
+  if (isUnchanged) {
     return { status: 'unchanged' };
   }
 

@@ -1,6 +1,9 @@
 import { projectPageIds } from '@active-book/book-builder/authoredEffects';
 
-export const formatScope = (order: readonly string[], pageIds: readonly string[]): string => {
+export const formatScope = (
+  order: readonly string[],
+  pageIds: readonly string[],
+): string => {
   const ranges = projectPageIds(order, pageIds);
 
   const labels = ranges.map(({ from, to }) => {
@@ -14,15 +17,18 @@ export const formatScope = (order: readonly string[], pageIds: readonly string[]
   return labels.join(', ');
 };
 
-export const parseScope = (value: string, order: readonly string[]): string[] | null => {
+export const parseScope = (
+  value: string,
+  order: readonly string[],
+): string[] | null => {
   if (!value.trim()) {
     return [];
   }
 
   const positions = new Set<number>();
 
-  for (const part of value.split(',')) {
-    const match = part.trim().match(/^(\d+)(?:\s*[-–—]\s*(\d+))?$/);
+  for (const partCur of value.split(',')) {
+    const match = partCur.trim().match(/^(\d+)(?:\s*[-–—]\s*(\d+))?$/);
 
     if (!match) {
       return null;

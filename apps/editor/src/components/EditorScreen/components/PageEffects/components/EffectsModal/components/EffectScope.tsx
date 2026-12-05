@@ -6,7 +6,7 @@ import type { CatalogAccess, EffectPageChange } from '@components/EditorScreen/b
 
 import { changeEffectPages } from '@components/EditorScreen/book/effectCatalog';
 
-import { usePageEffects } from '../../../context';
+import { usePageEffects } from '@components/EditorScreen/components';
 
 import { Button } from '../../EffectControls';
 
@@ -39,11 +39,13 @@ export const EffectScope = ({
     }
 
     const current = catalog.read();
+
     if (!current) {
       return;
     }
 
     const result = changeEffectPages(current, { effectId: effect.id, change });
+
     if (!result) {
       return;
     }
@@ -55,6 +57,7 @@ export const EffectScope = ({
     }
 
     const saved = catalog.write(result.data, current.revision);
+
     if (saved) {
       scope.reset();
     }
@@ -73,8 +76,8 @@ export const EffectScope = ({
   const applyButtonDisabled = scope.invalid || scope.stale;
   const resetButtonDisabled = !effect.pageIds.length;
 
-  const handleToggle = (event: SyntheticEvent<HTMLDetailsElement>) => {
-    scope.setIsOpen(event.currentTarget.open);
+  const handleToggle = (e: SyntheticEvent<HTMLDetailsElement>) => {
+    scope.setIsOpen(e.currentTarget.open);
   };
 
   return (
@@ -104,10 +107,12 @@ export const EffectScope = ({
           const checked = effect.pageIds.includes(pageId);
 
           const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
+            const { checked } = e.currentTarget;
+
             updateAssignments({
               kind: 'toggle',
               pageId,
-              checked: e.currentTarget.checked,
+              checked,
             });
           };
 
