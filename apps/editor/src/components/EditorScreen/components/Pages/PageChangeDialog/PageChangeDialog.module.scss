@@ -141,7 +141,7 @@
     @include controls.button(34px, 5px 12px);
   }
 
-  button:last-child {
+  button.ConfirmButton {
     background: controls.$selected-background;
     border-color: controls.$selected-border;
 

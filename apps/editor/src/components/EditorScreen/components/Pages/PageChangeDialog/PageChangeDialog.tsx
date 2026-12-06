@@ -141,7 +141,12 @@ export const PageChangeDialog = ({
           Отмена
         </button>
 
-        <button type="button" data-destructive={isDelete} onClick={handleProceed}>
+        <button
+          type="button"
+          className={styles.ConfirmButton}
+          data-destructive={isDelete}
+          onClick={handleProceed}
+        >
           {confirmLabels[change.operation.kind]}
         </button>
       </div>

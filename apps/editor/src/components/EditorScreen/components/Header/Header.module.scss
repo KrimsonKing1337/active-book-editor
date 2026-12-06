@@ -99,7 +99,7 @@
     @include controls.button;
   }
 
-  button:last-child {
+  button.PreviewButton {
     background: controls.$selected-background;
     border-color: controls.$selected-border;
 
