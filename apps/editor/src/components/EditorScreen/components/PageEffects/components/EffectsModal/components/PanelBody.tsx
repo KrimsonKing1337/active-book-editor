@@ -117,6 +117,7 @@ export const PanelBody = ({
     <div
       ref={scrollRef}
       className={styles.PanelBody}
+      data-effects-panel-body=""
       hidden={hidden}
       onScroll={onScroll}
     >

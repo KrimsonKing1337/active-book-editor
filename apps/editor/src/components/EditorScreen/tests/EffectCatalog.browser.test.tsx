@@ -270,7 +270,11 @@ test('a resized effect window keeps its commands and range draft available', asy
     const rect = element.getBoundingClientRect();
     const header = dialog().getByRole('heading', { name, exact: true }).element();
     const pageButton = button('Вернуться к странице').element();
-    const scrollBody = element.querySelector<HTMLElement>('[class*="PanelBody"]')!;
+    const scrollBody = element.querySelector<HTMLElement>('[data-effects-panel-body]');
+
+    if (!scrollBody) {
+      throw new Error('Прокручиваемая область окна эффектов не найдена');
+    }
 
     expect(rect.left).toBeGreaterThanOrEqual(0);
     expect(rect.right).toBeLessThanOrEqual(window.innerWidth);
