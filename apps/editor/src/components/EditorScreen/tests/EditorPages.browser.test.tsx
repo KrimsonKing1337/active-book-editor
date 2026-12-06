@@ -265,27 +265,40 @@ test('page effects keep their settings and pending autosaves cannot overwrite la
   await expect.poll(() => document.querySelector(`[data-effect-id="${frameId}"]`)).toBeNull();
   expect(secondEffects).toEqual(firstEffects); // helper reads page 1, which must remain unchanged
   const write = LocalProjectStorage.prototype.writeBook;
-  let writes = 0;
-  const writeSpy = vi.spyOn(LocalProjectStorage.prototype, 'writeBook').mockImplementation(async function (
+  let releaseFirstWrite!: () => void;
+  const firstWriteGate = new Promise<void>((resolve) => {
+    releaseFirstWrite = resolve;
+  });
+  const writeSpy = vi.spyOn(LocalProjectStorage.prototype, 'writeBook').mockImplementationOnce(async function (
     this: LocalProjectStorage,
     book,
   ) {
-    writes += 1;
-    if (writes === 1) {
-      await new Promise((resolve) => setTimeout(resolve, 500));
-    }
+    await firstWriteGate;
     await write.call(this, book);
   });
-  await typeText(' автосохранение');
-  await expect.poll(() => writeSpy.mock.calls.length, { timeout: 5000 }).toBeGreaterThan(0);
-  await selectPage(1);
-  await typeText(' финальная версия');
-  await userEvent.keyboard('{Control>}s{/Control}');
-  await expect.element(page.getByText('Сохранено', { exact: true })).toBeVisible();
-  const result = await project.readDocument();
-  expect(result.pages[1].id).toBe(secondId);
-  expect(JSON.stringify(result.pages[1].document)).toContain('автосохранение');
-  expect(JSON.stringify(result.pages[0].document)).toContain('финальная версия');
+
+  try {
+    await typeText(' автосохранение');
+    await expect.poll(() => writeSpy.mock.calls.length, { timeout: 5000 }).toBe(1);
+    await selectPage(1);
+    await typeText(' финальная версия');
+    await userEvent.keyboard('{Control>}s{/Control}');
+
+    await expect.element(page.getByRole('button', { name: 'Подождите...', exact: true })).toBeDisabled();
+    expect(writeSpy, 'Manual save must wait for the pending autosave').toHaveBeenCalledTimes(1);
+    releaseFirstWrite();
+
+    await expect.element(page.getByRole('button', { name: 'Сохранить', exact: true })).toBeEnabled();
+    await expect.element(page.getByText('Сохранено', { exact: true })).toBeVisible();
+    expect(writeSpy.mock.calls.length).toBeGreaterThan(1);
+    const result = await project.readDocument();
+    expect(result.pages[1].id).toBe(secondId);
+    expect(JSON.stringify(result.pages[1].document)).toContain('автосохранение');
+    expect(JSON.stringify(result.pages[0].document)).toContain('финальная версия');
+  } finally {
+    releaseFirstWrite();
+    await writeSpy.mock.results[0]?.value;
+  }
 }, 60_000);
 
 test('opens a complete book with page content and a real custom TGZ, preserving effect membership', async () => {

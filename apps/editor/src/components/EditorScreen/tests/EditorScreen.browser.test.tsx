@@ -1,3 +1,5 @@
+import type { CDPSession } from '@vitest/browser-playwright';
+
 import { cleanup, render } from '@testing-library/react';
 import {
   afterEach,
@@ -6,7 +8,11 @@ import {
   test,
   vi,
 } from 'vitest';
-import { page, userEvent } from 'vitest/browser';
+import {
+  cdp,
+  page,
+  userEvent,
+} from 'vitest/browser';
 
 import { createProject } from '@root/tests/editor-effects/project';
 import {
@@ -27,8 +33,10 @@ import '@styles/styles.scss';
 
 let project: Awaited<ReturnType<typeof createProject>>;
 
+const editorViewport = { width: 1280, height: 900 };
+
 beforeEach(async () => {
-  await page.viewport(1280, 900);
+  await page.viewport(editorViewport.width, editorViewport.height);
   project = await createProject();
   render(<EditorScreen />);
 
@@ -123,7 +131,8 @@ const checkComposition = async (backgroundColor = 'rgb(32, 64, 96)') => {
     filter: 'brightness(1.2)',
   });
 
-  const shadow = frame?.querySelector<HTMLElement>('[class*="FrameShadow-module__FrameShadow"]') ?? null;
+  const shadow = frame && Array.from(frame.querySelectorAll<HTMLElement>('[style]'))
+    .find((element) => element.style.boxShadow);
 
   if (!shadow) {
     throw new Error('Элемент рамочной тени не найден');
@@ -146,6 +155,28 @@ const checkComposition = async (backgroundColor = 'rgb(32, 64, 96)') => {
   await expect.element(fixtureImage).toHaveStyle({ opacity: '0.4' });
 };
 
+const expectCompositionScreenshot = async () => {
+  // The Chromium project uses Playwright, whose CDP types may augment Common's copy of Vitest.
+  const devtools = cdp() as CDPSession;
+  // Vitest scales the test iframe to fit the host viewport. Match the reference's headless geometry.
+  await devtools.send('Emulation.setDeviceMetricsOverride', {
+    width: 1280,
+    height: 720,
+    deviceScaleFactor: 1,
+    mobile: false,
+  });
+
+  try {
+    await page.viewport(editorViewport.width, editorViewport.height);
+    const storyShell = document.querySelector<HTMLElement>('#story-shell');
+
+    await expect.element(storyShell).toMatchScreenshot('effects-composition');
+  } finally {
+    await devtools.send('Emulation.clearDeviceMetricsOverride');
+    await page.viewport(editorViewport.width, editorViewport.height);
+  }
+};
+
 test('edits independent effects and restores their data and rendered composition', async () => {
   const originalComposition = await addComposition();
 
@@ -156,9 +187,8 @@ test('edits independent effects and restores their data and rendered composition
   expect(composed.frame).toEqual(originalComposition.frame);
   expect(composed.background?.[0]).toEqual(originalComposition.background?.[0]);
   await checkComposition('rgb(48, 80, 112)');
-  const storyShell = document.querySelector<HTMLElement>('#story-shell');
+  await expectCompositionScreenshot();
 
-  await expect.element(storyShell).toMatchScreenshot('effects-composition');
   cleanup();
   render(<EditorScreen />);
 
@@ -166,7 +196,7 @@ test('edits independent effects and restores their data and rendered composition
   expect(project.pickDirectory).toHaveBeenCalledTimes(1);
   expect(await project.readEffects()).toEqual(composed);
   await checkComposition('rgb(48, 80, 112)');
-  await expect.element(document.querySelector<HTMLElement>('#story-shell')).toMatchScreenshot('effects-composition');
+  await expectCompositionScreenshot();
 }, 60_000);
 
 test('deletes the selected effect and keeps TipTap history for page content', async () => {
