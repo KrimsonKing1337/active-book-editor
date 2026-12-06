@@ -5,7 +5,10 @@ import type {
 } from '@active-book/types';
 
 import type { BookDocument } from '../book';
-import { projectPageIds, readVisualSource } from '../authoredEffects';
+// The authoredEffects barrel also exports validation.ts, which depends on visualEffects.
+import { readVisualSource } from '../authoredEffects/resources';
+// Use the scope module directly for the same reason.
+import { projectPageIds } from '../authoredEffects/scope';
 
 import { resolveVisualParams } from './drafts';
 import { getVisualComponentId } from './definitions';
