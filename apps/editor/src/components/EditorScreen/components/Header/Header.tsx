@@ -89,6 +89,7 @@ export const Header = ({
 
           <button
             type="button"
+            className={styles.PreviewButton}
             disabled={previewButtonIsDisabled}
             title={previewTitle}
             aria-description={previewTitle}
