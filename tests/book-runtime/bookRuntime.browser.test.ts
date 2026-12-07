@@ -279,18 +279,47 @@ test('built Reader keeps page IDs, viewport and effects after a confirmed reorde
   await editor.keyboard.press('Control+End');
   await editor.getByRole('button', { name: 'Вставить', exact: true }).click();
   await editor.getByRole('button', { name: 'Добавить карусель', exact: true }).click();
-  await editor.getByRole('button', { name: 'Слайд 1', exact: true }).click();
-  await editor.keyboard.type('Первый слайд из редактора');
-  await editor.getByRole('button', { name: 'Слайд 2', exact: true }).click();
-  await editor.keyboard.type('Второй слайд из редактора');
+  const firstSlideText = 'Первый слайд из редактора';
+  const activeSlideSelector = '[data-type="carouselSlide"]:not([hidden])';
+  const activeSlide = editor.locator(activeSlideSelector);
+  const typeInSlide = async (label: string, text: string) => {
+    await editor.getByRole('button', { name: label, exact: true }).click();
+    // TipTap restores the DOM selection on an animation frame after the slide button is clicked.
+    await editor.waitForFunction(({ label, selector }) => {
+      const focusedEditor = document.activeElement;
+      if (!focusedEditor?.matches('.tiptap')) {
+        return false;
+      }
+
+      const slide = focusedEditor.querySelector(selector);
+      const anchor = document.getSelection()?.anchorNode ?? null;
+
+      return slide?.getAttribute('aria-label') === label && slide.contains(anchor);
+    }, { label, selector: activeSlideSelector });
+    await editor.keyboard.type(text);
+  };
+
+  await typeInSlide('Слайд 1', firstSlideText);
+  assert.equal(
+    await activeSlide.getByText(firstSlideText, { exact: true }).count(),
+    1,
+    'The first slide must contain the typed text in the editor before saving',
+  );
+  await typeInSlide('Слайд 2', 'Второй слайд из редактора');
   const withCarousel = await save();
   const savedCarousel = withCarousel.pages[0].document.content?.find((node) => node.type === 'carousel');
   assert(savedCarousel);
   assert.equal(savedCarousel.content?.length, 2);
+  const savedFirstSlide = savedCarousel.content?.[0];
+  const savedFirstSlideText = savedFirstSlide?.content
+    ?.flatMap((node) => node.content ?? [])
+    .map((node) => node.text)
+    .join('');
+  assert.equal(savedFirstSlideText, firstSlideText, 'The first slide must contain the typed text in book.json');
   await editor.getByRole('button', { name: 'Слайд 1', exact: true }).click();
   assert.deepEqual(await readSaved(), withCarousel, 'slide selection does not dirty or save the document');
   await editor.reload();
-  await editor.getByText('Первый слайд из редактора', { exact: true }).waitFor();
+  await editor.getByText(firstSlideText, { exact: true }).waitFor();
   assert.deepEqual(await readSaved(), withCarousel);
   await organiseCatalogEffects(editor);
   const withCatalog = await save();
@@ -305,7 +334,7 @@ test('built Reader keeps page IDs, viewport and effects after a confirmed reorde
   assert.deepEqual(catalogBackground.pageIds, ['stable-beta', 'stable-gamma']);
 
   await editor.reload();
-  await editor.getByText('Первый слайд из редактора', { exact: true }).waitFor();
+  await editor.getByText(firstSlideText, { exact: true }).waitFor();
   assert.deepEqual(await readSaved(), withCatalog);
   await editor.getByRole('textbox', { name: 'Текст страницы', exact: true }).click();
   await editor.keyboard.press('Control+Home');

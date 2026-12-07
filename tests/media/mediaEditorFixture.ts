@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { TestContext } from 'node:test';
 
-import type { Page } from 'playwright';
+import type { Locator, Page } from 'playwright';
 import { chromium } from 'playwright';
 import { createServer } from 'vite';
 
@@ -96,14 +96,7 @@ export const saveMediaAuthor = async (page: Page) => {
   return readMediaAuthor(page);
 };
 
-export const selectEditorMedia = async (page: Page, kind: 'image' | 'video') => {
-  let tag = 'img';
-
-  if (kind === 'video') {
-    tag = 'video';
-  }
-
-  const element = page.locator(`[data-editor-media="${kind}"] ${tag}`).last();
+export const selectEditorMedia = async (page: Page, element: Locator) => {
   await element.waitFor();
   await element.click();
   await page.getByRole('group', { name: 'Настройки медиа', exact: true }).waitFor();
