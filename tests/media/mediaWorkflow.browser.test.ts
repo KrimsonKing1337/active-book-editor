@@ -19,9 +19,13 @@ import {
 
 test('author imports, saves, reopens and builds page/slide media for the production reader', async (context) => {
   const editor = await openMediaAuthor(context);
+  const activeSlide = editor.locator('[data-type="carouselSlide"]:not([hidden])');
+  const imageSelector = '[data-editor-media="image"] img';
+  const videos = editor.locator('[data-editor-media="video"] video');
+
   await editor.getByRole('button', { name: 'Вставить', exact: true }).click();
   await editor.getByRole('button', { name: 'Добавить изображение', exact: true }).click();
-  await selectEditorMedia(editor, 'image');
+  await selectEditorMedia(editor, editor.locator(imageSelector));
   await editor.getByLabel('Альтернативное описание').fill('Author portrait');
   await editor.getByLabel('Ширина', { exact: true }).fill('70');
   await editor.getByLabel('Высота (пиксели)').fill('180');
@@ -30,28 +34,28 @@ test('author imports, saves, reopens and builds page/slide media for the product
   await editor.getByRole('button', { name: 'Вставить', exact: true }).click();
   await editor.getByRole('button', { name: 'Добавить карусель', exact: true }).click();
   await editor.getByRole('button', { name: 'Слайд 1', exact: true }).click();
-  await editor.locator('[data-type="carouselSlide"]:not([hidden]) p').click();
+  await activeSlide.locator('p').click();
   await editor.getByRole('button', { name: 'Вставить', exact: true }).click();
   await editor.getByRole('button', { name: 'Добавить изображение', exact: true }).click();
-  await selectEditorMedia(editor, 'image');
+  await selectEditorMedia(editor, activeSlide.locator(imageSelector));
   await editor.getByLabel('Альтернативное описание').fill('Slide portrait');
   await editor.getByLabel('Высота (пиксели)').fill('180');
   await editor.getByRole('button', { name: 'Слайд 2', exact: true }).click();
   await editor.getByRole('button', { name: 'Вставить', exact: true }).click();
   await editor.getByRole('button', { name: 'Добавить видео', exact: true }).click();
-  await selectEditorMedia(editor, 'video');
+  await selectEditorMedia(editor, videos.last());
   await editor.getByLabel('Автовоспроизведение').check();
   await editor.getByLabel('Повторять').check();
   await editor.getByLabel('Высота (пиксели)').fill('180');
   await editor.getByLabel('Постер (путь в assets/)').fill('assets/a #%.svg');
   await editor.getByLabel('Высота (пиксели)').click();
-  assert.equal(await editor.locator('[data-editor-media="video"] video').evaluate((element) => {
+  assert.equal(await videos.evaluate((element) => {
     return element instanceof HTMLVideoElement && element.paused && !element.autoplay;
   }), true);
   await editor.getByRole('button', { name: 'Добавить страницу', exact: true }).click();
   await editor.getByRole('button', { name: 'Вставить', exact: true }).click();
   await editor.getByRole('button', { name: 'Добавить видео', exact: true }).click();
-  await selectEditorMedia(editor, 'video');
+  await selectEditorMedia(editor, videos.last());
   await editor.getByLabel('Высота (пиксели)').fill('180');
   const authored = await saveMediaAuthor(editor);
   assert.equal(authored.pages.length, 2);
@@ -89,6 +93,7 @@ test('author imports, saves, reopens and builds page/slide media for the product
   }), true);
   assert.equal(await image.evaluate((element) => getComputedStyle(element).objectFit), 'cover');
   const carousel = reader.getByRole('region', { name: 'Карусель' });
+  await carousel.getByRole('img', { name: 'Slide portrait', exact: true }).waitFor();
   const managed = '[data-book-carousel] video';
   assert.equal((await readVideo(reader, managed)).paused, true);
   await carousel.getByRole('button', { name: 'Следующий слайд' }).click();
