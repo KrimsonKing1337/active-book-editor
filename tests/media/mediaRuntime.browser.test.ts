@@ -48,6 +48,7 @@ test('built media keeps assets, layout and video activity across reader resize',
   let image: Awaited<ReturnType<typeof holdResource>> | undefined;
   let hiddenVideo: Awaited<ReturnType<typeof holdResource>> | undefined;
   const page = await openMediaReader(context, origin, async (reader) => {
+    await reader.clock.install();
     image = await holdResource(reader, '**/assets/wide.svg');
     hiddenVideo = await holdResource(reader, '**/assets/portrait.webm');
   });
@@ -73,6 +74,8 @@ test('built media keeps assets, layout and video activity across reader resize',
 
       return slide && slide.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA;
     });
+    // Advance past the reader's loader delays with only the ordinary image still held.
+    await page.clock.runFor(500);
     assert.equal(await video.evaluate((element) => element instanceof HTMLVideoElement && element.paused), true);
     assert.equal(await story.getAttribute('aria-busy'), 'true');
   } finally {
