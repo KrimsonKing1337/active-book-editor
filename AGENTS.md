@@ -11,7 +11,28 @@
 
 ## Проверки и локальная разработка
 
-Быстрые проверки: `npm run typecheck`, `npm run typecheck:test`, `npm run lint:ts:check`, `npm run lint:css:check`, `npm run test:unit`, `npm run test:component`, `npm run test:scripts`.
-Браузерные проверки запускайте отдельно через `npm run test:browser`.
-Конфигурации сборки, тестов, алиасы и workspaces относятся к этому репозиторию.
+`npm run check` выполняет `typecheck` и `typecheck:test`, затем запускает
+линтеры Common для текущей копии Editor. Отдельно каждый линтер можно запустить
+через `npm run lint:cycles`, `npm run lint:ts:check` или `npm run lint:css:check`.
+
+Запускайте тесты отдельно. `npm test` выполняет проекты Vitest, которые можно
+вызвать по одному через `npm run test:unit`, `npm run test:component`
+и `npm run test:browser`. `npm run test:scripts` проверяет подключение и упаковку Core.
+
+При изменении формата книги, сборки и Reader выбирайте применимые интеграционные
+сценарии. `npm run test:runtime` проверяет собранный Reader. Проверки медиа
+(`npm run test:media:runtime` и `npm run test:media:workflow`) и пользовательских
+TGZ-библиотек (`npm run test:tgz:workflow`) запускаются отдельно от общего
+`check` в Common. Для полного локального набора тестов используйте
+`npm run test:all`. Сценарии с общими каталогами сборки запускайте последовательно.
+
 Редактор использует `@active-book/core: file:../active-book-core`. После установки common/types/core соберите core до `npm ci` в editor. `npm run core:build` пересобирает связанное ядро; перезапустите dev-сервер после сборки. `npm run core:package` выполняет build и packaging в core для проверки архива, не устанавливает его и не меняет зависимость редактора или версии.
+
+## Контракты проекта и собранной книги
+
+При изменении формата проекта или контрактов эффектов проверяйте связанные
+представления данных в Editor, Book Builder, Types и Core. Сохраняйте авторские
+параметры при редактировании, повторном открытии и копировании. Формируйте
+данные Reader явно и оставляйте служебные поля редактора в авторских данных.
+Переиспользуйте преобразования в предпросмотре и сборке, когда у них одинаковый
+контракт. Границы данных описаны в [контракте авторских эффектов](https://github.com/KrimsonKing1337/active-book-types/blob/main/docs/authored-effects.md).
