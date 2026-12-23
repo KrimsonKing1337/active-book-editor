@@ -3,6 +3,8 @@ import { readFile, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { test } from 'node:test';
 
+import type { Page } from 'playwright';
+
 import { buildBook } from '../../packages/book-builder/src/build/build';
 
 import {
@@ -12,6 +14,26 @@ import {
   repoRoot,
   serveMediaBook,
 } from './mediaBrowserFixture';
+
+const holdResource = async (page: Page, pattern: string) => {
+  let markRequested!: () => void;
+  let release!: () => void;
+
+  const requested = new Promise<void>((resolve) => {
+    markRequested = resolve;
+  });
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+
+  await page.route(pattern, async (route) => {
+    markRequested();
+    await gate;
+    await route.continue();
+  });
+
+  return { requested, release };
+};
 
 test('built media keeps assets, layout and video activity across reader resize', async (context) => {
   const projectRoot = await prepareMediaProject(context);
@@ -23,7 +45,42 @@ test('built media keeps assets, layout and video activity across reader resize',
   });
   assert((await readFile(path.join(outDir, 'assets/a #%.svg'))).length > 0);
   const origin = await serveMediaBook(context, outDir);
-  const page = await openMediaReader(context, origin);
+  let image: Awaited<ReturnType<typeof holdResource>> | undefined;
+  let hiddenVideo: Awaited<ReturnType<typeof holdResource>> | undefined;
+  const page = await openMediaReader(context, origin, async (reader) => {
+    image = await holdResource(reader, '**/assets/wide.svg');
+    hiddenVideo = await holdResource(reader, '**/assets/portrait.webm');
+  });
+  assert(image && hiddenVideo);
+
+  try {
+    await Promise.all([image.requested, hiddenVideo.requested]);
+    const story = page.locator('[data-story-content]');
+    const heading = page.getByRole('heading', { name: 'Built media', exact: true });
+    const video = page.locator('[data-book-carousel] video');
+    await page.waitForFunction(() => {
+      const ordinary = document.querySelector<HTMLVideoElement>('video[data-video-managed="false"]');
+
+      return ordinary && ordinary.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA;
+    });
+    assert.equal(await story.getAttribute('aria-busy'), 'true');
+    assert.equal(await story.getAttribute('inert'), '');
+    assert.equal(await heading.count(), 0);
+
+    hiddenVideo.release();
+    await page.waitForFunction(() => {
+      const slide = document.querySelector<HTMLVideoElement>('[data-book-carousel] video');
+
+      return slide && slide.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA;
+    });
+    assert.equal(await video.evaluate((element) => element instanceof HTMLVideoElement && element.paused), true);
+    assert.equal(await story.getAttribute('aria-busy'), 'true');
+  } finally {
+    image.release();
+    hiddenVideo.release();
+  }
+
+  await page.locator('[data-story-content][aria-busy="false"]').waitFor();
   await page.getByRole('heading', { name: 'Built media', exact: true }).waitFor();
   const portrait = page.getByRole('img', { name: 'Portrait', exact: true });
   assert(await portrait.evaluate((image) => image instanceof HTMLImageElement && image.naturalWidth === 120));

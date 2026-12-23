@@ -1,5 +1,6 @@
 import type { BookImageNode, BookVideoNode } from '@active-book/types';
 
+import { Img } from '@active-book/core/components/Img';
 import { Video } from '@active-book/core/components/Video';
 
 import { contentAssetUrl } from '@active-book/book-builder/content/media';
@@ -21,7 +22,7 @@ export const ContentMedia = ({ node, id }: ContentMediaProps) => {
 
   if (node.type === 'image') {
     return (
-      <img
+      <Img
         className={styles.Media}
         data-book-media="image"
         src={src}
