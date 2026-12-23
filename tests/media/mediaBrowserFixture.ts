@@ -75,7 +75,11 @@ export const serveMediaBook = async (context: TestContext, directory: string) =>
   return `http://127.0.0.1:${address.port}`;
 };
 
-export const openMediaReader = async (context: TestContext, origin: string) => {
+export const openMediaReader = async (
+  context: TestContext,
+  origin: string,
+  configurePage?: (page: Page) => Promise<void>,
+) => {
   const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH });
   context.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 1000, height: 800 } });
@@ -102,6 +106,7 @@ export const openMediaReader = async (context: TestContext, origin: string) => {
       lineHeight: 100,
     } }));
   });
+  await configurePage?.(page);
   await page.goto(origin);
   await page.getByRole('button', { name: 'Начать читать', exact: true }).click();
 

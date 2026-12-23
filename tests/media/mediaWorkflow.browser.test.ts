@@ -110,5 +110,31 @@ test('author imports, saves, reopens and builds page/slide media for the product
   await reader.setViewportSize({ width: 390, height: 780 });
   assert.equal((await readVideo(reader, managed)).paused, true);
   assert(Math.abs((await readVideo(reader, managed)).time - paused.time) < 0.1);
-  assert.equal(await reader.locator('#story-shell').getAttribute('data-page-id'), authored.pages[0].id);
+  const shell = reader.locator('#story-shell');
+  assert.equal(await shell.getAttribute('data-page-id'), authored.pages[0].id);
+
+  const narrative = reader.locator('#narrative');
+  await narrative.focus();
+  await reader.keyboard.press('ArrowRight');
+  const ordinaryVideo = reader.locator('[data-story-content][aria-busy="false"] video[controls]');
+  await ordinaryVideo.waitFor();
+  assert.equal(await shell.getAttribute('data-page-id'), authored.pages[1].id);
+  await ordinaryVideo.focus();
+  await reader.keyboard.press('Space');
+  await reader.waitForFunction(() => {
+    return (document.querySelector<HTMLVideoElement>('video[controls]')?.currentTime ?? 0) > 0.3;
+  });
+  await reader.keyboard.press('Space');
+  await reader.waitForFunction(() => document.querySelector<HTMLVideoElement>('video[controls]')?.paused);
+  await reader.keyboard.press('ArrowLeft');
+  await reader.evaluate(() => new Promise<void>((resolve) => {
+    requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+  }));
+  assert.equal(await shell.getAttribute('data-page-id'), authored.pages[1].id);
+  assert.equal(await ordinaryVideo.evaluate((element) => document.activeElement === element), true);
+
+  await narrative.focus();
+  await reader.keyboard.press('ArrowLeft');
+  await image.waitFor();
+  assert.equal(await shell.getAttribute('data-page-id'), authored.pages[0].id);
 });
