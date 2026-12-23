@@ -68,6 +68,9 @@ abort prevents its results from entering another book and releases host resource
 
 ## Initial visual integration verification
 
+> These results and the Core tarball workflow belong to the initial integration.
+> See [How Editor uses Core](../README.md#как-подключено-ядро) for current instructions.
+
 Verified in Linux Chromium on 2026-11-02, without changing golden screenshots:
 
 - Types: declaration checking, NodeNext consumer tests and Bundler consumer tests.

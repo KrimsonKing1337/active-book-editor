@@ -15,7 +15,9 @@
 - Удаление выбранной тени, сохранение и настоящие Ctrl+Z / Ctrl+Shift+Z в TipTap.
   Проверяется независимость остальных эффектов; отдельная project-level undo-панель не предполагается.
 - Размещение визуальных эффектов и очистка выделения при переходах и удалении.
-  Для геометрического сравнения на строке 216 известен отдельный сбой дробных координат.
+  Проверяются границы контура и поверхности эффекта. Дробные размеры и
+  масштабирование отдельно покрыты тестами Core из
+  [Core #83](https://github.com/KrimsonKing1337/active-book-core/pull/83).
 
 Каждый сценарий создаёт свежий OPFS-проект. Локальный SVG декодируется браузером,
 проверяется ненулевой naturalWidth. Происхождение изображения и лицензия:
@@ -24,16 +26,11 @@
 
 ## Запуск
 
-Сначала выполните [общую установку](https://github.com/KrimsonKing1337/active-book-common/blob/main/README.md#установка-с-нуля-и-запуск-редактора):
-Node.js 24 LTS, npm 11, четыре соседних репозитория, core собран до `npm ci` editor.
-Core подключён каталогом; архив, увеличение версии и замена lockfile для запуска не нужны.
-Из корня editor:
+Сначала выполните [установку Editor](../../README.md#установка-с-нуля)
+и [подготовьте Chromium](../../README.md#проверки). Из корня Editor:
 
 ```sh
-npx playwright install chromium
 npm run test:browser -- apps/editor/src/components/EditorScreen/tests/EditorScreen.browser.test.tsx
-npm run typecheck
-npm run build:editor
 ```
 
 При использовании установленного Chromium задайте `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`.
@@ -44,8 +41,11 @@ npm run build:editor
 
 Vitest использует `toMatchScreenshot`. Эталоны находятся в
 `tests/screenshots/EditorScreen.browser.test.tsx/`; diff и снимки ошибок игнорируются Git.
-Viewport — 1280×900. Эталон содержит реальную композицию core, текст и изображение.
-Имя включает ОС и браузер, чтобы различия растеризации шрифтов не считались Linux-регрессией.
+Эталон содержит реальную композицию Core, текст и изображение. Для снимка
+тест фиксирует размеры iframe в 1280×900 и внешнего viewport Chromium в
+1280×720 при DPR 1, чтобы масштабирование iframe не зависело от размера окна.
+Имя файла включает ОС и браузер. Причина и проверка Windows-эталона
+описаны в [Editor #106](https://github.com/KrimsonKing1337/active-book-editor/pull/106).
 
 Для осознанного создания/обновления reference на нужной ОС:
 
@@ -55,8 +55,8 @@ npm run test:browser -- apps/editor/src/components/EditorScreen/tests/EditorScre
 ```
 
 Перед коммитом просмотрите изображение. Обычный прогон не использует `--update`.
-Не обновляйте эталоны ради сокрытия geometry failure. Нативный Windows-прогон нужно
-выполнить на Windows; Linux не подтверждает корректность Windows rendering.
+При расхождении сначала выясните причину и проверьте, ожидаемо ли изменение
+композиции. Windows-эталон проверяйте в Chromium на Windows.
 
 ## Границы сценария
 

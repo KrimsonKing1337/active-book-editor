@@ -27,32 +27,8 @@ React 19 и TipTap отвечают за интерфейс и редактир�
 
 Нужны Git, Node.js **24 LTS** (24.15+ в ветке 24.x), npm **11.x**.
 В `.nvmrc` — **24.19.0**, проверяемая версия npm — **11.9.0**.
-[Клонирование и общая установка четырёх репозиториев](https://github.com/KrimsonKing1337/active-book-common/blob/main/README.md#установка-с-нуля-и-запуск-редактора).
-
-Расположение каталогов:
-
-```text
-active-book/
-├── active-book-common/
-├── active-book-types/
-├── active-book-core/
-└── active-book-editor/
-```
-
-После клонирования, из editor:
-
-```sh
-cd ../active-book-common
-npm ci
-cd ../active-book-types
-npm ci
-cd ../active-book-core
-npm ci
-npm run build
-cd ../active-book-editor
-npm ci
-npm run dev
-```
+Следуйте [общей инструкции установки четырёх репозиториев](https://github.com/KrimsonKing1337/active-book-common/blob/main/README.md#установка-с-нуля-и-запуск-редактора).
+Она включает сборку Core до `npm ci` в Editor и запуск `npm run dev`.
 
 Dev-сервер работает до Ctrl+C. Откройте URL Vite, обычно `http://localhost:5173`.
 Разрешите выбор папки при создании
@@ -69,9 +45,9 @@ npm run dev -w active-book-editor -- --host 127.0.0.1 --port 5173 --strictPort
 ## Как подключено ядро
 
 Корневая зависимость — **`@active-book/core: file:../active-book-core`**.
-`npm ci` создаёт локальную ссылку, а exports читаются из собранного `lib/src/` core.
-Зависимости самого core/common/types должны быть установлены в их собственных каталогах.
-Нет скачивания ядра из npm, автоматической сборки при установке или необходимости иметь TGZ.
+`npm ci` создаёт локальную ссылку, а пакетные точки входа читаются из собранного
+`lib/src/` Core. Зависимости Common, Types и Core устанавливаются в их собственных
+каталогах. Core собирается отдельной командой до установки Editor.
 
 После изменения ядра остановите dev-сервер, выполните здесь:
 
@@ -80,23 +56,28 @@ npm run core:build
 npm run dev
 ```
 
-Команда пересобирает соседний core без смены версии. Vite редактора и builder уже
-настраивает dedupe `react`/`react-dom`, SCSS, SVG и dotLottie WASM для локального пакета.
+`core:build` пересобирает соседний Core без смены версии. Конфигурации Vite
+редактора и сборщика настраивают dedupe `react`/`react-dom` и обработку SCSS,
+SVG и dotLottie WASM связанного пакета.
 Dev-сервер разрешает HTTP-доступ к статическим ресурсам `lib/src/assets/` связанного core;
 `fs.strict` сохраняется, весь родительский каталог не открывается. Vite автоматически
 сканирует связанный ESM-пакет и обнаруживает его зависимости без ручного `optimizeDeps`.
 Результаты холодных запусков и проверки ресурсов описаны в [отчёте](docs/vite-cold-start.md).
 Не меняйте `preserveSymlinks` и не используйте `npm link` вместо документированного `file:`.
 
-`npm run core:package` сохраняется для отдельной проверки production-упаковки:
-он вызывает `build` и `packaging` в core, оставляя архив в его `tgz/`.
-Он **не устанавливает архив**, не меняет зависимость editor и не повышает версии.
-Для обычной разработки используйте `core:build`.
+`npm run core:package` предназначен для отдельной проверки упаковки. Он вызывает
+`build` и `packaging` в Core, оставляя тот же локальный путь зависимости и
+ту же версию. Формат архива и команды Core описаны в разделе
+[«Production-упаковка»](https://github.com/KrimsonKing1337/active-book-core/blob/main/README.md#production-упаковка).
+Прежний порядок установки Core из архива сохранён в
+[историческом документе](docs/core-tgz-development.md). Пользовательские библиотеки
+по-прежнему подключаются из TGZ на уровне проекта книги.
 
 ## Проекты и сборка reader
 
 `book.json` хранит страницы и объявления эффектов; `assets/` — ресурсы проекта.
-Необязательный `package.json` и `dependencies/` описывают TGZ-библиотеки компонентов.
+Необязательный `package.json` книги и каталог `dependencies/` описывают
+пользовательские TGZ-библиотеки компонентов и визуальных эффектов.
 В Editor кнопка **Собрать книгу** сохраняет текущий документ и передаёт его
 вместе с ресурсами в Builder. **Предпросмотр** делает то же самое и после
 успешной сборки открывает Reader в новой вкладке через Vite preview.
@@ -119,10 +100,9 @@ npm run preview
 ```
 
 `build:editor` создаёт `apps/editor/dist/`. `build:book` использует `example-book/`,
-включая зафиксированный `dependencies/active-book-custom-test-0.0.8.tgz`.
-`preview` обслуживает reader из `dist-book/`, обычно на `http://localhost:4173`.
-Это имя демонстрационной библиотеки, а не старое имя `@active-book/core`.
-Её пересборка не требуется для установки четырёх основных репозиториев.
+включая зафиксированную демонстрационную библиотеку
+`dependencies/active-book-custom-test-0.0.8.tgz`. `preview` обслуживает reader
+из `dist-book/`, обычно на `http://localhost:4173`.
 
 Для другого проекта укажите путь относительно `packages/book-builder/`:
 
@@ -138,18 +118,13 @@ Reader — статическое браузерное приложение: р�
 
 Сначала установите зависимости и соберите core по инструкции выше.
 
-```sh
-npm run typecheck
-npm run typecheck:test
-npm run test:unit
-npm run test:component
-npm run test:scripts
-npm run build:editor
-npm run build:book
-```
+Команды выполняются из корня Editor.
 
 | Команда | Назначение |
 | --- | --- |
+| `npm run check` | `typecheck` для workspace-исходников, `typecheck:test` для тестов, затем группа линтеров Common в текущей копии Editor |
+| `lint:cycles` | Oxlint для циклов импортов в `apps/` и `packages/` |
+| `lint:ts:check` / `lint:css:check` | ESLint для TS/TSX и Stylelint для SCSS в `apps/` и `packages/`, без исправлений |
 | `test:unit` | Vitest, Node.js, unit-тесты в apps/packages |
 | `test:component` | React Testing Library и jsdom; без эмуляции настоящей геометрии/медиа |
 | `test:browser` | Настоящий Chromium, Vitest Browser Mode |
@@ -157,10 +132,14 @@ npm run build:book
 | `test:runtime` | Интеграция редактора, сборщика и production reader в Chromium |
 | `test:media:runtime` / `test:media:workflow` | Медиа в reader и полный workflow редактора |
 | `test:tgz:workflow` | Импорт TGZ-библиотек и сборка reader |
-| `test:all` | Все перечисленные наборы в согласованном порядке |
+| `test:all` | Восемь наборов, перечисленных выше, по группам из [testAll.mjs](scripts/testAll.mjs) |
 | `test` / `test:coverage` | Три проекта Vitest / отчёты V8 в coverage; отдельные Node workflows сюда не входят |
 | `test:ci` | Те же Vitest-проекты, coverage и JUnit; CI как сервис не настроен |
-| `lint:ts:check` / `lint:css:check` | Существующие ESLint/Stylelint без исправлений |
+
+Тесты запускаются отдельно от локального `check`. `lint:ts` и `lint:css`
+применяют исправления. Общий `check` из Common охватывает `test:runtime`,
+но оставляет `test:media:runtime`, `test:media:workflow` и `test:tgz:workflow`
+локальному `test:all` или отдельному запуску.
 
 Browser suites требуют установленного Chromium:
 
@@ -190,12 +169,6 @@ Remove-Item Env:PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH
 Не запускайте эти workflows одновременно вручную. Тесты UI-проектов находятся в apps/packages,
 их APIs импортируются из `vitest`; Node-инфраструктура находится в корневом `tests/`.
 
-В исходниках есть известный долг ESLint. Также известен geometry failure в
-`EditorScreen.browser.test.tsx:216` из-за сравнения дробной геометрии.
-Они рассматриваются отдельно от ошибок установки; не используйте массовый autofix
-или обновление screenshot references для их сокрытия. Полный `check` включает линтеры
-и потому может завершаться ошибкой. `lint:ts`/`lint:css` изменяют файлы, варианты `:check` — нет.
-
 ## Структура
 
 - `apps/editor/` — UI редактора, TipTap, проекты, эффекты и предпросмотр.
@@ -218,19 +191,11 @@ Remove-Item Env:PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH
 
 ### Аудио в проекте и собранной книге
 
-Проект хранит все декларации в `book.json` в корневом массиве `audioEffects`.
-Одна декларация может ссылаться на ID страницы или на один или несколько
-позиционных диапазонов. Builder проверяет данные и наличие локальных файлов,
-кодирует сегменты пути для reader и использует существующую папку `assets/`.
-Несколько эффектов могут ссылаться на один упакованный файл. Незавершённый
-путь можно сохранить в проекте и дописать после повторного открытия. При сборке
-путь должен указывать на поддерживаемый источник.
-
-Текущие настройки аудио в редакторе изменяют декларации выбранной страницы.
-Диапазонное аудио поддерживают движок и сборщик. Редактор сохраняет диапазонные
-декларации из `book.json`, а полноценное управление диапазонами через интерфейс
-отложено до отдельной работы над каталогом эффектов произведения. Удаление
-страницы блокируется, если из-за него диапазон выйдет за пределы книги.
+Аудио хранится в общей коллекции `book.effects` в `book.json`. Область действия
+редактируется в каталоге и сохраняется как набор ID страниц. При удалении
+страницы её ID удаляется из назначений. Builder преобразует назначения
+в позиционные интервалы для `audioEffects` собранной книги.
+[Каталог, операции со страницами и проверка ресурсов](docs/multipage-books.md).
 
 Редактор запускает предпрослушивание выбранного файла вручную. Относительная
 громкость задаётся от 0 до 200%, по умолчанию 100%. Значение можно менять прямо

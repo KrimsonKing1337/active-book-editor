@@ -1,5 +1,9 @@
 # Block image/video: model, build and reader
 
+> The Core tarball and installation commands below describe this implementation
+> stage. For the current workflow, see
+> [How Editor uses Core](../README.md#как-подключено-ядро).
+
 This stage consumes the public media contracts from active-book-types PR #15 and
 Core Video's native-attribute declaration/0.0.64 package from core PR #51. Editor's
 `core:package` script builds and installs that local archive through the existing
