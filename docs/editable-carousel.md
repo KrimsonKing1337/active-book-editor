@@ -1,5 +1,8 @@
 # Editable carousel
 
+> The packaging notes refer to the carousel implementation stage. See
+> [How Editor uses Core](../README.md#как-подключено-ядро) for current setup.
+
 Follow-up [issue #65](./content-validation-review.md) documents range boundaries,
 incremental validation measurements and the updated regression results.
 

@@ -1,5 +1,10 @@
 # Rebuilding the local Active Book Core package
 
+> **Historical workflow.** This document records the former Core installation
+> via a local tarball. For current setup, rebuilding and packaging, see
+> [How Editor uses Core](../README.md#как-подключено-ядро). Custom component
+> libraries still use TGZ archives at the book project level.
+
 The editor continues to use a packaged `.tgz` dependency. It does **not** import
 Core source through an npm workspace or a direct directory link.
 

@@ -202,9 +202,10 @@ same Core session and replace their registration owner when the mode changes.
 
 ## Checks
 
-Install the sibling Common, Types and Core checkouts at compatible revisions.
-Editor resolves Core through its local directory dependency. `npm run core:package`
-builds and packs the sibling checkout for packaging verification. After `npm ci`:
+Follow the [Editor setup instructions](../README.md#установка-с-нуля) and
+[build the linked Core checkout](../README.md#как-подключено-ядро).
+Run the relevant checks from the Editor root after
+[preparing Chromium](../README.md#проверки):
 
 ```sh
 npm run check
