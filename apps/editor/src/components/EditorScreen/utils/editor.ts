@@ -23,6 +23,8 @@ import { CarouselNode, CarouselSlide } from '@components/CarouselNode';
 import { ContentValidation } from '@components/ContentValidation';
 import { ImageNode, VideoNode } from '@components/MediaNode';
 
+import { TextStyle } from '../components/TextFormatting/textStyle';
+
 import type { BuildState, TextBlock } from '../@types';
 
 export const AUTO_SAVE_DELAY = 1500;
@@ -114,6 +116,7 @@ export const editorExtensions = [
 
   PageDocument,
   ActiveBlockHighlight,
+  TextStyle,
   ...contentNodes,
   ContentValidation,
 ];

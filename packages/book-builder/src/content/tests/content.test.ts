@@ -24,6 +24,15 @@ const paragraph = {
         { type: 'strike' },
         { type: 'underline' },
         {
+          type: 'textStyle',
+          attrs: { overrides: {
+            color: '#123ABC',
+            backgroundColor: '#FFFF99',
+            fontSize: 24,
+            fontFamily: 'serif',
+          } },
+        },
+        {
           type: 'link',
           attrs: {
             href: 'https://example.com/story?chapter=1#note',

@@ -19,6 +19,8 @@ type CommandPopoverProps = {
   children: ReactNode;
   alignEnd?: boolean;
   keepOpenOnClick?: boolean;
+  disabled?: boolean;
+  onClose?: () => void;
 };
 
 export const CommandPopover = ({
@@ -27,6 +29,8 @@ export const CommandPopover = ({
   children,
   alignEnd = false,
   keepOpenOnClick = false,
+  disabled = false,
+  onClose,
 }: CommandPopoverProps) => {
   const panelId = useId();
   const triggerId = useId();
@@ -43,15 +47,23 @@ export const CommandPopover = ({
       const buttonElement = target.querySelector<HTMLButtonElement>('button:enabled');
 
       buttonElement?.focus();
+    } else {
+      onClose?.();
     }
   };
 
   const handleClick = (e: MouseEvent<HTMLDivElement>) => {
-    if (keepOpenOnClick || !(e.target instanceof Element)) {
+    if (!(e.target instanceof Element)) {
       return;
     }
 
-    const command = e.target.closest('button:enabled');
+    let selector = 'button:enabled';
+
+    if (keepOpenOnClick) {
+      selector += '[data-close-command-popover]';
+    }
+
+    const command = e.target.closest(selector);
     const panel = e.currentTarget;
 
     if (!command || !panel.matches(':popover-open')) {
@@ -74,6 +86,7 @@ export const CommandPopover = ({
         id={triggerId}
         className={styles.Trigger}
         type="button"
+        disabled={disabled}
         aria-label={accessibleLabel}
         popoverTarget={panelId}
       >

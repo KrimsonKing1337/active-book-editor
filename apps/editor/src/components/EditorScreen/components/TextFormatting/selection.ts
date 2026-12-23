@@ -1,0 +1,96 @@
+import type { Mark } from '@tiptap/pm/model';
+import { type EditorState, NodeSelection } from '@tiptap/pm/state';
+
+import { readOverrides } from './commands';
+
+const readRun = (marks: readonly Mark[]) => {
+  const names = new Set(marks.map(({ type }) => type.name));
+  const overrides = readOverrides(marks);
+
+  return {
+    bold: names.has('bold'),
+    italic: names.has('italic'),
+    underline: names.has('underline'),
+    strike: names.has('strike'),
+    color: overrides.color?.toLowerCase(),
+    backgroundColor: overrides.backgroundColor?.toLowerCase(),
+    fontSize: overrides.fontSize,
+    fontFamily: overrides.fontFamily,
+  };
+};
+
+type FormattingRun = ReturnType<typeof readRun>;
+type FormattingSelection = {
+  [Key in keyof FormattingRun]: FormattingRun[Key] | 'mixed'
+};
+
+function commonValue<T>(previous: T | 'mixed', next: T): T | 'mixed' {
+  if (previous === next) {
+    return next;
+  }
+
+  return 'mixed';
+}
+
+function mergeRuns(previous: FormattingSelection, next: FormattingRun): FormattingSelection {
+  return {
+    bold: commonValue(previous.bold, next.bold),
+    italic: commonValue(previous.italic, next.italic),
+    underline: commonValue(previous.underline, next.underline),
+    strike: commonValue(previous.strike, next.strike),
+    color: commonValue(previous.color, next.color),
+    backgroundColor: commonValue(previous.backgroundColor, next.backgroundColor),
+    fontSize: commonValue(previous.fontSize, next.fontSize),
+    fontFamily: commonValue(previous.fontFamily, next.fontFamily),
+  };
+}
+
+const isFormatAllowed = (marks: readonly Mark[]): boolean => {
+  return !marks.some(({ type }) => type.name === 'code');
+};
+
+export const readTextFormatting = (state: EditorState): FormattingSelection | null => {
+  const {
+    selection,
+    doc,
+    storedMarks,
+  } = state;
+  const {
+    $from,
+    from,
+    to,
+    empty,
+  } = selection;
+
+  if (selection instanceof NodeSelection) {
+    return null;
+  }
+
+  if (empty) {
+    const marks = storedMarks ?? $from.marks();
+
+    if (!$from.parent.inlineContent || !isFormatAllowed(marks)) {
+      return null;
+    }
+
+    return readRun(marks);
+  }
+
+  let formatting: FormattingSelection | null = null;
+
+  doc.nodesBetween(from, to, (node) => {
+    if (!node.isText || !isFormatAllowed(node.marks)) {
+      return;
+    }
+
+    const run = readRun(node.marks);
+
+    if (formatting === null) {
+      formatting = run;
+    } else {
+      formatting = mergeRuns(formatting, run);
+    }
+  });
+
+  return formatting;
+};

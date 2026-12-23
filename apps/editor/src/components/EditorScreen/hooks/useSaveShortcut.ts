@@ -5,7 +5,7 @@ export const useSaveShortcut = (handleSaveProject: () => Promise<void>): void =>
     const handleSaveShortcut = (event: KeyboardEvent) => {
       const isModifier = event.ctrlKey || event.metaKey;
       const isS = event.code === 'KeyS';
-      const isSaveShortcut = isModifier && isS;
+      const isSaveShortcut = isModifier && isS && !event.shiftKey && !event.altKey;
 
       if (!isSaveShortcut) {
         return;

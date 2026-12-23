@@ -1,0 +1,97 @@
+@use '@styles/controls';
+
+.Controls {
+  display: grid;
+  gap: 6px;
+  padding: 4px;
+}
+
+.Marks {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+
+  button {
+    text-align: center;
+
+    &[aria-pressed='mixed'] {
+      border-color: controls.$selected-border;
+      border-style: dashed;
+    }
+  }
+
+  [data-mark='bold'] {
+    font-weight: 700;
+  }
+
+  [data-mark='italic'] {
+    font-style: italic;
+  }
+
+  [data-mark='underline'] {
+    text-decoration: underline;
+  }
+
+  [data-mark='strike'] {
+    text-decoration: line-through;
+  }
+}
+
+.Field {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: end;
+
+  button {
+    width: auto;
+  }
+}
+
+.Label {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 7em;
+
+  color: controls.$muted-text;
+  font-size: 0.8125rem;
+
+  input,
+  select {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 34px;
+    padding: 4px;
+
+    color: controls.$text;
+
+    background: controls.$control-background;
+    border: 1px solid controls.$control-border;
+    border-radius: controls.$control-radius;
+    color-scheme: dark;
+
+    @include controls.focus-ring;
+  }
+}
+
+.Swatch {
+  box-sizing: border-box;
+  width: 34px;
+  height: 34px;
+  padding: 2px;
+
+  background: controls.$control-background;
+  border: 1px solid controls.$control-border;
+  border-radius: controls.$control-radius;
+  cursor: pointer;
+
+  @include controls.focus-ring;
+}
+
+.Error {
+  flex-basis: 100%;
+
+  color: #ffb3b3;
+  font-size: 0.8125rem;
+}

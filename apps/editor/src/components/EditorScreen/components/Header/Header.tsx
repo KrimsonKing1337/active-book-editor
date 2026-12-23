@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+
 import { CommandPopover } from '../CommandPopover/CommandPopover';
 
 import type { BuildState } from '../../@types';
@@ -35,6 +37,7 @@ export type HeaderProps = {
   insertControls: InsertControlsProps;
   libraryControls: LibraryControlsProps;
   mediaError?: string;
+  textFormatting?: ReactNode;
   build: HeaderBuildProp;
 };
 
@@ -45,6 +48,7 @@ export const Header = ({
   insertControls,
   libraryControls,
   mediaError,
+  textFormatting,
   build,
 }: HeaderProps) => {
   const {
@@ -114,6 +118,8 @@ export const Header = ({
             <InsertControls {...insertControls} />
             <LibraryComponents {...libraryControls} />
           </CommandPopover>
+
+          {textFormatting}
         </div>
 
         <button type="button" disabled={libraryIsDisabled} onClick={() => onImport()}>

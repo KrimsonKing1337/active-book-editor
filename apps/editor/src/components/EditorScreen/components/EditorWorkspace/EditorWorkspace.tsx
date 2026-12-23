@@ -1,5 +1,6 @@
 import {
   type KeyboardEvent,
+  type ReactNode,
   useCallback,
   useEffect,
   useRef,
@@ -43,6 +44,7 @@ import {
 } from '../../hooks';
 
 import { Header } from '../Header';
+import { TextFormatting } from '../TextFormatting/TextFormatting';
 import { PageEffects, PageEffectsProvider } from '../PageEffects';
 import { AudioInstances } from '../PageEffects/components';
 import { RestoreBanner } from '../RestoreBanner';
@@ -403,6 +405,18 @@ export const EditorWorkspace = () => {
     onInsertCarousel: () => editor?.commands.insertCarousel(),
   };
 
+  let textFormatting: ReactNode = null;
+
+  if (editor) {
+    textFormatting = (
+      <TextFormatting
+        key={`${session}:${activePage.id}`}
+        editor={editor}
+        disabled={headerInsertControls.disabled || !showNarrative}
+      />
+    );
+  }
+
   const headerLibraryControls = {
     definitions: customComponentDefinitions,
     disabled: buttonIsDisabled,
@@ -444,6 +458,7 @@ export const EditorWorkspace = () => {
                   libraryControls={headerLibraryControls}
                   build={headerBuild}
                   mediaError={mediaError}
+                  textFormatting={textFormatting}
                 />
               )}
             </MediaInsert>

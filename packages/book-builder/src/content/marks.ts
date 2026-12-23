@@ -2,6 +2,7 @@ import type { BookTextMark } from '@active-book/types';
 
 import { isRecord } from '../effects/utils';
 
+import { assertTextStyleOverrides } from './textStyle';
 import { fail } from './utils';
 
 const formattingMarks = new Set([
@@ -44,6 +45,30 @@ const assertMark: (
   }
 
   if (formattingMarks.has(value.type)) {
+    return;
+  }
+
+  if (value.type === 'textStyle') {
+    const { attrs } = value;
+
+    for (const key of Object.keys(value)) {
+      if (key !== 'type' && key !== 'attrs') {
+        fail(`${path}.${key}`, 'unknown textStyle field');
+      }
+    }
+
+    if (!isRecord(attrs)) {
+      fail(`${path}.attrs`, 'expected textStyle attributes');
+    }
+
+    for (const key of Object.keys(attrs)) {
+      if (key !== 'overrides') {
+        fail(`${path}.attrs.${key}`, 'unknown textStyle attribute');
+      }
+    }
+
+    assertTextStyleOverrides(attrs.overrides, `${path}.attrs.overrides`);
+
     return;
   }
 

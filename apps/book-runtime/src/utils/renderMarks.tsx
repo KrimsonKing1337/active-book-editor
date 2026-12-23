@@ -2,6 +2,8 @@ import type { ReactNode } from 'react';
 
 import type { BookTextMark } from '@active-book/types';
 
+import { getInlineTextStyle } from '@active-book/book-builder/content/textStyle';
+
 const linkRel = (value: string | null | undefined): string => {
   const tokens = (value ?? '').split(/\s+/);
   const safeTokens = tokens.filter((cur) => cur && cur.toLowerCase() !== 'opener');
@@ -41,6 +43,13 @@ export const renderMarks = (content: ReactNode, marks: BookTextMark[]): ReactNod
         result = <code>{result}</code>;
 
         break;
+      case 'textStyle': {
+        const style = getInlineTextStyle(mark.attrs.overrides);
+
+        result = <span style={style}>{result}</span>;
+
+        break;
+      }
       case 'link': {
         const { attrs } = mark;
         const { href, rel } = attrs;
