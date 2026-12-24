@@ -10,6 +10,7 @@
         "content": [
           {
             "type": "paragraph",
+            "attrs": { "textAlign": null },
             "content": [
               {
                 "type": "text",
