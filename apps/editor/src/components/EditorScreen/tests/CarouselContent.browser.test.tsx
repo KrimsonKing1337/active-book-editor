@@ -150,7 +150,7 @@ test('adds, reorders and deletes slides with undo/redo and protects the last sli
   await page.getByRole('button', { name: 'Выделить карусель', exact: true }).click();
   expect(editor.state.selection).toBeInstanceOf(NodeSelection);
   await userEvent.keyboard('{Delete}');
-  expect(document().content).toEqual([{ type: 'paragraph' }]);
+  expect(document().content).toEqual([{ type: 'paragraph', attrs: { textAlign: null } }]);
 });
 
 test('keeps Backspace/Delete within slide boundaries and supports ordinary multi-block text paste', async () => {
@@ -253,7 +253,7 @@ test('round-trips a carousel clipboard and keeps embedded component selection in
   pasteHtml(clipboardData.getData('text/html'));
   expect(document()).toEqual(expected);
   editor.commands.undo();
-  expect(document().content).toEqual([{ type: 'paragraph' }]);
+  expect(document().content).toEqual([{ type: 'paragraph', attrs: { textAlign: null } }]);
   editor.commands.redo();
   expect(document()).toEqual(expected);
 

@@ -79,18 +79,24 @@ const renderValidatedNode = ({
 
       const props: BookComponentProps = { book: bookRuntime };
 
-      return <CustomComponent key={key} {...props} />;
+      return (
+        <CustomComponent key={key} {...props} />
+      );
     }
 
     if (name === 'Counter') {
-      return <Counter key={key} />;
+      return (
+        <Counter key={key} />
+      );
     }
 
     throw new Error(`${path}: unknown core component "${name}"`);
   }
 
   if (node.type === 'image' || node.type === 'video') {
-    return <ContentMedia key={key} node={node} id={`media:${path}`} />;
+    return (
+      <ContentMedia key={key} node={node} id={`media:${path}`} />
+    );
   }
 
   const content = node.content ?? [];
@@ -108,7 +114,9 @@ const renderValidatedNode = ({
   });
 
   if (node.type === 'carousel') {
-    return <Carousel key={key} slides={children} />;
+    return (
+      <Carousel key={key} slides={children} />
+    );
   }
 
   if (node.type === 'carouselSlide') {
@@ -119,9 +127,46 @@ const renderValidatedNode = ({
     );
   }
 
+  if (node.type === 'bulletList') {
+    return (
+      <ul key={key} data-active-book-list>
+        {children}
+      </ul>
+    );
+  }
+
+  if (node.type === 'orderedList') {
+    const { start, type } = node.attrs ?? {};
+
+    const typeSafe = type ?? undefined;
+
+    return (
+      <ol
+        key={key}
+        data-active-book-list
+        start={start}
+        type={typeSafe}
+      >
+        {children}
+      </ol>
+    );
+  }
+
+  if (node.type === 'listItem') {
+    return (
+      <li key={key}>
+        {children}
+      </li>
+    );
+  }
+
+  const textAlign = node.attrs?.textAlign ?? undefined;
+
+  const style = textAlign && { textAlign };
+
   if (node.type === 'paragraph') {
     return (
-      <P key={key} data-active-book-node="paragraph">
+      <P key={key} data-active-book-node="paragraph" style={style}>
         {children}
       </P>
     );
@@ -129,14 +174,14 @@ const renderValidatedNode = ({
 
   if (node.attrs.level === 1) {
     return (
-      <H1 key={key}>
+      <H1 key={key} style={style}>
         {children}
       </H1>
     );
   }
 
   return (
-    <H2 key={key}>
+    <H2 key={key} style={style}>
       {children}
     </H2>
   );

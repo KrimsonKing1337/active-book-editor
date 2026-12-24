@@ -4,11 +4,20 @@ import { isRecord } from '../effects/utils';
 
 import { assertMediaAttributes } from './media';
 import { assertMarks } from './marks';
+import { assertTextBlockAttributes } from './textBlocks';
 import { fail } from './utils';
 
 export { isContentLinkAllowed } from './marks';
 
-type NodeLocation = 'block' | 'inline' | 'slide' | 'slideBlock' | 'any';
+type NodeLocation =
+  | 'block'
+  | 'inline'
+  | 'slide'
+  | 'slideBlock'
+  | 'listItem'
+  | 'listParagraph'
+  | 'listItemBlock'
+  | 'any';
 
 type AssertNodeOptions = {
   path: string;
@@ -26,7 +35,11 @@ const assertNode = (value: unknown, options: AssertNodeOptions): void => {
 
   const isInline = type === 'text' || type === 'hardBreak';
   const isMedia = type === 'image' || type === 'video';
-  const isOrdinaryBlock = type === 'paragraph' || type === 'heading' || type === 'coreComponent' || isMedia;
+  const isTextBlock = type === 'paragraph' || type === 'heading';
+  const isList = type === 'bulletList' || type === 'orderedList';
+  const isListItem = type === 'listItem';
+  const isRestrictedBlock = isTextBlock || isList;
+  const isOrdinaryBlock = isRestrictedBlock || type === 'coreComponent' || isMedia;
   const isBlock = isOrdinaryBlock || type === 'carousel';
   const isSlide = type === 'carouselSlide';
 
@@ -34,7 +47,7 @@ const assertNode = (value: unknown, options: AssertNodeOptions): void => {
     fail(path, `node "${type}" is not allowed inside carouselSlide`);
   }
 
-  if (!isInline && !isBlock && !isSlide) {
+  if (!isInline && !isBlock && !isSlide && !isListItem) {
     fail(path, `unknown node "${type}"`);
   }
 
@@ -42,8 +55,12 @@ const assertNode = (value: unknown, options: AssertNodeOptions): void => {
   const wrongBlock = location === 'block' && !isBlock;
   const wrongSlide = location === 'slide' && !isSlide;
   const wrongSlideBlock = location === 'slideBlock' && !isOrdinaryBlock;
+  const wrongListItem = location === 'listItem' && !isListItem;
+  const wrongListParagraph = location === 'listParagraph' && type !== 'paragraph';
+  const wrongListItemBlock = location === 'listItemBlock' && !isRestrictedBlock;
 
-  const isWrongLocation = wrongInline || wrongBlock || wrongSlide || wrongSlideBlock;
+  const isWrongLocation = wrongInline || wrongBlock || wrongSlide || wrongSlideBlock ||
+    wrongListItem || wrongListParagraph || wrongListItemBlock;
 
   if (isWrongLocation) {
     fail(path, `node "${type}" is not allowed in ${location} content`);
@@ -79,19 +96,30 @@ const assertNode = (value: unknown, options: AssertNodeOptions): void => {
     return;
   }
 
-  if (type === 'carousel' || isSlide) {
+  if (isRestrictedBlock || isListItem) {
+    assertTextBlockAttributes(value.attrs, { type, path: `${path}.attrs` });
+  }
+
+  if (type === 'carousel' || isSlide || isList || isListItem) {
     if (!Array.isArray(value.content) || value.content.length === 0) {
       fail(`${path}.content`, `node "${type}" requires nonempty content`);
     }
 
-    let childLocation: NodeLocation = 'slideBlock';
-
-    if (type === 'carousel') {
-      childLocation = 'slide';
-    }
-
     for (const [index, child] of value.content.entries()) {
       const nodePath = `${path}.content[${index}]`;
+      let childLocation: NodeLocation = 'slideBlock';
+
+      if (type === 'carousel') {
+        childLocation = 'slide';
+      } else if (isList) {
+        childLocation = 'listItem';
+      } else if (isListItem) {
+        childLocation = 'listItemBlock';
+
+        if (index === 0) {
+          childLocation = 'listParagraph';
+        }
+      }
 
       assertNode(child, {
         path: nodePath,
@@ -100,14 +128,6 @@ const assertNode = (value: unknown, options: AssertNodeOptions): void => {
     }
 
     return;
-  }
-
-  if (type === 'heading') {
-    const attrs = value.attrs;
-
-    if (!isRecord(attrs) || (attrs.level !== 1 && attrs.level !== 2)) {
-      fail(`${path}.attrs.level`, 'expected heading level 1 or 2');
-    }
   }
 
   if (type === 'coreComponent') {
@@ -144,17 +164,11 @@ const assertNode = (value: unknown, options: AssertNodeOptions): void => {
   }
 };
 
-export const assertContentNode: (
-  value: unknown,
-  path?: string,
-) => asserts value is BookContentNode = (value, path = 'node') => {
+export function assertContentNode(value: unknown, path = 'node'): asserts value is BookContentNode {
   assertNode(value, { path, location: 'any' });
-};
+}
 
-export const assertContentDocument: (
-  value: unknown,
-  path?: string,
-) => asserts value is BookContentDocument = (value, path = 'document') => {
+export function assertContentDocument(value: unknown, path = 'document'): asserts value is BookContentDocument {
   if (!isRecord(value) || value.type !== 'doc') {
     fail(path, 'expected a doc node');
   }
@@ -173,4 +187,4 @@ export const assertContentDocument: (
       location: 'block',
     });
   }
-};
+}

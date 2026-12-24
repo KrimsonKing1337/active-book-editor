@@ -4,6 +4,8 @@ import { assertContentDocument, assertContentNode } from '@active-book/book-buil
 
 import { validateMediaHtml } from '@components/MediaNode/utils';
 
+import { validateListHtml } from './validateListHtml';
+
 const selectors = {
   carousel: '[data-type="carousel"]',
   segment: '[data-type="segment"]',
@@ -14,6 +16,9 @@ const sourceTypes = new Set([
   'doc',
   'paragraph',
   'heading',
+  'bulletList',
+  'orderedList',
+  'listItem',
   'text',
   'hardBreak',
   'coreComponent',
@@ -26,13 +31,14 @@ const sourceTypes = new Set([
 
 type HtmlContext = {
   insideSlide: boolean;
-  allowOpenSlide?: boolean;
+  allowOpenSlice?: boolean;
 };
 
 const assertHtml = (html: string, context: HtmlContext): void => {
   const dom = new DOMParser().parseFromString(html, 'text/html');
 
   validateMediaHtml(dom);
+  validateListHtml(dom, context.allowOpenSlice ?? false);
 
   for (const elementCur of dom.querySelectorAll('[data-type]')) {
     const type = elementCur.getAttribute('data-type');
@@ -51,7 +57,7 @@ const assertHtml = (html: string, context: HtmlContext): void => {
       continue;
     }
 
-    if (!context.allowOpenSlide || parent !== dom.body) {
+    if (!context.allowOpenSlice || parent !== dom.body) {
       throw new Error('Слайд должен находиться внутри карусели');
     }
 
@@ -88,7 +94,7 @@ const assertHtml = (html: string, context: HtmlContext): void => {
 };
 
 export const validateClipboardHtml = (html: string, insideSlide: boolean): void => {
-  assertHtml(html, { insideSlide, allowOpenSlide: true });
+  assertHtml(html, { insideSlide, allowOpenSlice: true });
 };
 
 export const validateInput = (content: unknown, insideSlide: boolean): void => {

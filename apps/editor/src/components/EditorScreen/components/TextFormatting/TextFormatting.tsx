@@ -1,7 +1,7 @@
 import { type ChangeEvent, useState } from 'react';
 
 import type { Editor } from '@tiptap/core';
-import { useEditorState } from '@tiptap/react';
+import { useEditorState, type EditorStateSnapshot } from '@tiptap/react';
 
 import {
   isTextColor,
@@ -14,9 +14,13 @@ import { CommandPopover } from '../CommandPopover';
 
 import {
   type BasicMark,
+  BlockFormatting,
+  FontOptions,
   MarkButtons,
   StyleField,
 } from './components';
+
+import { readBlockFormatting } from './utils/blockFormatting';
 
 import {
   applyInlineStyle,
@@ -38,14 +42,22 @@ type TextFormattingProps = {
 export const TextFormatting = ({ editor, disabled }: TextFormattingProps) => {
   const [formRevision, setFormRevision] = useState(0);
 
-  const formatting = useEditorState({
-    editor,
-    selector: ({ editor: current }) => readTextFormatting(current.state),
-  });
+  const selector = ({ editor }: EditorStateSnapshot) => {
+    const current = editor!;
 
-  const isDisabled = disabled || formatting === null;
+    return {
+      inline: readTextFormatting(current.state),
+      block: readBlockFormatting(current),
+    };
+  };
 
-  const discardDrafts = () => setFormRevision((revision) => revision + 1);
+  const { inline: formatting, block } = useEditorState({ editor, selector });
+
+  const isDisabled = disabled || (formatting === null && block === null);
+
+  const discardDrafts = () => {
+    setFormRevision((revision) => revision + 1);
+  };
 
   const handleReset = () => {
     resetTextFormatting(editor);
@@ -63,14 +75,18 @@ export const TextFormatting = ({ editor, disabled }: TextFormattingProps) => {
 
   const handleColor = (field: 'color' | 'backgroundColor', value: string): boolean => {
     if (value === '') {
-      return updateStyle({ [field]: null });
+      return updateStyle({
+        [field]: null,
+      });
     }
 
     if (!isTextColor(value)) {
       return false;
     }
 
-    return updateStyle({ [field]: value.toLowerCase() });
+    return updateStyle({
+      [field]: value.toLowerCase(),
+    });
   };
 
   const handleSize = (value: string): boolean => {
@@ -121,6 +137,10 @@ export const TextFormatting = ({ editor, disabled }: TextFormattingProps) => {
       keepOpenOnClick
       onClose={discardDrafts}
     >
+      {!disabled && block && (
+        <BlockFormatting editor={editor} formatting={block} />
+      )}
+
       {!disabled && formatting && (
         <div className={styles.Controls}>
           <MarkButtons pressed={formatting} onToggle={handleMark} />
@@ -158,25 +178,7 @@ export const TextFormatting = ({ editor, disabled }: TextFormattingProps) => {
             </span>
 
             <select value={fontSelectValue} onChange={handleFontChanged}>
-              <option value="">
-                По умолчанию
-              </option>
-
-              <option value="mixed" disabled>
-                Разные значения
-              </option>
-
-              <option value="roboto">
-                Roboto
-              </option>
-
-              <option value="serif">
-                С засечками
-              </option>
-
-              <option value="monospace">
-                Моноширинная
-              </option>
+              <FontOptions />
             </select>
           </label>
 
@@ -187,12 +189,16 @@ export const TextFormatting = ({ editor, disabled }: TextFormattingProps) => {
           >
             Сбросить форматирование
           </button>
-
-          <button type="button" data-close-command-popover onClick={() => editor.commands.focus()}>
-            К тексту
-          </button>
         </div>
       )}
+
+      <button
+        type="button"
+        data-close-command-popover
+        onClick={() => editor.commands.focus()}
+      >
+        К тексту
+      </button>
     </CommandPopover>
   );
 };
