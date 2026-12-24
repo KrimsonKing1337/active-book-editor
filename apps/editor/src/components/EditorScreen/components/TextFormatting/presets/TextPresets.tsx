@@ -12,6 +12,8 @@ import {
   startFormattingHistory,
 } from '../utils/commands';
 
+import { mixedTextPresetId } from '../utils/selection';
+
 import { builtinPresets } from './builtins';
 import { PresetForm } from './PresetForm';
 
@@ -43,14 +45,18 @@ export const TextPresets = ({
   const templates = builtinPresets.filter(({ id }) => !presetIdSet.has(id));
 
   const handlePreset = (id: string) => {
-    if (!id) {
-      return;
-    }
+    if (!presetIdSet.has(id)) {
+      const template = templates.find((cur) => cur.id === id);
 
-    const template = templates.find((cur) => cur.id === id);
+      if (!template) {
+        return;
+      }
 
-    if (template && !catalog.save(template)) {
-      return;
+      const wasSaved = catalog.save(template);
+
+      if (!wasSaved) {
+        return;
+      }
     }
 
     const chain = editor.chain();
@@ -114,7 +120,7 @@ export const TextPresets = ({
             Без пресета
           </option>
 
-          <option value="mixed" disabled>
+          <option value={mixedTextPresetId} disabled>
             Разные пресеты
           </option>
 

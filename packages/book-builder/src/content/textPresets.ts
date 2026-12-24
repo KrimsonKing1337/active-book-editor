@@ -1,27 +1,38 @@
 import type { BookTextPreset } from '@active-book/types';
 
 import { isRecord } from '../effects/utils';
-import { uuidPattern } from '../utils/uuid';
 
 import { type TextPresetStyles, assertTextStyle } from './textStyle';
 import { fail } from './utils';
 
-const builtinIds = new Set([
-  'builtin.action',
-  'builtin.link',
-  'builtin.comment',
-  'builtin.hint',
-]);
+export const builtinTextPresetIds = {
+  action: 'ab.preset.action',
+  link: 'ab.preset.link',
+  comment: 'ab.preset.comment',
+  easterEgg: 'ab.preset.easterEgg',
+} as const;
+
+const builtinIds = new Set<string>(Object.values(builtinTextPresetIds));
 
 export const isTextPresetId = (id: unknown): id is string => {
   if (typeof id !== 'string') {
     return false;
   }
 
-  const hasValidId = uuidPattern.test(id) && id === id.toLowerCase();
+  if (id.length === 0 || id !== id.trim()) {
+    return false;
+  }
 
-  return builtinIds.has(id) || hasValidId;
+  const isReservedId = id.startsWith('ab.');
+
+  if (isReservedId) {
+    return builtinIds.has(id);
+  }
+
+  return true;
 };
+
+const invalidIdMessage = 'expected a builtin ID or a nonempty trimmed ID outside the ab. namespace';
 
 export const readTextPresets = (value: unknown): BookTextPreset[] => {
   if (!Array.isArray(value)) {
@@ -51,7 +62,7 @@ export const readTextPresets = (value: unknown): BookTextPreset[] => {
     } = entry;
 
     if (!isTextPresetId(id)) {
-      fail(`${path}.id`, 'expected a builtin ID or lowercase UUID');
+      fail(`${path}.id`, invalidIdMessage);
     }
 
     if (ids.has(id)) {
@@ -85,7 +96,7 @@ export function assertTextPresetStyles(value: unknown): asserts value is TextPre
     const path = `textStyles.${id}`;
 
     if (!isTextPresetId(id)) {
-      fail(path, 'expected a builtin ID or lowercase UUID');
+      fail(path, invalidIdMessage);
     }
 
     assertTextStyle(style, path);

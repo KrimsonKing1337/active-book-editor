@@ -4,12 +4,15 @@ import { test } from 'node:test';
 
 import type { Locator, Page } from 'playwright';
 
+import type { BookDocument } from '@active-book/book-builder/book';
+
 import { openMediaReader, repoRoot, serveMediaBook } from '../media/mediaBrowserFixture';
 import { openMediaAuthor, saveMediaAuthor } from '../media/mediaEditorFixture';
 
 const firstText = 'Linked fragment';
 const slideText = 'Text in a slide list';
 const independentText = 'Local formatting';
+const linkPresetId = 'ab.preset.link';
 
 const firstParagraph = {
   type: 'paragraph',
@@ -40,7 +43,7 @@ const slideList = {
   }],
 };
 
-const fixture = {
+const fixture: BookDocument = {
   type: 'book',
   textPresets: [],
   effectFolders: [],
@@ -57,16 +60,18 @@ const fixture = {
   ],
 };
 
-const setBook = async (editor: Page) => {
+const setBook = async (editor: Page, book: BookDocument = fixture) => {
+  const serializedBook = JSON.stringify(book);
+
   await editor.evaluate(async (source) => {
     const root = await navigator.storage.getDirectory();
     const project = await root.getDirectoryHandle('media-authoring');
     const book = await project.getFileHandle('book.json');
     const writer = await book.createWritable();
 
-    await writer.write(JSON.stringify(source));
+    await writer.write(source);
     await writer.close();
-  }, fixture);
+  }, serializedBook);
   await editor.getByRole('button', { name: 'Открыть проект', exact: true }).click();
 };
 
@@ -83,7 +88,13 @@ const openFormat = async (editor: Page) => {
   return editor.getByRole('group', { name: 'Формат', exact: true });
 };
 
-const closeFormat = (panel: Locator) => panel.getByRole('button', { name: 'К тексту', exact: true }).click();
+const closeFormat = async (panel: Locator) => {
+  await panel.getByRole('button', { name: 'К тексту', exact: true }).click();
+
+  const editor = panel.page();
+
+  await editor.waitForFunction(() => document.activeElement?.matches('.tiptap'));
+};
 
 const openCatalog = async (panel: Locator) => {
   const summary = panel.getByText('Пресеты произведения', { exact: true });
@@ -117,7 +128,7 @@ test('edits a shared preset, preserves overrides and links, then reopens and bui
   let panel = await openFormat(editor);
   const preset = panel.getByRole('combobox', { name: 'Пресет текста', exact: true });
 
-  await preset.selectOption('builtin.link');
+  await preset.selectOption(linkPresetId);
   await formatted(editor, firstText).waitFor();
   await closeFormat(panel);
   await editor.keyboard.press('Control+z');
@@ -126,14 +137,14 @@ test('edits a shared preset, preserves overrides and links, then reopens and bui
   await formatted(editor, firstText).waitFor();
   const afterBuiltin = await saveMediaAuthor(editor);
   assert.deepEqual(afterBuiltin.textPresets, [{
-    id: 'builtin.link',
+    id: linkPresetId,
     name: 'Ссылка',
     style: { color: '#6DB8FF', underline: true },
   }]);
 
   await selectText(editor, independentText);
   panel = await openFormat(editor);
-  await preset.selectOption('builtin.link');
+  await preset.selectOption(linkPresetId);
   await closeFormat(panel);
   assert.equal(await formatted(editor, independentText).locator('xpath=ancestor::a').count(), 0);
   await editor.keyboard.press('Control+z');
@@ -145,11 +156,16 @@ test('edits a shared preset, preserves overrides and links, then reopens and bui
   assert.equal((await computed(formatted(editor, firstText))).color, 'rgb(109, 184, 255)');
 
   await openCatalog(panel);
-  await panel.getByRole('combobox', { name: 'Редактировать пресет', exact: true }).selectOption('builtin.link');
+  await panel.getByRole('combobox', { name: 'Редактировать пресет', exact: true }).selectOption(linkPresetId);
   await panel.getByRole('button', { name: 'Удалить пресет', exact: true }).click();
   await panel.getByText('Пресет удалён', { exact: true }).waitFor();
   await closeFormat(panel);
   await editor.keyboard.press('Control+z');
+  const restoredMark = editor.locator('.tiptap [data-book-text-style]')
+    .filter({ hasText: firstText })
+    .and(editor.locator(`[data-book-text-style*='"presetId":"${linkPresetId}"']`));
+
+  await restoredMark.waitFor();
   const restored = await saveMediaAuthor(editor);
   assert.deepEqual(restored.textPresets, afterBuiltin.textPresets);
 
@@ -163,6 +179,7 @@ test('edits a shared preset, preserves overrides and links, then reopens and bui
 
   const customId = await preset.getByRole('option', { name: 'Океан', exact: true }).getAttribute('value');
   assert.ok(customId);
+  assert.match(customId, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/u);
   await preset.selectOption(customId);
   await closeFormat(panel);
 
@@ -186,7 +203,7 @@ test('edits a shared preset, preserves overrides and links, then reopens and bui
 
     return style && getComputedStyle(style).color === 'rgb(17, 153, 102)';
   });
-  await catalog.selectOption('builtin.link');
+  await catalog.selectOption(linkPresetId);
   await panel.getByRole('button', { name: 'Удалить пресет', exact: true }).click();
   await panel.getByText('Пресет удалён', { exact: true }).waitFor();
   await closeFormat(panel);
@@ -235,4 +252,108 @@ test('edits a shared preset, preserves overrides and links, then reopens and bui
   const slide = reader.getByRole('region', { name: 'Карусель' });
   const item = slide.locator('li span').filter({ hasText: slideText });
   assert.equal((await computed(item)).color, 'rgb(17, 153, 102)');
+});
+
+test('keeps mixed selection separate from custom IDs and builds all builtin styles', async (context) => {
+  const mixedText = 'Custom mixed preset';
+  const prototypeText = 'Prototype key preset';
+  const builtinSamples = [
+    { id: 'ab.preset.action', text: 'Trigger sample' },
+    { id: 'ab.preset.link', text: 'Link sample' },
+    { id: 'ab.preset.comment', text: 'Comment sample' },
+    { id: 'ab.preset.easterEgg', text: 'Easter egg sample' },
+  ];
+  const builtinParagraphs = builtinSamples.map(({ text }) => ({
+    type: 'paragraph',
+    content: [{ type: 'text', text }],
+  }));
+  const paragraph = {
+    type: 'paragraph',
+    content: [
+      { type: 'text', text: mixedText, marks: [{ type: 'italic' }] },
+      { type: 'text', text: ' and ' },
+      {
+        type: 'text',
+        text: prototypeText,
+        marks: [{ type: 'textStyle', attrs: { presetId: '__proto__', overrides: {} } }],
+      },
+    ],
+  };
+  const source: BookDocument = {
+    ...fixture,
+    textPresets: [
+      { id: 'mixed', name: 'Custom mixed', style: { color: '#12467A' } },
+      { id: '__proto__', name: 'Prototype key', style: { color: '#117733' } },
+    ],
+    pages: [{
+      id: 'presets',
+      document: { type: 'doc', content: [paragraph, ...builtinParagraphs] },
+    }],
+  };
+
+  const editor = await openMediaAuthor(context);
+  await setBook(editor, source);
+  const prototypeFragment = formatted(editor, prototypeText);
+  const prototypeStyle = await computed(prototypeFragment);
+
+  assert.equal(prototypeStyle.color, 'rgb(17, 119, 51)');
+
+  for (const { id, text } of builtinSamples) {
+    await selectText(editor, text);
+    const panel = await openFormat(editor);
+    const preset = panel.getByRole('combobox', { name: 'Пресет текста', exact: true });
+
+    await preset.selectOption(id);
+    await formatted(editor, text).waitFor();
+    await closeFormat(panel);
+  }
+
+  await selectText(editor, mixedText);
+  const panel = await openFormat(editor);
+  const preset = panel.getByRole('combobox', { name: 'Пресет текста', exact: true });
+
+  await preset.selectOption('mixed');
+  const selectedPreset = await preset.inputValue();
+
+  assert.equal(selectedPreset, 'mixed');
+  await closeFormat(panel);
+
+  await selectText(editor, `${mixedText} and ${prototypeText}`);
+  await openFormat(editor);
+  const mixedSelection = await preset.inputValue();
+
+  assert.equal(mixedSelection, 'ab.internal.mixed');
+  await closeFormat(panel);
+
+  const saved = await saveMediaAuthor(editor);
+  const savedIds = saved.textPresets.map(({ id }) => id);
+  const expectedIds = builtinSamples.map(({ id }) => id);
+  const serializedBook = JSON.stringify(saved);
+  const savedBlocks = saved.pages[0].document.content ?? [];
+
+  assert.deepEqual(savedIds, ['mixed', '__proto__', ...expectedIds]);
+  assert.ok(!serializedBook.includes('ab.internal.mixed'));
+
+  for (const [index, { id }] of builtinSamples.entries()) {
+    const block = savedBlocks[index + 1];
+    const mark = block.content?.[0].marks?.find(({ type }) => type === 'textStyle');
+
+    assert.equal(mark?.attrs?.presetId, id);
+  }
+
+  await editor.getByRole('button', { name: 'Открыть проект', exact: true }).click();
+  await prototypeFragment.waitFor();
+  assert.deepEqual(await saveMediaAuthor(editor), saved);
+  await editor.getByRole('button', { name: 'Собрать книгу', exact: true }).click();
+  await editor.getByText('Готово: результат в dist-book/', { exact: true }).waitFor();
+
+  const origin = await serveMediaBook(context, path.join(repoRoot, 'dist-book'));
+  const reader = await openMediaReader(context, origin);
+  const readerPrototype = reader.locator('#narrative span').filter({ hasText: prototypeText });
+  const readerMixed = reader.locator('#narrative span').filter({ hasText: mixedText });
+  const renderedPrototypeStyle = await computed(readerPrototype);
+  const renderedMixedStyle = await computed(readerMixed);
+
+  assert.equal(renderedPrototypeStyle.color, 'rgb(17, 119, 51)');
+  assert.equal(renderedMixedStyle.color, 'rgb(18, 70, 122)');
 });

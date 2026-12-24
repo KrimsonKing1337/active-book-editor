@@ -58,15 +58,23 @@ of its linked runs across the book. To delete a definition, first detach all
 linked runs. **Отвязать пресет** keeps their resolved formatting as local values.
 
 Each `book.textPresets` entry contains a stable `id`, a `name` and a `style`.
-Custom IDs are lowercase UUIDs. The text mark stores a reference and its own
-properties. For example, this mark uses the book's Trigger style with regular
-weight and the base background.
+IDs are nonempty, case-sensitive strings without surrounding whitespace and
+must be unique in the book's catalog. Renaming or editing a preset preserves its
+ID. The Editor generates UUIDs when creating custom presets.
+
+The `ab.` prefix is reserved for ActiveBook. The catalog accepts the builtin IDs
+`ab.preset.action`, `ab.preset.link`, `ab.preset.comment`, and `ab.preset.easterEgg`.
+The mixed-selection value `ab.internal.mixed` is used only in the Editor UI.
+`mixed` is a valid custom preset ID.
+
+The text mark stores a reference and its own properties. This mark uses the
+book's Trigger style with regular weight and the base background.
 
 ```json
 {
   "type": "textStyle",
   "attrs": {
-    "presetId": "builtin.action",
+    "presetId": "ab.preset.action",
     "overrides": { "weight": 400, "backgroundColor": null }
   }
 }

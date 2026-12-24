@@ -20,7 +20,7 @@ import { loadCustomComponents } from './utils/loadCustomComponents';
 
 import { AUDIO_UNLOCK_SRC, config } from './constants';
 
-import bookDocumentDefault from '../book.json';
+import bookDocumentJson from '../book.json?raw';
 
 import '@active-book/common/styles';
 import '@active-book/book-builder/content/textMotion.css';
@@ -36,7 +36,8 @@ const bookRuntime = createBookRuntime('reader');
 const lottieWasmUrl = new URL('./vendors/dotlottie-player.wasm', document.baseURI);
 
 const start = async (): Promise<void> => {
-  const document = bookDocumentDefault as unknown as BuiltBookDocument;
+  // Parse JSON so "__proto__" remains an own property in the compiled preset index.
+  const document = JSON.parse(bookDocumentJson) as BuiltBookDocument;
 
   assertTextPresetStyles(document.textStyles);
 

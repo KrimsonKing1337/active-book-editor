@@ -6,9 +6,9 @@ import { readBookDocument } from '../../book';
 import { compileBookDocument } from '../../bookPreparation';
 
 import { getInlineTextStyle, resolveTextStyle } from '../textStyle';
-import { assertTextPresetStyles } from '../textPresets';
+import { assertTextPresetStyles, builtinTextPresetIds } from '../textPresets';
 
-const presetId = 'builtin.action';
+const presetId = builtinTextPresetIds.action;
 const preset = {
   id: presetId,
   name: 'Trigger saved in this book',
@@ -45,7 +45,7 @@ const book = {
   textPresets: [
     preset,
     {
-      id: 'builtin.comment',
+      id: builtinTextPresetIds.comment,
       name: 'Unused',
       style: {},
     },
@@ -71,7 +71,7 @@ test('preserves definitions on open and emits one style per used preset across p
   expect(built.pages).toEqual(book.pages);
   assertTextPresetStyles(built.textStyles);
   expect(() => assertTextPresetStyles({ [presetId]: { color: 'var(--accent)' } })).toThrow(
-    'textStyles.builtin.action.color',
+    'textStyles.ab.preset.action.color',
   );
 });
 
@@ -90,14 +90,80 @@ test('validates references inside a carousel slide list with the exact reference
 test.each([
   [undefined, 'textPresets'],
   [[preset, { ...preset }], 'textPresets[1].id'],
-  [[{ ...preset, id: 'builtin.unknown' }], 'textPresets[0].id'],
+  [[{ ...preset, id: 'ab.preset.unknown' }], 'textPresets[0].id'],
+  [[{ ...preset, id: 'ab.internal.mixed' }], 'textPresets[0].id'],
+  [[{ ...preset, id: '' }], 'textPresets[0].id'],
+  [[{ ...preset, id: ' ' }], 'textPresets[0].id'],
+  [[{ ...preset, id: '\tpreset' }], 'textPresets[0].id'],
+  [[{ ...preset, id: 'preset\u00A0' }], 'textPresets[0].id'],
+  [[{ ...preset, id: 12 }], 'textPresets[0].id'],
   [[{ ...preset, name: ' ' }], 'textPresets[0].name'],
-  [[{ ...preset, parentId: 'builtin.comment' }], 'textPresets[0].parentId'],
+  [[{ ...preset, parentId: builtinTextPresetIds.comment }], 'textPresets[0].parentId'],
   [[{ ...preset, style: { color: null } }], 'textPresets[0].style.color'],
   [[{ ...preset, style: { opacity: Infinity } }], 'textPresets[0].style.opacity'],
   [[{ ...preset, style: { fontWeight: 700 } }], 'textPresets[0].style.fontWeight'],
 ])('rejects invalid preset definitions (%j)', (textPresets, path) => {
   expect(() => readBookDocument({ ...book, textPresets })).toThrow(path);
+});
+
+test('preserves arbitrary case-sensitive IDs as own keys after serialization', () => {
+  const textPresets = [
+    {
+      id: 'mixed',
+      name: 'Lowercase',
+      style: { color: '#12467A' },
+    },
+    {
+      id: 'Mixed',
+      name: 'Uppercase',
+      style: { color: '#AB2323' },
+    },
+    {
+      id: '__proto__',
+      name: 'Own key',
+      style: { color: '#117733' },
+    },
+    {
+      id: 'constructor',
+      name: 'Constructor key',
+      style: { color: '#335577' },
+    },
+  ];
+
+  const content = textPresets.map(({ id, name }) => ({
+    type: 'text',
+    text: name,
+    marks: [{ type: 'textStyle', attrs: { presetId: id, overrides: {} } }],
+  }));
+  const document = { type: 'doc', content: [{ type: 'paragraph', content }] };
+  const source = {
+    ...book,
+    textPresets,
+    pages: [{ id: 'first', document }],
+  };
+
+  const built = compileBookDocument(source);
+  const serializedStyles = JSON.stringify(built.textStyles);
+  const styles: unknown = JSON.parse(serializedStyles);
+
+  assertTextPresetStyles(styles);
+
+  for (const { id, style } of textPresets) {
+    const resolved = resolveTextStyle({ presetId: id, overrides: {} }, styles);
+
+    expect(Object.hasOwn(styles, id)).toBe(true);
+    expect(resolved).toEqual(style);
+  }
+
+  const unresolved = resolveTextStyle({ presetId: 'toString', overrides: {} }, styles);
+
+  expect(unresolved).toEqual({});
+});
+
+test('rejects a service ID in a compiled index', () => {
+  const styles = { 'ab.internal.mixed': {} };
+
+  expect(() => assertTextPresetStyles(styles)).toThrow('textStyles.ab.internal.mixed');
 });
 
 test('resolves inherited, cancelled, and explicit properties in order', () => {

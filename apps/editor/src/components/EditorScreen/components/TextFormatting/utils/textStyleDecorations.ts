@@ -1,6 +1,5 @@
 import type { Editor } from '@tiptap/core';
 import {
-  type Fragment,
   type Mark,
   type Node,
   DOMSerializer,
@@ -82,39 +81,39 @@ const createDecorations = (doc: Node, presets: TextPresetStyles): DecorationSet 
 };
 
 // The editor view resolves preset styles through decorations, which are not serialized on copy.
-const createClipboardSerializer = (editor: Editor) => ({
-  serializeFragment(fragment: Fragment, options?: { document?: Document }) {
-    const serializer = DOMSerializer.fromSchema(editor.schema);
-    const presets = getEditorPresetStyles(editor);
-    const ownerDocument = options?.document ?? document;
+const createClipboardSerializer = (editor: Editor): DOMSerializer => {
+  const serializer = DOMSerializer.fromSchema(editor.schema);
 
-    const marks = {
-      ...serializer.marks,
-      textStyle: (mark: Mark, inline: boolean) => {
-        const spec = serializer.marks.textStyle(mark, inline);
-        const rendered = DOMSerializer.renderSpec(ownerDocument, spec);
-        const span = rendered.dom as HTMLElement;
+  const marks = {
+    ...serializer.marks,
+    textStyle: (mark: Mark, inline: boolean) => {
+      const ownerDocument = editor.view.dom.ownerDocument;
+      const spec = serializer.marks.textStyle(mark, inline);
+      const rendered = DOMSerializer.renderSpec(ownerDocument, spec);
+      const span = rendered.dom;
 
-        const { presetId, overrides } = mark.attrs;
-        const attrs: BookTextStyleAttributes = { presetId, overrides };
-        const resolved = resolveTextStyle(attrs, presets);
-        const css = getInlineTextStyle(resolved);
-
-        // Preserve the ordinary inline styling that was serialized before text presets.
-        span.style.color = css.color ?? '';
-        span.style.backgroundColor = css.backgroundColor ?? '';
-        span.style.fontSize = css.fontSize ?? '';
-        span.style.fontFamily = css.fontFamily ?? '';
-
+      if (!(span instanceof HTMLElement)) {
         return rendered;
-      },
-    };
+      }
 
-    const clipboardSerializer = new DOMSerializer(serializer.nodes, marks);
+      const presets = getEditorPresetStyles(editor);
+      const { presetId, overrides } = mark.attrs;
+      const attrs: BookTextStyleAttributes = { presetId, overrides };
+      const resolved = resolveTextStyle(attrs, presets);
+      const css = getInlineTextStyle(resolved);
 
-    return clipboardSerializer.serializeFragment(fragment, options);
-  },
-});
+      // Preserve the ordinary inline styling that was serialized before text presets.
+      span.style.color = css.color ?? '';
+      span.style.backgroundColor = css.backgroundColor ?? '';
+      span.style.fontSize = css.fontSize ?? '';
+      span.style.fontFamily = css.fontFamily ?? '';
+
+      return rendered;
+    },
+  };
+
+  return new DOMSerializer(serializer.nodes, marks);
+};
 
 export const textStyleDecorations = (editor: Editor) => new Plugin({
   key: decorationKey,

@@ -3,6 +3,8 @@ import { type EditorState, NodeSelection } from '@tiptap/pm/state';
 
 import { readTextStyle } from './commands';
 
+export const mixedTextPresetId = 'ab.internal.mixed';
+
 const readRun = (marks: readonly Mark[]) => {
   const names = marks.map(({ type }) => type.name);
   const namesSet = new Set(names);
@@ -44,12 +46,18 @@ const commonValue = <T>(previous: T | 'mixed', next: T): T | 'mixed' => {
 };
 
 const mergeRuns = (previous: FormattingSelection, next: FormattingRun): FormattingSelection => {
+  let presetId = previous.presetId;
+
+  if (presetId !== next.presetId) {
+    presetId = mixedTextPresetId;
+  }
+
   return {
     bold: commonValue(previous.bold, next.bold),
     italic: commonValue(previous.italic, next.italic),
     underline: commonValue(previous.underline, next.underline),
     strike: commonValue(previous.strike, next.strike),
-    presetId: commonValue(previous.presetId, next.presetId),
+    presetId,
     color: commonValue(previous.color, next.color),
     backgroundColor: commonValue(previous.backgroundColor, next.backgroundColor),
     fontSize: commonValue(previous.fontSize, next.fontSize),
