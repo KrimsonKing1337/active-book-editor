@@ -1,5 +1,7 @@
 import {
   type KeyboardEvent,
+  type ReactNode,
+
   useCallback,
   useEffect,
   useRef,
@@ -43,6 +45,7 @@ import {
 } from '../../hooks';
 
 import { Header } from '../Header';
+import { TextFormatting } from '../TextFormatting';
 import { PageEffects, PageEffectsProvider } from '../PageEffects';
 import { AudioInstances } from '../PageEffects/components';
 import { RestoreBanner } from '../RestoreBanner';
@@ -63,14 +66,14 @@ import {
   useIsolatedPreview,
 } from './hooks';
 
-import styles from '../../EditorScreen.module.scss';
-
 import {
   SHOW_STRUCTURE_STORAGE_KEY,
   SHOW_NARRATIVE_STORAGE_KEY,
   SHOW_BACKGROUNDS_STORAGE_KEY,
   SHOW_FRAME_EFFECTS_STORAGE_KEY,
 } from '../../constants';
+
+import styles from '../../EditorScreen.module.scss';
 
 export const EditorWorkspace = () => {
   const [project, setProject] = useState<BookProject | null>(null);
@@ -403,6 +406,21 @@ export const EditorWorkspace = () => {
     onInsertCarousel: () => editor?.commands.insertCarousel(),
   };
 
+  let textFormatting: ReactNode = null;
+
+  if (editor) {
+    const key = `${session}:${activePage.id}`;
+    const disabled = headerInsertControls.disabled || !showNarrative;
+
+    textFormatting = (
+      <TextFormatting
+        key={key}
+        editor={editor}
+        disabled={disabled}
+      />
+    );
+  }
+
   const headerLibraryControls = {
     definitions: customComponentDefinitions,
     disabled: buttonIsDisabled,
@@ -444,6 +462,7 @@ export const EditorWorkspace = () => {
                   libraryControls={headerLibraryControls}
                   build={headerBuild}
                   mediaError={mediaError}
+                  textFormatting={textFormatting}
                 />
               )}
             </MediaInsert>
