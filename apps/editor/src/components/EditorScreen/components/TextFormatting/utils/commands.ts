@@ -99,23 +99,39 @@ const updateTextStyle = (update: UpdateTextStyle): Command => {
 
 export const applyInlineStyle = (patch: InlineStylePatch): Command => {
   return updateTextStyle((attrs) => {
-    const updated = { ...attrs.overrides, ...patch };
-    const entries = Object.entries(updated).filter(([, value]) => value !== undefined);
-    const overrides = Object.fromEntries(entries);
+    const updated = {
+      ...attrs.overrides,
+      ...patch,
+    };
 
-    return { ...attrs, overrides };
+    const entries = Object.entries(updated);
+    const definedEntries = entries.filter(([, value]) => value !== undefined);
+    const overrides = Object.fromEntries(definedEntries);
+
+    return {
+      ...attrs,
+      overrides,
+    };
   });
 };
 
 export const applyTextPreset = (presetId: string): Command => {
-  return updateTextStyle((attrs) => ({ ...attrs, presetId }));
+  return updateTextStyle((attrs) => {
+    return {
+      ...attrs,
+      presetId,
+    };
+  });
 };
 
 export const detachTextPreset = (presets: TextPresetStyles): Command => {
   return updateTextStyle((attrs) => {
     const overrides = resolveTextStyle(attrs, presets);
 
-    return { presetId: null, overrides };
+    return {
+      presetId: null,
+      overrides,
+    };
   });
 };
 

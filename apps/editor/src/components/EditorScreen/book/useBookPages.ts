@@ -24,14 +24,17 @@ import type { BookDocument } from '@active-book/book-builder/book';
 import { readTextPresets } from '@active-book/book-builder/content';
 
 import { setEditorPresetStyles } from '../components/TextFormatting/utils/textStyleDecorations';
+
 import type { PreparedPageChange } from './pageChanges';
 import type { CatalogAccess } from './effectCatalog';
+
 import { createEmptyBook, replaceEditorDocument } from './documents';
 import { usePageStructure } from './usePageStructure';
+
 import {
+  type TextPresetCatalog,
   hasPresetReference,
   indexPresetStyles,
-  type TextPresetCatalog,
 } from './textPresets';
 
 export type BookEffectsAccess = {
@@ -111,7 +114,9 @@ export const useBookPages = ({
       return pageCur;
     });
 
-    const restored = Array.from(removedPresets.current.values()).filter(({ id }) => hasPresetReference(document, id));
+    const restored = Array.from(removedPresets.current.values()).filter(({ id }) => {
+      return hasPresetReference(document, id);
+    });
 
     for (const { id } of restored) {
       removedPresets.current.delete(id);
@@ -245,9 +250,13 @@ export const useBookPages = ({
       }
 
       const current = bookRef.current;
-      const [validated] = readTextPresets([preset]);
-      const currentIndex = current.textPresets.findIndex(({ id }) => id === preset.id);
       const presets = [...current.textPresets];
+
+      const [validated] = readTextPresets([preset]);
+
+      const currentIndex = current.textPresets.findIndex(({ id }) => {
+        return id === preset.id;
+      });
 
       if (currentIndex < 0) {
         presets.push(validated);
@@ -256,6 +265,7 @@ export const useBookPages = ({
       }
 
       removedPresets.current.delete(preset.id);
+
       publish({ ...current, textPresets: presets });
 
       return true;
@@ -268,18 +278,30 @@ export const useBookPages = ({
       captureCurrentPage();
 
       const current = bookRef.current;
-      const preset = current.textPresets.find((entry) => entry.id === id);
+
+      const preset = current.textPresets.find((presetCur) => {
+        return presetCur.id === id;
+      });
 
       if (!preset) {
         return 'unavailable';
       }
 
-      if (current.pages.some(({ document }) => hasPresetReference(document, id))) {
+      const isInUse = current.pages.some(({ document }) => {
+        return hasPresetReference(document, id);
+      });
+
+      if (isInUse) {
         return 'inUse';
       }
 
       removedPresets.current.set(id, preset);
-      publish({ ...current, textPresets: current.textPresets.filter((entry) => entry.id !== id) });
+
+      const presets = current.textPresets.filter((presetCur) => {
+        return presetCur.id !== id;
+      });
+
+      publish({ ...current, textPresets: presets });
 
       return 'removed';
     },

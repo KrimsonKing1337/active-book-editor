@@ -9,7 +9,10 @@ import { isRecord } from '../effects/utils';
 
 import { fail } from './utils';
 
-export const textSizeLimits = { min: 8, max: 96 };
+export const textSizeLimits = {
+  min: 8,
+  max: 96,
+};
 
 export const textFontFamilies: Readonly<Record<BookTextFont, string>> = {
   roboto: 'Roboto, "Helvetica Neue", Arial, sans-serif',
@@ -133,20 +136,34 @@ export function assertTextStyleOverrides(value: unknown, path: string): asserts 
 
 export type TextPresetStyles = Readonly<Record<string, BookTextStyle>>;
 
-export const resolveTextStyle = (attrs: BookTextStyleAttributes, presets: TextPresetStyles = {}): BookTextStyle => {
+export const resolveTextStyle = (
+  attrs: BookTextStyleAttributes,
+  presets: TextPresetStyles = {},
+): BookTextStyle => {
   const { presetId, overrides } = attrs;
+
   let base: BookTextStyle = {};
 
   if (presetId !== null && Object.hasOwn(presets, presetId)) {
     base = presets[presetId];
   }
 
-  const combined = { ...base, ...overrides };
+  const combined = {
+    ...base,
+    ...overrides,
+  };
 
-  return Object.fromEntries(Object.entries(combined).filter(([, property]) => property !== null));
+  const entries = Object.entries(combined).filter(([, property]) => {
+    return property !== null;
+  });
+
+  return Object.fromEntries(entries);
 };
 
-export const getInlineTextStyle = (resolved: BookTextStyle, marks: ReadonlySet<string> = new Set()) => {
+export const getInlineTextStyle = (
+  resolved: BookTextStyle,
+  marks: ReadonlySet<string> = new Set(),
+) => {
   const {
     color,
     backgroundColor,

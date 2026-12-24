@@ -17,10 +17,10 @@ import {
 } from '../book';
 
 import {
+  type TextPresetStyles,
   assertContentDocument,
   contentAssetUrl,
   isContentAssetPath,
-  type TextPresetStyles,
 } from '../content';
 
 import { isRecord } from '../effects/utils';
@@ -73,15 +73,16 @@ type DefinitionReference = {
   field: string;
 };
 
-export type CompileBookReturns = {
+export type CompiledBook = {
   document: BuiltBookDocument;
   warnings: BuildWarning[];
   assets: Map<string, string>;
   definitions: DefinitionReference[];
 };
 
-export const compileBook = (source: unknown): CompileBookReturns => {
+export const compileBook = (source: unknown): CompiledBook => {
   const usedPresets = new Set<string>();
+
   const book = readBookDocument(source, (id) => {
     usedPresets.add(id);
   });
@@ -106,8 +107,10 @@ export const compileBook = (source: unknown): CompileBookReturns => {
       continue;
     }
 
+    const type = 'range' as const;
     const range = projectPageIds(orderedPageIds, pageIds);
-    const lifetime = { type: 'range' as const, range };
+
+    const lifetime = { type, range };
 
     const effectAddress = getEffectAddress(descriptionCur, index);
     const optionAddress = `${effectAddress}.options`;
@@ -222,15 +225,19 @@ export const compileBook = (source: unknown): CompileBookReturns => {
     };
   });
 
+  const textStylesEntries = book.textPresets
+    .filter(({ id }) => usedPresets.has(id))
+    .map(({ id, style }) => [id, style]);
+
+  const textStyles = Object.fromEntries(textStylesEntries);
+
   const document: BuiltBookDocument = {
     type: 'book',
     pages,
     audioEffects,
     visualEffects,
     hardwareEffects,
-    textStyles: Object.fromEntries(book.textPresets
-      .filter(({ id }) => usedPresets.has(id))
-      .map(({ id, style }) => [id, style])),
+    textStyles,
   };
 
   return {

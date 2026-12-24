@@ -66,7 +66,8 @@ export const TextFormatting = ({
     hasSelection,
   } = useEditorState({ editor, selector });
 
-  const isDisabled = disabled || (!catalog && formatting === null && block === null);
+  const hasFormattingControls = Boolean(catalog) || formatting !== null || block !== null;
+  const isDisabled = disabled || !hasFormattingControls;
 
   const discardDrafts = () => {
     setFormRevision((revision) => revision + 1);
@@ -86,7 +87,9 @@ export const TextFormatting = ({
     return chain.run();
   };
 
-  const handleColor = (field: 'color' | 'backgroundColor', value: string): boolean => {
+  type ColorField = 'color' | 'backgroundColor';
+
+  const handleColor = (field: ColorField, value: string): boolean => {
     if (value === '') {
       return updateStyle({
         [field]: undefined,
@@ -161,6 +164,10 @@ export const TextFormatting = ({
     clearSize = () => updateStyle({ fontSize: null });
   }
 
+  const presetId = formatting?.presetId ?? null;
+  const canApply = hasSelection && formatting !== null;
+  const isBaseFontOption = hasPreset || fontSelectValue === 'base';
+
   return (
     <CommandPopover
       label="Формат"
@@ -176,8 +183,8 @@ export const TextFormatting = ({
         <TextPresets
           editor={editor}
           catalog={catalog}
-          canApply={hasSelection && formatting !== null}
-          presetId={formatting?.presetId ?? null}
+          presetId={presetId}
+          canApply={canApply}
         />
       )}
 
@@ -223,14 +230,20 @@ export const TextFormatting = ({
             <select value={fontSelectValue} onChange={handleFontChanged}>
               <FontOptions />
 
-              {(hasPreset || fontSelectValue === 'base') && (
-                <option value="base">Базовое оформление</option>
+              {isBaseFontOption && (
+                <option value="base">
+                  Базовое оформление
+                </option>
               )}
             </select>
           </label>
 
           {catalog && (
-            <LocalPresetStyle key={formRevision} formatting={formatting} update={updateStyle} />
+            <LocalPresetStyle
+              key={formRevision}
+              formatting={formatting}
+              update={updateStyle}
+            />
           )}
 
           <button

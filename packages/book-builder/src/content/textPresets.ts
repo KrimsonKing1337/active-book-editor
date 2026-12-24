@@ -3,7 +3,7 @@ import type { BookTextPreset } from '@active-book/types';
 import { isRecord } from '../effects/utils';
 import { uuidPattern } from '../utils/uuid';
 
-import { assertTextStyle, type TextPresetStyles } from './textStyle';
+import { type TextPresetStyles, assertTextStyle } from './textStyle';
 import { fail } from './utils';
 
 const builtinIds = new Set([
@@ -18,7 +18,9 @@ export const isTextPresetId = (id: unknown): id is string => {
     return false;
   }
 
-  return builtinIds.has(id) || uuidPattern.test(id) && id === id.toLowerCase();
+  const hasValidId = uuidPattern.test(id) && id === id.toLowerCase();
+
+  return builtinIds.has(id) || hasValidId;
 };
 
 export const readTextPresets = (value: unknown): BookTextPreset[] => {
@@ -61,7 +63,9 @@ export const readTextPresets = (value: unknown): BookTextPreset[] => {
     }
 
     assertTextStyle(style, `${path}.style`);
+
     ids.add(id);
+
     presets.push({
       id,
       name: name.trim(),

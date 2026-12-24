@@ -11,15 +11,23 @@ export type TextPresetCatalog = {
 };
 
 export const indexPresetStyles = (presets: readonly BookTextPreset[]): TextPresetStyles => {
-  return Object.fromEntries(presets.map(({ id, style }) => [id, style]));
+  const entries = presets.map(({ id, style }) => [id, style]);
+
+  return Object.fromEntries(entries);
 };
 
 export const hasPresetReference = (node: JSONContent, id: string): boolean => {
-  const isReferencedHere = node.marks?.some(({ type, attrs }) => type === 'textStyle' && attrs?.presetId === id);
+  const isReferencedHere = node.marks?.some(({ type, attrs }) => {
+    return type === 'textStyle' && attrs?.presetId === id;
+  });
 
   if (isReferencedHere) {
     return true;
   }
 
-  return node.content?.some((child) => hasPresetReference(child, id)) ?? false;
+  const contentHasPresetReference = node.content?.some((childCur) => {
+    return hasPresetReference(childCur, id);
+  });
+
+  return contentHasPresetReference ?? false;
 };

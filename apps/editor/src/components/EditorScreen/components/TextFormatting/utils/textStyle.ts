@@ -20,7 +20,13 @@ const readInlineStyle = (element: HTMLElement, editor: Editor | undefined) => {
     assertTextStyleAttributes(attrs, 'textStyle');
 
     if (attrs.presetId !== null) {
-      if (!editor || !Object.hasOwn(getEditorPresetStyles(editor), attrs.presetId)) {
+      if (!editor) {
+        return false;
+      }
+
+      const editorPresetStyles = getEditorPresetStyles(editor);
+
+      if (!Object.hasOwn(editorPresetStyles, attrs.presetId)) {
         return false;
       }
     }
@@ -54,7 +60,9 @@ export const TextStyle = Mark.create({
     return [
       {
         tag: `span[${htmlAttribute}]`,
-        getAttrs: (element) => readInlineStyle(element, this.editor),
+        getAttrs: (element) => {
+          return readInlineStyle(element, this.editor);
+        },
       },
     ];
   },
@@ -65,13 +73,17 @@ export const TextStyle = Mark.create({
 
     return [
       'span',
-      { [htmlAttribute]: JSON.stringify(attrs) },
+      {
+        [htmlAttribute]: JSON.stringify(attrs),
+      },
       0,
     ];
   },
 
   addProseMirrorPlugins() {
-    return [textStyleDecorations(this.editor)];
+    const decorations = textStyleDecorations(this.editor);
+
+    return [decorations];
   },
 
   addKeyboardShortcuts() {

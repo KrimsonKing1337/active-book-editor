@@ -3,7 +3,7 @@ import type { BookContentDocument, BookContentNode } from '@active-book/types';
 import { isRecord } from '../effects/utils';
 
 import { assertMediaAttributes } from './media';
-import { assertMarks, type TextPresetReference } from './marks';
+import { type TextPresetReference, assertMarks } from './marks';
 import { assertTextBlockAttributes } from './textBlocks';
 import { fail } from './utils';
 
@@ -190,8 +190,10 @@ export function assertContentDocument(
   if (typeof options === 'string') {
     path = options;
   } else {
-    ({ path, onPreset } = options);
+    path = options.path;
+    onPreset = options.onPreset;
   }
+
   if (!isRecord(value) || value.type !== 'doc') {
     fail(path, 'expected a doc node');
   }

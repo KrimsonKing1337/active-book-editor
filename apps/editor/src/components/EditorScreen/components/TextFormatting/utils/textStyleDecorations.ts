@@ -6,9 +6,9 @@ import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import type { BookTextStyleAttributes } from '@active-book/types';
 
 import {
+  type TextPresetStyles,
   getInlineTextStyle,
   resolveTextStyle,
-  type TextPresetStyles,
 } from '@active-book/book-builder/content/textStyle';
 
 const catalogs = new WeakMap<Editor, TextPresetStyles>();
@@ -42,9 +42,13 @@ const createDecorations = (doc: Node, presets: TextPresetStyles): DecorationSet 
 
     const { presetId, overrides } = mark.attrs;
     const attrs: BookTextStyleAttributes = { presetId, overrides };
+
     const resolved = resolveTextStyle(attrs, presets);
-    const marks = new Set(node.marks.map(({ type }) => type.name));
-    const css = getInlineTextStyle(resolved, marks);
+
+    const marks = node.marks.map(({ type }) => type.name);
+    const marksSet = new Set(marks);
+
+    const css = getInlineTextStyle(resolved, marksSet);
 
     const declarations = Object.entries(css)
       .filter(([, value]) => value !== undefined)
@@ -54,10 +58,12 @@ const createDecorations = (doc: Node, presets: TextPresetStyles): DecorationSet 
         return `${property}: ${value}`;
       });
 
+    const style = declarations.join('; ');
+
     const attributes: Record<string, string> = {
       nodeName: 'span',
       'data-book-resolved-style': '',
-      style: declarations.join('; '),
+      style,
     };
 
     if (resolved.motion) {
@@ -73,7 +79,9 @@ const createDecorations = (doc: Node, presets: TextPresetStyles): DecorationSet 
 export const textStyleDecorations = (editor: Editor) => new Plugin({
   key: decorationKey,
   state: {
-    init: (_, { doc }) => createDecorations(doc, getEditorPresetStyles(editor)),
+    init: (_, { doc }) => {
+      return createDecorations(doc, getEditorPresetStyles(editor));
+    },
     apply: (transaction, previous: DecorationSet) => {
       if (transaction.docChanged || transaction.getMeta(decorationKey)) {
         return createDecorations(transaction.doc, getEditorPresetStyles(editor));
@@ -83,6 +91,8 @@ export const textStyleDecorations = (editor: Editor) => new Plugin({
     },
   },
   props: {
-    decorations: (state) => decorationKey.getState(state),
+    decorations: (state) => {
+      return decorationKey.getState(state);
+    },
   },
 });

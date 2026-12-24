@@ -9,14 +9,17 @@ const readRun = (marks: readonly Mark[]) => {
 
   const { presetId, overrides } = readTextStyle(marks);
 
+  const color = overrides.color?.toLowerCase() ?? overrides.color;
+  const backgroundColor = overrides.backgroundColor?.toLowerCase() ?? overrides.backgroundColor;
+
   return {
     bold: namesSet.has('bold'),
     italic: namesSet.has('italic'),
     underline: namesSet.has('underline'),
     strike: namesSet.has('strike'),
     presetId,
-    color: overrides.color?.toLowerCase() ?? overrides.color,
-    backgroundColor: overrides.backgroundColor?.toLowerCase() ?? overrides.backgroundColor,
+    color,
+    backgroundColor,
     fontSize: overrides.fontSize,
     fontFamily: overrides.fontFamily,
     weight: overrides.weight,

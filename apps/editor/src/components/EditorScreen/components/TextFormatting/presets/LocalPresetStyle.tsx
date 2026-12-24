@@ -29,12 +29,23 @@ const StyleSelect = ({
 
   return (
     <label className={styles.Label}>
-      {label}
+      <span>
+        {label}
+      </span>
 
-      <select value={selected} onChange={(event) => onChange(event.currentTarget.value)}>
-        <option value="">Наследовать</option>
-        <option value="base">Базовое оформление</option>
-        <option value="mixed" disabled>Разные значения</option>
+      <select value={selected} onChange={(e) => onChange(e.currentTarget.value)}>
+        <option value="">
+          Наследовать
+        </option>
+
+        <option value="base">
+          Базовое оформление
+        </option>
+
+        <option value="mixed" disabled>
+          Разные значения
+        </option>
+
         {children}
       </select>
     </label>
@@ -48,8 +59,8 @@ type LocalPresetStyleProps = {
 
 export const LocalPresetStyle = ({ formatting, update }: LocalPresetStyleProps) => {
   const handleWeight = (value: string) => {
-    let weight: InlineStylePatch['weight'];
     const number = Number(value);
+    let weight: InlineStylePatch['weight'];
 
     if (number === 400 || number === 600 || number === 700) {
       weight = number;
@@ -96,22 +107,42 @@ export const LocalPresetStyle = ({ formatting, update }: LocalPresetStyleProps) 
 
   return (
     <details>
-      <summary>Дополнительное оформление</summary>
+      <summary>
+        Дополнительное оформление
+      </summary>
 
       <StyleSelect label="Начертание фрагмента" value={formatting.weight} onChange={handleWeight}>
-        <option value="400">Обычное</option>
-        <option value="600">Полужирное</option>
-        <option value="700">Жирное</option>
+        <option value="400">
+          Обычное
+        </option>
+
+        <option value="600">
+          Полужирное
+        </option>
+
+        <option value="700">
+          Жирное
+        </option>
       </StyleSelect>
 
       <StyleSelect label="Подчёркивание фрагмента" value={formatting.underlineStyle} onChange={handleUnderline}>
-        <option value="true">Вкл</option>
-        <option value="false">Выкл</option>
+        <option value="true">
+          Вкл
+        </option>
+
+        <option value="false">
+          Выкл
+        </option>
       </StyleSelect>
 
       <StyleSelect label="Анимация фрагмента" value={formatting.motion} onChange={handleMotion}>
-        <option value="none">Без анимации</option>
-        <option value="nudge">Лёгкое смещение</option>
+        <option value="none">
+          Без анимации
+        </option>
+
+        <option value="nudge">
+          Лёгкое смещение
+        </option>
       </StyleSelect>
 
       <StyleField

@@ -6,11 +6,11 @@ import type {
   EffectFolder,
 } from '@active-book/types';
 
-import { validateAuthoredEffects } from '../authoredEffects/validation';
+import { validateAuthoredEffects } from '../authoredEffects';
 import { isRecord } from '../effects/utils';
-import { assertContentDocument } from '../content/content';
+
 import type { TextPresetReference } from '../content/marks';
-import { readTextPresets } from '../content/textPresets';
+import { assertContentDocument, readTextPresets } from '../content';
 
 import { readEffectFolders } from './effectFolders';
 
@@ -70,6 +70,7 @@ export const readBookDocument = (value: unknown, visitPreset?: TextPresetReferen
 
   const pages: BookPage[] = [];
   const pageIds = new Set<string>();
+
   const textPresets = readTextPresets(value.textPresets);
   const presetIds = new Set(textPresets.map(({ id }) => id));
 
@@ -124,8 +125,11 @@ export const readBookDocument = (value: unknown, visitPreset?: TextPresetReferen
   }
 
   const effectFolders = readEffectFolders(value.effectFolders);
-  const folders = new Set(effectFolders.map(({ id }) => id));
-  const effects = validateAuthoredEffects(value.effects, { pages: pageIds, folders });
+
+  const folders = effectFolders.map(({ id }) => id);
+  const foldersSet = new Set(folders);
+
+  const effects = validateAuthoredEffects(value.effects, { pages: pageIds, folders: foldersSet });
 
   return {
     type: 'book',

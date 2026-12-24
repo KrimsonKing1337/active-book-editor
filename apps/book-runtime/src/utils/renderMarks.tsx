@@ -3,9 +3,9 @@ import type { ReactNode } from 'react';
 import type { BookTextMark } from '@active-book/types';
 
 import {
+  type TextPresetStyles,
   getInlineTextStyle,
   resolveTextStyle,
-  type TextPresetStyles,
 } from '@active-book/book-builder/content/textStyle';
 
 const linkRel = (value: string | null | undefined): string => {
@@ -27,12 +27,18 @@ type RenderMarksOptions = {
 
 export const renderMarks = (content: ReactNode, { marks, textStyles }: RenderMarksOptions): ReactNode => {
   let result = content;
-  const textStyle = marks.find((mark) => mark.type === 'textStyle');
+
+  const textStyle = marks.find((markCur) => {
+    return markCur.type === 'textStyle';
+  });
 
   if (textStyle) {
     const resolved = resolveTextStyle(textStyle.attrs, textStyles);
-    const names = new Set(marks.map(({ type }) => type));
-    const style = getInlineTextStyle(resolved, names);
+
+    const names = marks.map(({ type }) => type);
+    const namesSet = new Set(names);
+
+    const style = getInlineTextStyle(resolved, namesSet);
 
     result = (
       <span style={style} data-book-text-motion={resolved.motion}>

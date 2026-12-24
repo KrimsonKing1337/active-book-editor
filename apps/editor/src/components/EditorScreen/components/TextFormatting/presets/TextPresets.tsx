@@ -1,10 +1,10 @@
-import { useState } from 'react';
+import { type ChangeEvent, useState } from 'react';
 
 import type { Editor } from '@tiptap/core';
 
 import type { BookTextPreset } from '@active-book/types';
 
-import { indexPresetStyles, type TextPresetCatalog } from '../../../book/textPresets';
+import { type TextPresetCatalog, indexPresetStyles } from '@components/EditorScreen/book/textPresets';
 
 import {
   applyTextPreset,
@@ -30,19 +30,24 @@ export const TextPresets = ({
   presetId,
   canApply,
 }: TextPresetsProps) => {
+  const { presets } = catalog;
+
   const [editingId, setEditingId] = useState('');
   const [message, setMessage] = useState('');
-  const { presets } = catalog;
+
   const editing = presets.find(({ id }) => id === editingId);
 
-  const templates = builtinPresets.filter((builtin) => !presets.some(({ id }) => id === builtin.id));
+  const presetIds = presets.map(({ id }) => id);
+  const presetIdSet = new Set(presetIds);
+
+  const templates = builtinPresets.filter(({ id }) => !presetIdSet.has(id));
 
   const handlePreset = (id: string) => {
     if (!id) {
       return;
     }
 
-    const template = templates.find((entry) => entry.id === id);
+    const template = templates.find((cur) => cur.id === id);
 
     if (template && !catalog.save(template)) {
       return;
@@ -52,6 +57,7 @@ export const TextPresets = ({
 
     chain.command(startFormattingHistory);
     chain.command(applyTextPreset(id));
+
     chain.run();
   };
 
@@ -59,7 +65,10 @@ export const TextPresets = ({
     const chain = editor.chain();
 
     chain.command(startFormattingHistory);
-    chain.command(detachTextPreset(indexPresetStyles(presets)));
+
+    const indexedPresetStyles = indexPresetStyles(presets);
+    chain.command(detachTextPreset(indexedPresetStyles));
+
     chain.run();
   };
 
@@ -81,49 +90,82 @@ export const TextPresets = ({
     }
   };
 
+  const handleChange = (e: ChangeEvent<HTMLSelectElement>) => {
+    setEditingId(e.currentTarget.value);
+    setMessage('');
+  };
+
+  const allPresets = [...presets, ...templates];
+  const detachButtonDisabled = !canApply || presetId === null;
+
   return (
     <div className={styles.Controls}>
       <label className={styles.Label}>
-        Пресет текста
+        <span>
+          Пресет текста
+        </span>
+
         <select
           disabled={!canApply}
           value={presetId ?? ''}
-          onChange={(event) => handlePreset(event.currentTarget.value)}
+          onChange={(e) => handlePreset(e.currentTarget.value)}
         >
-          <option value="" disabled>Без пресета</option>
-          <option value="mixed" disabled>Разные пресеты</option>
+          <option value="" disabled>
+            Без пресета
+          </option>
 
-          {[...presets, ...templates].map(({ id, name }) => (
-            <option key={id} value={id}>{name}</option>
-          ))}
+          <option value="mixed" disabled>
+            Разные пресеты
+          </option>
+
+          {allPresets.map(({ id, name }) => {
+            return (
+              <option key={id} value={id}>
+                {name}
+              </option>
+            );
+          })}
         </select>
       </label>
 
-      <button type="button" disabled={!canApply || presetId === null} onClick={handleDetach}>
+      <button
+        type="button"
+        disabled={detachButtonDisabled}
+        onClick={handleDetach}
+      >
         Отвязать пресет
       </button>
 
       <details>
-        <summary>Пресеты произведения</summary>
+        <summary>
+          Пресеты произведения
+        </summary>
 
         <label className={styles.Label}>
-          Редактировать пресет
-          <select
-            value={editingId}
-            onChange={(event) => {
-              setEditingId(event.currentTarget.value);
-              setMessage('');
-            }}
-          >
-            <option value="">Новый пресет</option>
+          <span>
+            Редактировать пресет
+          </span>
 
-            {presets.map(({ id, name }) => (
-              <option key={id} value={id}>{name}</option>
-            ))}
+          <select value={editingId} onChange={handleChange}>
+            <option value="">
+              Новый пресет
+            </option>
+
+            {presets.map(({ id, name }) => {
+              return (
+                <option key={id} value={id}>
+                  {name}
+                </option>
+              );
+            })}
           </select>
         </label>
 
-        <PresetForm key={editingId} preset={editing} onSave={handleSave} />
+        <PresetForm
+          key={editingId}
+          preset={editing}
+          onSave={handleSave}
+        />
 
         {editing && (
           <button type="button" onClick={handleRemove}>
@@ -132,7 +174,9 @@ export const TextPresets = ({
         )}
 
         {message && (
-          <output>{message}</output>
+          <output>
+            {message}
+          </output>
         )}
       </details>
     </div>

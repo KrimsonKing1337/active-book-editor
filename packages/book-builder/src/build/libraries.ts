@@ -3,7 +3,7 @@ import path from 'node:path';
 
 import type { JSONContent } from '@tiptap/core';
 
-import type { CompileBookReturns } from '../bookPreparation';
+import type { CompiledBook } from '../bookPreparation';
 
 // The server must not load the React runtime re-exported by components/custom.
 import { inspectBrowserArchive } from '../components/custom/browser';
@@ -24,7 +24,7 @@ const collectContentLibraries = (node: JSONContent, libraries: Map<string, strin
 type PrepareLibrariesOptions = {
   projectRoot: string;
   tempRoot: string;
-  compilation: CompileBookReturns;
+  compilation: CompiledBook;
 };
 
 const localArchivePattern = /^file:\.\/dependencies\/([^/\\]+\.tgz)$/i;

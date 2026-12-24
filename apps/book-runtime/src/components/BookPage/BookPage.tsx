@@ -2,7 +2,7 @@ import type { ComponentType } from 'react';
 
 import type { BookRuntime } from '@active-book/types';
 
-import { assertContentDocument, type TextPresetStyles } from '@active-book/book-builder/content';
+import { type TextPresetStyles, assertContentDocument } from '@active-book/book-builder/content';
 
 import type { PageDocument } from '@types';
 
