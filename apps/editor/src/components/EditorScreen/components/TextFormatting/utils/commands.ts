@@ -16,7 +16,11 @@ export const readOverrides = (marks: readonly Mark[]): BookTextStyle => {
 };
 
 const mergeOverrides = (overrides: BookTextStyle, patch: InlineStylePatch): BookTextStyle => {
-  const combined = { ...overrides, ...patch };
+  const combined = {
+    ...overrides,
+    ...patch,
+  };
+
   const entries = Object.entries(combined).filter(([, value]) => value != null);
 
   return Object.fromEntries(entries);
@@ -39,6 +43,7 @@ export const applyInlineStyle = (patch: InlineStylePatch): Command => {
     }
 
     const type = state.schema.marks.textStyle;
+
     const {
       from,
       to,
@@ -52,7 +57,10 @@ export const applyInlineStyle = (patch: InlineStylePatch): Command => {
       }
 
       const marks = tr.storedMarks ?? $from.marks();
-      const excludesStyle = marks.some((mark) => mark.type.excludes(type) && mark.type !== type);
+
+      const excludesStyle = marks.some((markCur) => {
+        return markCur.type.excludes(type) && markCur.type !== type;
+      });
 
       if (excludesStyle) {
         return false;
@@ -75,6 +83,7 @@ export const applyInlineStyle = (patch: InlineStylePatch): Command => {
       }
 
       const overrides = mergeOverrides(readOverrides(node.marks), patch);
+
       const start = Math.max(position, from);
       const end = Math.min(position + node.nodeSize, to);
 

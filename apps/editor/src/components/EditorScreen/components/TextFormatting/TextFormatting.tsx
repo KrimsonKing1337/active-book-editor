@@ -10,16 +10,20 @@ import {
   textSizeLimits,
 } from '@active-book/book-builder/content/textStyle';
 
-import { CommandPopover } from '../CommandPopover/CommandPopover';
+import { CommandPopover } from '../CommandPopover';
+
+import {
+  type BasicMark,
+  MarkButtons,
+  StyleField,
+} from './components';
 
 import {
   applyInlineStyle,
   resetTextFormatting,
   startFormattingHistory,
-} from './commands';
-import { type BasicMark, MarkButtons } from './MarkButtons';
-import { readTextFormatting } from './selection';
-import { StyleField } from './StyleField';
+  readTextFormatting,
+} from './utils';
 
 import styles from './TextFormatting.module.scss';
 
@@ -33,6 +37,7 @@ type TextFormattingProps = {
 
 export const TextFormatting = ({ editor, disabled }: TextFormattingProps) => {
   const [formRevision, setFormRevision] = useState(0);
+
   const formatting = useEditorState({
     editor,
     selector: ({ editor: current }) => readTextFormatting(current.state),
@@ -83,8 +88,8 @@ export const TextFormatting = ({ editor, disabled }: TextFormattingProps) => {
     return updateStyle({ fontSize: size });
   };
 
-  const handleFont = (event: ChangeEvent<HTMLSelectElement>) => {
-    const { value } = event.currentTarget;
+  const handleFontChanged = (e: ChangeEvent<HTMLSelectElement>) => {
+    const { value } = e.currentTarget;
 
     if (value === '') {
       updateStyle({ fontFamily: null });
@@ -107,6 +112,8 @@ export const TextFormatting = ({ editor, disabled }: TextFormattingProps) => {
     chain.run();
   };
 
+  const fontSelectValue = formatting?.fontFamily ?? '';
+
   return (
     <CommandPopover
       label="Формат"
@@ -124,7 +131,7 @@ export const TextFormatting = ({ editor, disabled }: TextFormattingProps) => {
             label="Цвет текста"
             value={formatting.color}
             errorMessage={colorError}
-            onApply={(value) => handleColor('color', value)}
+            onApply={(val) => handleColor('color', val)}
           />
 
           <StyleField
@@ -133,7 +140,7 @@ export const TextFormatting = ({ editor, disabled }: TextFormattingProps) => {
             label="Цвет фона текста"
             value={formatting.backgroundColor}
             errorMessage={colorError}
-            onApply={(value) => handleColor('backgroundColor', value)}
+            onApply={(val) => handleColor('backgroundColor', val)}
           />
 
           <StyleField
@@ -146,13 +153,30 @@ export const TextFormatting = ({ editor, disabled }: TextFormattingProps) => {
           />
 
           <label className={styles.Label}>
-            Гарнитура
-            <select value={formatting.fontFamily ?? ''} onChange={handleFont}>
-              <option value="">По умолчанию</option>
-              <option value="mixed" disabled>Разные значения</option>
-              <option value="roboto">Roboto</option>
-              <option value="serif">С засечками</option>
-              <option value="monospace">Моноширинная</option>
+            <span>
+              Гарнитура
+            </span>
+
+            <select value={fontSelectValue} onChange={handleFontChanged}>
+              <option value="">
+                По умолчанию
+              </option>
+
+              <option value="mixed" disabled>
+                Разные значения
+              </option>
+
+              <option value="roboto">
+                Roboto
+              </option>
+
+              <option value="serif">
+                С засечками
+              </option>
+
+              <option value="monospace">
+                Моноширинная
+              </option>
             </select>
           </label>
 

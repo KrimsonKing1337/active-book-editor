@@ -23,7 +23,7 @@ import { CarouselNode, CarouselSlide } from '@components/CarouselNode';
 import { ContentValidation } from '@components/ContentValidation';
 import { ImageNode, VideoNode } from '@components/MediaNode';
 
-import { TextStyle } from '../components/TextFormatting/textStyle';
+import { TextStyle } from '../components/TextFormatting/utils';
 
 import type { BuildState, TextBlock } from '../@types';
 

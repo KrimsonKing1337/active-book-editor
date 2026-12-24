@@ -3,7 +3,7 @@ import { Mark } from '@tiptap/core';
 import {
   assertTextStyleOverrides,
   getInlineTextStyle,
-} from '@active-book/book-builder/content/textStyle';
+} from '@root/packages/book-builder/src/content/textStyle';
 
 import { resetTextFormatting } from './commands';
 
@@ -48,6 +48,7 @@ export const TextStyle = Mark.create({
 
   renderHTML({ mark }) {
     const { overrides } = mark.attrs;
+
     const {
       color,
       backgroundColor,
@@ -75,15 +76,19 @@ export const TextStyle = Mark.create({
 
     return [
       'span',
+
       {
         [htmlAttribute]: JSON.stringify(overrides),
         style: declarations.join('; '),
       },
+
       0,
     ];
   },
 
   addKeyboardShortcuts() {
-    return { 'Mod-\\': () => resetTextFormatting(this.editor) };
+    return {
+      'Mod-\\': () => resetTextFormatting(this.editor),
+    };
   },
 });

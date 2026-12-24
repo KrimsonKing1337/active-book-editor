@@ -4,14 +4,16 @@ import { type EditorState, NodeSelection } from '@tiptap/pm/state';
 import { readOverrides } from './commands';
 
 const readRun = (marks: readonly Mark[]) => {
-  const names = new Set(marks.map(({ type }) => type.name));
+  const names = marks.map(({ type }) => type.name);
+  const namesSet = new Set(names);
+
   const overrides = readOverrides(marks);
 
   return {
-    bold: names.has('bold'),
-    italic: names.has('italic'),
-    underline: names.has('underline'),
-    strike: names.has('strike'),
+    bold: namesSet.has('bold'),
+    italic: namesSet.has('italic'),
+    underline: namesSet.has('underline'),
+    strike: namesSet.has('strike'),
     color: overrides.color?.toLowerCase(),
     backgroundColor: overrides.backgroundColor?.toLowerCase(),
     fontSize: overrides.fontSize,
@@ -20,19 +22,20 @@ const readRun = (marks: readonly Mark[]) => {
 };
 
 type FormattingRun = ReturnType<typeof readRun>;
+
 type FormattingSelection = {
   [Key in keyof FormattingRun]: FormattingRun[Key] | 'mixed'
 };
 
-function commonValue<T>(previous: T | 'mixed', next: T): T | 'mixed' {
+const commonValue = <T>(previous: T | 'mixed', next: T): T | 'mixed' => {
   if (previous === next) {
     return next;
   }
 
   return 'mixed';
-}
+};
 
-function mergeRuns(previous: FormattingSelection, next: FormattingRun): FormattingSelection {
+const mergeRuns = (previous: FormattingSelection, next: FormattingRun): FormattingSelection => {
   return {
     bold: commonValue(previous.bold, next.bold),
     italic: commonValue(previous.italic, next.italic),
@@ -43,7 +46,7 @@ function mergeRuns(previous: FormattingSelection, next: FormattingRun): Formatti
     fontSize: commonValue(previous.fontSize, next.fontSize),
     fontFamily: commonValue(previous.fontFamily, next.fontFamily),
   };
-}
+};
 
 const isFormatAllowed = (marks: readonly Mark[]): boolean => {
   return !marks.some(({ type }) => type.name === 'code');
@@ -55,6 +58,7 @@ export const readTextFormatting = (state: EditorState): FormattingSelection | nu
     doc,
     storedMarks,
   } = state;
+
   const {
     $from,
     from,

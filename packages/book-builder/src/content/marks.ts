@@ -51,9 +51,9 @@ const assertMark: (
   if (value.type === 'textStyle') {
     const { attrs } = value;
 
-    for (const key of Object.keys(value)) {
-      if (key !== 'type' && key !== 'attrs') {
-        fail(`${path}.${key}`, 'unknown textStyle field');
+    for (const keyCur of Object.keys(value)) {
+      if (keyCur !== 'type' && keyCur !== 'attrs') {
+        fail(`${path}.${keyCur}`, 'unknown textStyle field');
       }
     }
 

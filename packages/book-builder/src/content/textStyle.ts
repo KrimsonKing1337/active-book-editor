@@ -50,7 +50,9 @@ export function assertTextStyleOverrides(value: unknown, path: string): asserts 
         break;
       case 'fontSize':
         if (!isTextSize(attribute)) {
-          fail(fieldPath, `expected an integer from ${textSizeLimits.min} to ${textSizeLimits.max}`);
+          const errMsg = `expected an integer from ${textSizeLimits.min} to ${textSizeLimits.max}`;
+
+          fail(fieldPath, errMsg);
         }
 
         break;

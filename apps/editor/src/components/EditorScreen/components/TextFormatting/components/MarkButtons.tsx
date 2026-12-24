@@ -1,4 +1,4 @@
-import styles from './TextFormatting.module.scss';
+import styles from '../TextFormatting.module.scss';
 
 const markTools = [
   {

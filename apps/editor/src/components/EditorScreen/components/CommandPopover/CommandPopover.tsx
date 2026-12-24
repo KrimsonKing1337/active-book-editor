@@ -14,9 +14,9 @@ import { focusIfAvailable } from '../../utils/focus';
 import styles from './CommandPopover.module.scss';
 
 type CommandPopoverProps = {
+  children: ReactNode;
   label: string;
   accessibleLabel?: string;
-  children: ReactNode;
   alignEnd?: boolean;
   keepOpenOnClick?: boolean;
   disabled?: boolean;

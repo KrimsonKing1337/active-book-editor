@@ -1,12 +1,12 @@
 import {
-  type FormEvent,
+  type SubmitEvent,
   useEffect,
   useState,
 } from 'react';
 
-import { isTextColor } from '@active-book/book-builder/content/textStyle';
+import { isTextColor } from '@root/packages/book-builder/src/content/textStyle';
 
-import styles from './TextFormatting.module.scss';
+import styles from '../TextFormatting.module.scss';
 
 type StyleFieldProps = {
   label: string;
@@ -32,6 +32,7 @@ export const StyleField = ({
   }, [value]);
 
   const isMixed = value === 'mixed';
+
   let savedValue = '';
   let placeholder = 'По умолчанию';
 
@@ -43,6 +44,7 @@ export const StyleField = ({
 
   const inputValue = draft ?? savedValue;
   const isColor = kind === 'color';
+
   let inputMode: 'text' | 'numeric' = 'numeric';
   let pickerValue = '#000000';
 
@@ -70,15 +72,24 @@ export const StyleField = ({
     setIsInvalid(false);
   };
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  const handleSubmit = (e: SubmitEvent<HTMLFormElement>) => {
+    e.preventDefault();
+
     apply(inputValue.trim());
   };
+
+  const colorAriaLabel = `Выбрать ${label.toLowerCase()}`;
+  const submitAriaLabel = `Применить ${label.toLowerCase()}`;
+  const cancelAriaLabel = `Снять ${label.toLowerCase()}`;
+
+  const cancelButtonIsDisabled = value === undefined && draft === null;
 
   return (
     <form className={styles.Field} onSubmit={handleSubmit}>
       <label className={styles.Label}>
-        {label}
+        <span>
+          {label}
+        </span>
 
         <input
           type="text"
@@ -87,7 +98,7 @@ export const StyleField = ({
           value={inputValue}
           spellCheck={false}
           aria-invalid={isInvalid}
-          onChange={(event) => editDraft(event.currentTarget.value)}
+          onChange={(e) => editDraft(e.currentTarget.value)}
         />
       </label>
 
@@ -96,14 +107,14 @@ export const StyleField = ({
           className={styles.Swatch}
           type="color"
           value={pickerValue}
-          aria-label={`Выбрать ${label.toLowerCase()}`}
-          onChange={(event) => editDraft(event.currentTarget.value)}
+          aria-label={colorAriaLabel}
+          onChange={(e) => editDraft(e.currentTarget.value)}
         />
       )}
 
       <button
         type="submit"
-        aria-label={`Применить ${label.toLowerCase()}`}
+        aria-label={submitAriaLabel}
         disabled={draft === null}
       >
         ОК
@@ -111,8 +122,8 @@ export const StyleField = ({
 
       <button
         type="button"
-        aria-label={`Снять ${label.toLowerCase()}`}
-        disabled={value === undefined && draft === null}
+        aria-label={cancelAriaLabel}
+        disabled={cancelButtonIsDisabled}
         onClick={() => apply('')}
       >
         Снять
