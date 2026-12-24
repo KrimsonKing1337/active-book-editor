@@ -1,5 +1,6 @@
 {
   "type": "book",
+  "textStyles": {},
   "pages": [
     {
       "id": "first-page",

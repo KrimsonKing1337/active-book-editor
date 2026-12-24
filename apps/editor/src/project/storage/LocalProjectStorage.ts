@@ -1,5 +1,4 @@
 import { type BookDocument, readBookDocument } from '@active-book/book-builder/book';
-import { assertContentDocument } from '@active-book/book-builder/content';
 
 import type { ProjectBuildFile, ProjectStorage } from '../@types';
 import type { ProjectDirectoryHandle, ProjectFileHandle } from '../@types/fileSystemAccess';
@@ -139,13 +138,7 @@ export class LocalProjectStorage implements ProjectStorage {
     }
 
     try {
-      const book = readBookDocument(document);
-
-      for (const [index, page] of book.pages.entries()) {
-        assertContentDocument(page.document, `pages[${index}].document`);
-      }
-
-      return book;
+      return readBookDocument(document);
     } catch (error) {
       if (error instanceof Error) {
         throw new InvalidProjectError(error.message, { cause: error });

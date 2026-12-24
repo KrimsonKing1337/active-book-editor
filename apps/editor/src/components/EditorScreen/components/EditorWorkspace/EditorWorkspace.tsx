@@ -154,6 +154,7 @@ export const EditorWorkspace = () => {
     selectPage,
     session,
     structure,
+    textPresetCatalog,
   } = useBookPages({
     editor,
     flushStyles,
@@ -417,6 +418,7 @@ export const EditorWorkspace = () => {
         key={key}
         editor={editor}
         disabled={disabled}
+        catalog={textPresetCatalog}
       />
     );
   }

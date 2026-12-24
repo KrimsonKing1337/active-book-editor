@@ -12,7 +12,7 @@ const paragraph = {
       marks: [
         { type: 'link', attrs: { href: 'https://example.com' } },
         { type: 'bold' },
-        { type: 'textStyle', attrs: { overrides: { color: '#334455' } } },
+        { type: 'textStyle', attrs: { presetId: null, overrides: { color: '#334455' } } },
       ],
     },
   ],

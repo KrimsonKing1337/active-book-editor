@@ -5,6 +5,7 @@ import { isBookDocument } from './book';
 const page = { id: 'one', document: { type: 'doc', content: [{ type: 'paragraph' }] } };
 const book = {
   type: 'book',
+  textPresets: [],
   effectFolders: [],
   pages: [page],
   effects: [],

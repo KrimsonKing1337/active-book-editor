@@ -10,10 +10,11 @@ import styles from '../TextFormatting.module.scss';
 
 type StyleFieldProps = {
   label: string;
-  value: string | number | undefined;
-  kind: 'color' | 'size';
+  value: string | number | null | undefined;
+  kind: 'color' | 'size' | 'decimal';
   errorMessage: string;
   onApply: (value: string) => boolean;
+  onBase?: () => void;
 };
 
 export const StyleField = ({
@@ -22,6 +23,7 @@ export const StyleField = ({
   kind,
   errorMessage,
   onApply,
+  onBase,
 }: StyleFieldProps) => {
   const [draft, setDraft] = useState<string | null>(null);
   const [isInvalid, setIsInvalid] = useState(false);
@@ -36,8 +38,14 @@ export const StyleField = ({
   let savedValue = '';
   let placeholder = 'По умолчанию';
 
+  if (onBase) {
+    placeholder = 'Наследовать';
+  }
+
   if (isMixed) {
     placeholder = 'Разные значения';
+  } else if (value === null) {
+    placeholder = 'Базовое оформление';
   } else if (value !== undefined) {
     savedValue = String(value);
   }
@@ -45,11 +53,13 @@ export const StyleField = ({
   const inputValue = draft ?? savedValue;
   const isColor = kind === 'color';
 
-  let inputMode: 'text' | 'numeric' = 'numeric';
+  let inputMode: 'text' | 'numeric' | 'decimal' = 'numeric';
   let pickerValue = '#000000';
 
   if (isColor) {
     inputMode = 'text';
+  } else if (kind === 'decimal') {
+    inputMode = 'decimal';
   }
 
   if (isTextColor(inputValue)) {
@@ -81,6 +91,7 @@ export const StyleField = ({
   const colorAriaLabel = `Выбрать ${label.toLowerCase()}`;
   const submitAriaLabel = `Применить ${label.toLowerCase()}`;
   const cancelAriaLabel = `Снять ${label.toLowerCase()}`;
+  const baseAriaLabel = `Базовое оформление для «${label.toLowerCase()}»`;
 
   const cancelButtonIsDisabled = value === undefined && draft === null;
 
@@ -128,6 +139,17 @@ export const StyleField = ({
       >
         Снять
       </button>
+
+      {onBase && (
+        <button
+          type="button"
+          aria-label={baseAriaLabel}
+          disabled={value === null}
+          onClick={onBase}
+        >
+          Базовое
+        </button>
+      )}
 
       {isInvalid && (
         <span className={styles.Error} role="alert">

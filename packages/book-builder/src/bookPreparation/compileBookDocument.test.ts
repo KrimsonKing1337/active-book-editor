@@ -43,6 +43,7 @@ const visual: AuthoredEffect = {
 
 const book = {
   type: 'book',
+  textPresets: [],
   effectFolders: [],
   pages: [
     'one',

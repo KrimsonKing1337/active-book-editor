@@ -1,0 +1,17 @@
+@media (prefers-reduced-motion: no-preference) {
+  [data-book-text-motion="nudge"] {
+    position: relative;
+
+    animation: active-book-text-nudge 5s 5s infinite;
+  }
+}
+
+@keyframes active-book-text-nudge {
+  1.25% {
+    top: 1px;
+  }
+
+  0%, 2.5%, 100% {
+    top: 0;
+  }
+}

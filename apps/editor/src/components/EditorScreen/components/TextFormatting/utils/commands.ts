@@ -2,28 +2,25 @@ import type { Command, Editor } from '@tiptap/core';
 import { closeHistory } from '@tiptap/pm/history';
 import type { Mark } from '@tiptap/pm/model';
 
-import type { BookTextStyle } from '@active-book/types';
+import type { BookTextStyleAttributes, BookTextStyleOverrides } from '@active-book/types';
 
-type InlineStylePatch = {
-  [K in keyof BookTextStyle]?: BookTextStyle[K] | null;
+import { resolveTextStyle, type TextPresetStyles } from '@active-book/book-builder/content/textStyle';
+
+export type InlineStylePatch = {
+  [K in keyof BookTextStyleOverrides]?: BookTextStyleOverrides[K] | undefined;
 };
 
-export const readOverrides = (marks: readonly Mark[]): BookTextStyle => {
+export const readTextStyle = (marks: readonly Mark[]): BookTextStyleAttributes => {
   const mark = marks.find(({ type }) => type.name === 'textStyle');
-  const overrides: BookTextStyle | undefined = mark?.attrs.overrides;
 
-  return overrides ?? {};
+  return {
+    presetId: mark?.attrs.presetId ?? null,
+    overrides: mark?.attrs.overrides ?? {},
+  };
 };
 
-const mergeOverrides = (overrides: BookTextStyle, patch: InlineStylePatch): BookTextStyle => {
-  const combined = {
-    ...overrides,
-    ...patch,
-  };
-
-  const entries = Object.entries(combined).filter(([, value]) => value != null);
-
-  return Object.fromEntries(entries);
+const hasStyle = ({ presetId, overrides }: BookTextStyleAttributes): boolean => {
+  return presetId !== null || Object.keys(overrides).length > 0;
 };
 
 export const startFormattingHistory: Command = ({ tr }) => {
@@ -32,7 +29,9 @@ export const startFormattingHistory: Command = ({ tr }) => {
   return true;
 };
 
-export const applyInlineStyle = (patch: InlineStylePatch): Command => {
+type UpdateTextStyle = (attrs: BookTextStyleAttributes) => BookTextStyleAttributes;
+
+const updateTextStyle = (update: UpdateTextStyle): Command => {
   return ({
     tr,
     state,
@@ -66,12 +65,12 @@ export const applyInlineStyle = (patch: InlineStylePatch): Command => {
         return false;
       }
 
-      const overrides = mergeOverrides(readOverrides(marks), patch);
+      const attrs = update(readTextStyle(marks));
 
-      if (Object.keys(overrides).length === 0) {
+      if (!hasStyle(attrs)) {
         tr.removeStoredMark(type);
       } else {
-        tr.addStoredMark(type.create({ overrides }));
+        tr.addStoredMark(type.create(attrs));
       }
 
       return true;
@@ -82,20 +81,42 @@ export const applyInlineStyle = (patch: InlineStylePatch): Command => {
         return;
       }
 
-      const overrides = mergeOverrides(readOverrides(node.marks), patch);
+      const attrs = update(readTextStyle(node.marks));
 
       const start = Math.max(position, from);
       const end = Math.min(position + node.nodeSize, to);
 
-      if (Object.keys(overrides).length === 0) {
+      if (!hasStyle(attrs)) {
         tr.removeMark(start, end, type);
       } else {
-        tr.addMark(start, end, type.create({ overrides }));
+        tr.addMark(start, end, type.create(attrs));
       }
     });
 
     return true;
   };
+};
+
+export const applyInlineStyle = (patch: InlineStylePatch): Command => {
+  return updateTextStyle((attrs) => {
+    const updated = { ...attrs.overrides, ...patch };
+    const entries = Object.entries(updated).filter(([, value]) => value !== undefined);
+    const overrides = Object.fromEntries(entries);
+
+    return { ...attrs, overrides };
+  });
+};
+
+export const applyTextPreset = (presetId: string): Command => {
+  return updateTextStyle((attrs) => ({ ...attrs, presetId }));
+};
+
+export const detachTextPreset = (presets: TextPresetStyles): Command => {
+  return updateTextStyle((attrs) => {
+    const overrides = resolveTextStyle(attrs, presets);
+
+    return { presetId: null, overrides };
+  });
 };
 
 export const resetTextFormatting = (editor: Editor): boolean => {

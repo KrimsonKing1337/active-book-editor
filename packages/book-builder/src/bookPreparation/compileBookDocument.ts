@@ -20,6 +20,7 @@ import {
   assertContentDocument,
   contentAssetUrl,
   isContentAssetPath,
+  type TextPresetStyles,
 } from '../content';
 
 import { isRecord } from '../effects/utils';
@@ -57,6 +58,7 @@ export type BuiltBookDocument = {
   visualEffects: VisualEffectRegistration[];
   audioEffects: AudioEffect<number>[];
   hardwareEffects: HardwareEffect[];
+  textStyles: TextPresetStyles;
 };
 
 export type BuildWarning = {
@@ -79,7 +81,10 @@ export type CompileBookReturns = {
 };
 
 export const compileBook = (source: unknown): CompileBookReturns => {
-  const book = readBookDocument(source);
+  const usedPresets = new Set<string>();
+  const book = readBookDocument(source, (id) => {
+    usedPresets.add(id);
+  });
 
   const audioEffects: AudioEffect<number>[] = [];
   const visualEffects: VisualEffectRegistration[] = [];
@@ -223,6 +228,9 @@ export const compileBook = (source: unknown): CompileBookReturns => {
     audioEffects,
     visualEffects,
     hardwareEffects,
+    textStyles: Object.fromEntries(book.textPresets
+      .filter(({ id }) => usedPresets.has(id))
+      .map(({ id, style }) => [id, style])),
   };
 
   return {

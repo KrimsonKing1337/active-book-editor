@@ -2,7 +2,11 @@ import type { ReactNode } from 'react';
 
 import type { BookTextMark } from '@active-book/types';
 
-import { getInlineTextStyle } from '@active-book/book-builder/content/textStyle';
+import {
+  getInlineTextStyle,
+  resolveTextStyle,
+  type TextPresetStyles,
+} from '@active-book/book-builder/content/textStyle';
 
 const linkRel = (value: string | null | undefined): string => {
   const valueSafe = value ?? '';
@@ -16,8 +20,26 @@ const linkRel = (value: string | null | undefined): string => {
   return [...relations].join(' ');
 };
 
-export const renderMarks = (content: ReactNode, marks: BookTextMark[]): ReactNode => {
+type RenderMarksOptions = {
+  marks: BookTextMark[];
+  textStyles?: TextPresetStyles;
+};
+
+export const renderMarks = (content: ReactNode, { marks, textStyles }: RenderMarksOptions): ReactNode => {
   let result = content;
+  const textStyle = marks.find((mark) => mark.type === 'textStyle');
+
+  if (textStyle) {
+    const resolved = resolveTextStyle(textStyle.attrs, textStyles);
+    const names = new Set(marks.map(({ type }) => type));
+    const style = getInlineTextStyle(resolved, names);
+
+    result = (
+      <span style={style} data-book-text-motion={resolved.motion}>
+        {result}
+      </span>
+    );
+  }
 
   // ProseMirror serializes the first mark as the outermost wrapper.
   for (let index = marks.length - 1; index >= 0; index -= 1) {
@@ -64,17 +86,8 @@ export const renderMarks = (content: ReactNode, marks: BookTextMark[]): ReactNod
         );
 
         break;
-      case 'textStyle': {
-        const style = getInlineTextStyle(mark.attrs.overrides);
-
-        result = (
-          <span style={style}>
-            {result}
-          </span>
-        );
-
+      case 'textStyle':
         break;
-      }
       case 'link': {
         const { attrs } = mark;
         const { href, rel } = attrs;

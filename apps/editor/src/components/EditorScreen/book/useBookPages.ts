@@ -8,7 +8,7 @@ import {
 
 import type { Editor } from '@tiptap/core';
 
-import type { AuthoredEffect } from '@active-book/types';
+import type { AuthoredEffect, BookTextPreset } from '@active-book/types';
 
 import {
   store,
@@ -21,11 +21,18 @@ import { mainActions, mainSelectors } from '@active-book/core/store/main';
 import { useGoToPage } from '@active-book/core/hooks/control';
 
 import type { BookDocument } from '@active-book/book-builder/book';
+import { readTextPresets } from '@active-book/book-builder/content';
 
+import { setEditorPresetStyles } from '../components/TextFormatting/utils/textStyleDecorations';
 import type { PreparedPageChange } from './pageChanges';
 import type { CatalogAccess } from './effectCatalog';
 import { createEmptyBook, replaceEditorDocument } from './documents';
 import { usePageStructure } from './usePageStructure';
+import {
+  hasPresetReference,
+  indexPresetStyles,
+  type TextPresetCatalog,
+} from './textPresets';
 
 export type BookEffectsAccess = {
   effects: readonly AuthoredEffect[];
@@ -52,6 +59,7 @@ export const useBookPages = ({
   const sessionRef = useRef(0);
   const revisionRef = useRef(0);
   const activeIdRef = useRef<string | null>(null);
+  const removedPresets = useRef(new Map<string, BookTextPreset>());
 
   const position = useSelector(mainSelectors.page);
 
@@ -103,9 +111,23 @@ export const useBookPages = ({
       return pageCur;
     });
 
+    const restored = Array.from(removedPresets.current.values()).filter(({ id }) => hasPresetReference(document, id));
+
+    for (const { id } of restored) {
+      removedPresets.current.delete(id);
+    }
+
+    // Page undo can revive a reference to a preset that was unused when it was removed.
+    let textPresets = previous.textPresets;
+
+    if (restored.length > 0) {
+      textPresets = [...textPresets, ...restored];
+    }
+
     publish({
       ...previous,
       pages,
+      textPresets,
     });
   }, [editor, publish]);
 
@@ -173,6 +195,7 @@ export const useBookPages = ({
     replaceEditorDocument(editor, next.pages[0].document);
 
     sessionRef.current += 1;
+    removedPresets.current.clear();
 
     cancelPageChange();
 
@@ -213,6 +236,74 @@ export const useBookPages = ({
 
   const activePosition = Math.min(Math.max(position, 1), book.pages.length);
   const activePage = book.pages[activePosition - 1];
+
+  const textPresetCatalog: TextPresetCatalog = {
+    presets: book.textPresets,
+    save: (preset) => {
+      if (sessionRef.current !== session) {
+        return false;
+      }
+
+      const current = bookRef.current;
+      const [validated] = readTextPresets([preset]);
+      const currentIndex = current.textPresets.findIndex(({ id }) => id === preset.id);
+      const presets = [...current.textPresets];
+
+      if (currentIndex < 0) {
+        presets.push(validated);
+      } else {
+        presets[currentIndex] = validated;
+      }
+
+      removedPresets.current.delete(preset.id);
+      publish({ ...current, textPresets: presets });
+
+      return true;
+    },
+    remove: (id) => {
+      if (sessionRef.current !== session) {
+        return 'unavailable';
+      }
+
+      captureCurrentPage();
+
+      const current = bookRef.current;
+      const preset = current.textPresets.find((entry) => entry.id === id);
+
+      if (!preset) {
+        return 'unavailable';
+      }
+
+      if (current.pages.some(({ document }) => hasPresetReference(document, id))) {
+        return 'inUse';
+      }
+
+      removedPresets.current.set(id, preset);
+      publish({ ...current, textPresets: current.textPresets.filter((entry) => entry.id !== id) });
+
+      return 'removed';
+    },
+  };
+
+  useLayoutEffect(() => {
+    if (!editor) {
+      return;
+    }
+
+    let cancelled = false;
+
+    queueMicrotask(() => {
+      if (!cancelled && !editor.isDestroyed) {
+        const styles = indexPresetStyles(book.textPresets);
+
+        setEditorPresetStyles(editor, styles);
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [editor, book.textPresets]);
 
   const bookEffects = useMemo<BookEffectsAccess>(() => {
     return {
@@ -316,6 +407,7 @@ export const useBookPages = ({
 
         captureCurrentPage();
 
+        removedPresets.current.clear();
         activeIdRef.current = targetId;
 
         replaceEditorDocument(editor, target.document);
@@ -383,5 +475,6 @@ export const useBookPages = ({
     replaceBook,
     selectPage,
     structure,
+    textPresetCatalog,
   };
 };

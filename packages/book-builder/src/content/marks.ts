@@ -1,8 +1,9 @@
-import type { BookTextMark } from '@active-book/types';
+import type { BookTextMark, BookTextStyleAttributes } from '@active-book/types';
 
 import { isRecord } from '../effects/utils';
 
 import { assertTextStyleOverrides } from './textStyle';
+import { isTextPresetId } from './textPresets';
 import { fail } from './utils';
 
 const formattingMarks = new Set([
@@ -25,6 +26,32 @@ const attributesNames = [
   'rel',
   'class',
 ];
+
+export type TextPresetReference = (id: string, path: string) => void;
+
+export function assertTextStyleAttributes(value: unknown, path: string): asserts value is BookTextStyleAttributes {
+  if (!isRecord(value)) {
+    fail(path, 'expected textStyle attributes');
+  }
+
+  for (const key of Object.keys(value)) {
+    if (key !== 'presetId' && key !== 'overrides') {
+      fail(`${path}.${key}`, 'unknown textStyle attribute');
+    }
+  }
+
+  const { presetId, overrides } = value;
+
+  if (presetId !== null && !isTextPresetId(presetId)) {
+    fail(`${path}.presetId`, 'expected a text preset ID or null');
+  }
+
+  assertTextStyleOverrides(overrides, `${path}.overrides`);
+
+  if (presetId === null && Object.keys(overrides).length === 0) {
+    fail(`${path}.overrides`, 'expected at least one inline style override without a preset');
+  }
+}
 
 export const isContentLinkAllowed = (href: string): boolean => {
   try {
@@ -57,17 +84,7 @@ const assertMark: (
       }
     }
 
-    if (!isRecord(attrs)) {
-      fail(`${path}.attrs`, 'expected textStyle attributes');
-    }
-
-    for (const key of Object.keys(attrs)) {
-      if (key !== 'overrides') {
-        fail(`${path}.attrs.${key}`, 'unknown textStyle attribute');
-      }
-    }
-
-    assertTextStyleOverrides(attrs.overrides, `${path}.attrs.overrides`);
+    assertTextStyleAttributes(attrs, `${path}.attrs`);
 
     return;
   }
@@ -91,7 +108,12 @@ const assertMark: (
   }
 };
 
-export const assertMarks = (value: unknown, path: string): void => {
+export const assertMarks = (value: unknown, options: {
+  path: string;
+  onPreset?: TextPresetReference;
+}): void => {
+  const { path, onPreset } = options;
+
   if (value === undefined) {
     return;
   }
@@ -103,13 +125,19 @@ export const assertMarks = (value: unknown, path: string): void => {
   const types = new Set<string>();
 
   for (const [index, mark] of value.entries()) {
-    assertMark(mark, `${path}[${index}]`);
+    const markPath = `${path}[${index}]`;
+
+    assertMark(mark, markPath);
 
     if (types.has(mark.type)) {
       fail(`${path}[${index}]`, `duplicate mark "${mark.type}"`);
     }
 
     types.add(mark.type);
+
+    if (mark.type === 'textStyle' && mark.attrs.presetId !== null) {
+      onPreset?.(mark.attrs.presetId, `${markPath}.attrs.presetId`);
+    }
   }
 
   if (types.has('code') && types.size > 1) {

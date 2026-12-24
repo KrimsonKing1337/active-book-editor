@@ -45,7 +45,7 @@ test('formats, saves, reopens and builds a fragment which follows the Reader tex
   await panel.getByRole('combobox', { name: 'Гарнитура' }).selectOption('monospace');
   await panel.getByRole('button', { name: 'К тексту' }).click();
 
-  const editedText = editable.locator('span[data-book-text-style]').filter({ hasText: sample });
+  const editedText = editable.locator('span[data-book-resolved-style]').filter({ hasText: sample });
   const authoredStyle = await readInlineStyle(editedText);
   assert.equal(authoredStyle.color, 'rgb(170, 204, 255)');
   assert.equal(authoredStyle.backgroundColor, 'rgb(34, 68, 102)');
@@ -63,6 +63,7 @@ test('formats, saves, reopens and builds a fragment which follows the Reader tex
     'textStyle',
   ]);
   assert.deepEqual(run?.marks?.at(-1)?.attrs, {
+    presetId: null,
     overrides: { color: '#aaccff', backgroundColor: '#224466', fontSize: 28, fontFamily: 'monospace' },
   });
 

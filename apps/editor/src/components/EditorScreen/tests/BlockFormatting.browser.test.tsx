@@ -55,7 +55,8 @@ afterEach(() => {
 test('changes selected block types and alignments without dropping marks, selection or history', async () => {
   mount(
     '<p style="text-align:right"><a href="https://example.com">First</a></p>' +
-    '<h1><strong><span data-book-text-style=\'{"color":"#884422"}\'>Second</span></strong></h1>',
+    '<h1><strong><span data-book-text-style=\'{"presetId":null,"overrides":{"color":"#884422"}}\'>' +
+    'Second</span></strong></h1>',
   );
   editor.commands.selectAll();
   const { from, to } = editor.state.selection;
@@ -70,7 +71,7 @@ test('changes selected block types and alignments without dropping marks, select
   expect(editor.view.dom.querySelectorAll('h2')).toHaveLength(2);
   expect(editor.view.dom.querySelector('h2 a')?.getAttribute('href')).toBe('https://example.com');
   expect(editor.view.dom.querySelector('h2 strong span')?.getAttribute('data-book-text-style'))
-    .toBe('{"color":"#884422"}');
+    .toBe('{"presetId":null,"overrides":{"color":"#884422"}}');
   expect(editor.state.selection).toMatchObject({ from, to });
 
   for (const alignment of [

@@ -70,7 +70,8 @@ test('uses the existing marks and lets a mixed selection apply then remove each 
 
 test('merges local styles on the selected text and clears formatting without removing links', async () => {
   const source = '<p><a href="https://example.com/">' +
-    '<span data-book-text-style=\'{"fontSize":18,"color":"#880000"}\'>ab</span>cd</a> ef</p>';
+    '<span data-book-text-style=\'{"presetId":null,"overrides":{"fontSize":18,"color":"#880000"}}\'>' +
+    'ab</span>cd</a> ef</p>';
   mountFormatting(source);
   editor.commands.setTextSelection({ from: 2, to: 5 });
   const tools = await openTools();
@@ -89,7 +90,7 @@ test('merges local styles on the selected text and clears formatting without rem
   await expect.element(color).toHaveValue('#2244aa');
   expect(editor.getJSON().content?.[0].content?.[1].marks).toContainEqual({
     type: 'textStyle',
-    attrs: { overrides: { color: '#2244aa', fontSize: 18 } },
+    attrs: { presetId: null, overrides: { color: '#2244aa', fontSize: 18 } },
   });
 
   await background.fill('#ffeebb');
@@ -108,7 +109,7 @@ test('merges local styles on the selected text and clears formatting without rem
   expect(runs?.[1]).toMatchObject({ text: 'bcd' });
   expect(runs?.[1].marks).toContainEqual({
     type: 'textStyle',
-    attrs: { overrides: {
+    attrs: { presetId: null, overrides: {
       color: '#2244aa',
       backgroundColor: '#ffeebb',
       fontSize: 24,
@@ -158,7 +159,7 @@ test('formats new typing at the caret and supports keyboard shortcuts and reset'
     'underline',
     'textStyle',
   ]);
-  expect(text?.marks?.at(-1)?.attrs).toEqual({ overrides: { fontSize: 30 } });
+  expect(text?.marks?.at(-1)?.attrs).toEqual({ presetId: null, overrides: { fontSize: 30 } });
 
   await userEvent.keyboard('{Control>}\\{/Control}');
   await userEvent.keyboard(' plain');

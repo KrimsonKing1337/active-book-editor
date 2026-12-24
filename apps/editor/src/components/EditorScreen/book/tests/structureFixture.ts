@@ -17,6 +17,7 @@ export const scopeEffect = (pageIds: string[], name = 'Общий эффект')
 
 export const structureBook = (pageIds: string[], effects: AuthoredEffect[] = []): BookDocument => ({
   type: 'book',
+  textPresets: [],
   effectFolders: [],
   pages: pageIds.map((id) => ({ id, document: pageDocument(id) })),
   effects,

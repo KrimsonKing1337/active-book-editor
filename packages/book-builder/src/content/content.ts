@@ -3,7 +3,7 @@ import type { BookContentDocument, BookContentNode } from '@active-book/types';
 import { isRecord } from '../effects/utils';
 
 import { assertMediaAttributes } from './media';
-import { assertMarks } from './marks';
+import { assertMarks, type TextPresetReference } from './marks';
 import { assertTextBlockAttributes } from './textBlocks';
 import { fail } from './utils';
 
@@ -22,10 +22,15 @@ type NodeLocation =
 type AssertNodeOptions = {
   path: string;
   location: NodeLocation;
+  onPreset?: TextPresetReference;
 };
 
 const assertNode = (value: unknown, options: AssertNodeOptions): void => {
-  const { path, location } = options;
+  const {
+    path,
+    location,
+    onPreset,
+  } = options;
 
   if (!isRecord(value) || typeof value.type !== 'string') {
     fail(path, 'expected a node with a type');
@@ -77,7 +82,7 @@ const assertNode = (value: unknown, options: AssertNodeOptions): void => {
       fail(`${path}.content`, `node "${type}" cannot contain children`);
     }
 
-    assertMarks(value.marks, `${path}.marks`);
+    assertMarks(value.marks, { path: `${path}.marks`, onPreset });
 
     return;
   }
@@ -124,6 +129,7 @@ const assertNode = (value: unknown, options: AssertNodeOptions): void => {
       assertNode(child, {
         path: nodePath,
         location: childLocation,
+        onPreset,
       });
     }
 
@@ -160,6 +166,7 @@ const assertNode = (value: unknown, options: AssertNodeOptions): void => {
     assertNode(child, {
       path: `${path}.content[${index}]`,
       location: 'inline',
+      onPreset,
     });
   }
 };
@@ -168,7 +175,23 @@ export function assertContentNode(value: unknown, path = 'node'): asserts value 
   assertNode(value, { path, location: 'any' });
 }
 
-export function assertContentDocument(value: unknown, path = 'document'): asserts value is BookContentDocument {
+type AssertDocumentOptions = {
+  path: string;
+  onPreset: TextPresetReference;
+};
+
+export function assertContentDocument(
+  value: unknown,
+  options: string | AssertDocumentOptions = 'document',
+): asserts value is BookContentDocument {
+  let path: string;
+  let onPreset: TextPresetReference | undefined;
+
+  if (typeof options === 'string') {
+    path = options;
+  } else {
+    ({ path, onPreset } = options);
+  }
   if (!isRecord(value) || value.type !== 'doc') {
     fail(path, 'expected a doc node');
   }
@@ -185,6 +208,7 @@ export function assertContentDocument(value: unknown, path = 'document'): assert
     assertNode(child, {
       path: `${path}.content[${index}]`,
       location: 'block',
+      onPreset,
     });
   }
 }

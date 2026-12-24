@@ -16,6 +16,7 @@ const audio: AuthoredAudioEffect = {
 
 const book = {
   type: 'book',
+  textPresets: [],
   effectFolders: [],
   pages: [
     'opening',

@@ -1,6 +1,6 @@
 import type { EffectFolder } from '@active-book/types';
 
-import { uuidPattern } from '../authoredEffects';
+import { uuidPattern } from '../utils/uuid';
 import { isRecord } from '../effects/utils';
 
 export const readEffectFolders = (value: unknown): EffectFolder[] => {
