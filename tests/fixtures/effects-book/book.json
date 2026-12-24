@@ -1,5 +1,6 @@
 {
   "type": "book",
+  "textPresets": [],
   "effectFolders": [],
   "pages": [
     {
@@ -9,6 +10,7 @@
         "content": [
           {
             "type": "paragraph",
+            "attrs": { "textAlign": null },
             "content": [
               {
                 "type": "text",

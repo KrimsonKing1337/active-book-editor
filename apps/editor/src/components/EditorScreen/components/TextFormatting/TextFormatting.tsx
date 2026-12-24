@@ -10,6 +10,7 @@ import {
   textSizeLimits,
 } from '@active-book/book-builder/content/textStyle';
 
+import type { TextPresetCatalog } from '../../book/textPresets';
 import { CommandPopover } from '../CommandPopover';
 
 import {
@@ -21,6 +22,8 @@ import {
 } from './components';
 
 import { readBlockFormatting } from './utils/blockFormatting';
+import { LocalPresetStyle } from './presets/LocalPresetStyle';
+import { TextPresets } from './presets/TextPresets';
 
 import {
   applyInlineStyle,
@@ -37,9 +40,14 @@ const sizeError = `Введите целое число от ${textSizeLimits.mi
 type TextFormattingProps = {
   editor: Editor;
   disabled: boolean;
+  catalog?: TextPresetCatalog;
 };
 
-export const TextFormatting = ({ editor, disabled }: TextFormattingProps) => {
+export const TextFormatting = ({
+  editor,
+  disabled,
+  catalog,
+}: TextFormattingProps) => {
   const [formRevision, setFormRevision] = useState(0);
 
   const selector = ({ editor }: EditorStateSnapshot) => {
@@ -48,12 +56,18 @@ export const TextFormatting = ({ editor, disabled }: TextFormattingProps) => {
     return {
       inline: readTextFormatting(current.state),
       block: readBlockFormatting(current),
+      hasSelection: !current.state.selection.empty,
     };
   };
 
-  const { inline: formatting, block } = useEditorState({ editor, selector });
+  const {
+    inline: formatting,
+    block,
+    hasSelection,
+  } = useEditorState({ editor, selector });
 
-  const isDisabled = disabled || (formatting === null && block === null);
+  const hasFormattingControls = Boolean(catalog) || formatting !== null || block !== null;
+  const isDisabled = disabled || !hasFormattingControls;
 
   const discardDrafts = () => {
     setFormRevision((revision) => revision + 1);
@@ -73,10 +87,12 @@ export const TextFormatting = ({ editor, disabled }: TextFormattingProps) => {
     return chain.run();
   };
 
-  const handleColor = (field: 'color' | 'backgroundColor', value: string): boolean => {
+  type ColorField = 'color' | 'backgroundColor';
+
+  const handleColor = (field: ColorField, value: string): boolean => {
     if (value === '') {
       return updateStyle({
-        [field]: null,
+        [field]: undefined,
       });
     }
 
@@ -91,7 +107,7 @@ export const TextFormatting = ({ editor, disabled }: TextFormattingProps) => {
 
   const handleSize = (value: string): boolean => {
     if (value === '') {
-      return updateStyle({ fontSize: null });
+      return updateStyle({ fontSize: undefined });
     }
 
     const size = Number(value);
@@ -108,6 +124,8 @@ export const TextFormatting = ({ editor, disabled }: TextFormattingProps) => {
     const { value } = e.currentTarget;
 
     if (value === '') {
+      updateStyle({ fontFamily: undefined });
+    } else if (value === 'base') {
       updateStyle({ fontFamily: null });
     } else if (isTextFont(value)) {
       updateStyle({ fontFamily: value });
@@ -128,7 +146,27 @@ export const TextFormatting = ({ editor, disabled }: TextFormattingProps) => {
     chain.run();
   };
 
-  const fontSelectValue = formatting?.fontFamily ?? '';
+  let fontSelectValue = formatting?.fontFamily ?? '';
+
+  if (formatting?.fontFamily === null) {
+    fontSelectValue = 'base';
+  }
+
+  const hasPreset = Boolean(formatting?.presetId);
+
+  let clearColor: (() => void) | undefined;
+  let clearBackground: (() => void) | undefined;
+  let clearSize: (() => void) | undefined;
+
+  if (hasPreset) {
+    clearColor = () => updateStyle({ color: null });
+    clearBackground = () => updateStyle({ backgroundColor: null });
+    clearSize = () => updateStyle({ fontSize: null });
+  }
+
+  const presetId = formatting?.presetId ?? null;
+  const canApply = hasSelection && formatting !== null;
+  const isBaseFontOption = hasPreset || fontSelectValue === 'base';
 
   return (
     <CommandPopover
@@ -139,6 +177,15 @@ export const TextFormatting = ({ editor, disabled }: TextFormattingProps) => {
     >
       {!disabled && block && (
         <BlockFormatting editor={editor} formatting={block} />
+      )}
+
+      {!disabled && catalog && (
+        <TextPresets
+          editor={editor}
+          catalog={catalog}
+          presetId={presetId}
+          canApply={canApply}
+        />
       )}
 
       {!disabled && formatting && (
@@ -152,6 +199,7 @@ export const TextFormatting = ({ editor, disabled }: TextFormattingProps) => {
             value={formatting.color}
             errorMessage={colorError}
             onApply={(val) => handleColor('color', val)}
+            onBase={clearColor}
           />
 
           <StyleField
@@ -161,6 +209,7 @@ export const TextFormatting = ({ editor, disabled }: TextFormattingProps) => {
             value={formatting.backgroundColor}
             errorMessage={colorError}
             onApply={(val) => handleColor('backgroundColor', val)}
+            onBase={clearBackground}
           />
 
           <StyleField
@@ -170,6 +219,7 @@ export const TextFormatting = ({ editor, disabled }: TextFormattingProps) => {
             value={formatting.fontSize}
             errorMessage={sizeError}
             onApply={handleSize}
+            onBase={clearSize}
           />
 
           <label className={styles.Label}>
@@ -179,8 +229,22 @@ export const TextFormatting = ({ editor, disabled }: TextFormattingProps) => {
 
             <select value={fontSelectValue} onChange={handleFontChanged}>
               <FontOptions />
+
+              {isBaseFontOption && (
+                <option value="base">
+                  Базовое оформление
+                </option>
+              )}
             </select>
           </label>
+
+          {catalog && (
+            <LocalPresetStyle
+              key={formRevision}
+              formatting={formatting}
+              update={updateStyle}
+            />
+          )}
 
           <button
             type="button"

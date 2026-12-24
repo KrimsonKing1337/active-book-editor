@@ -15,6 +15,7 @@ The current `book.json` format is an ordered book, not an individual TipTap doc:
     }
   ],
   "effectFolders": [],
+  "textPresets": [],
   "effects": []
 }
 ```
@@ -47,6 +48,47 @@ PageWrapper and AudioInstances are keyed by project session and persistent page
 ID. Their legacy cleanup runs on page changes, while AppWrapper/StoryVisualRoot
 remain mounted. Effect forms derive their values from the book. Audio preview and
 asynchronous form callbacks are scoped to the current page and project.
+
+## Text presets
+
+Select text and choose **Пресет текста** in **Формат**. **Пресеты произведения**
+opens the book's catalog for creating, editing and renaming definitions. A builtin
+is copied into the book on first use. Editing a definition changes the appearance
+of its linked runs across the book. To delete a definition, first detach all
+linked runs. **Отвязать пресет** keeps their resolved formatting as local values.
+
+Each `book.textPresets` entry contains a stable `id`, a `name` and a `style`.
+IDs are nonempty, case-sensitive strings without surrounding whitespace and
+must be unique in the book's catalog. Renaming or editing a preset preserves its
+ID. The Editor generates UUIDs when creating custom presets.
+
+The `ab.` prefix is reserved for ActiveBook. The catalog accepts the builtin IDs
+`ab.preset.action`, `ab.preset.link`, `ab.preset.comment`, and `ab.preset.easterEgg`.
+The mixed-selection value `ab.internal.mixed` is used only in the Editor UI.
+`mixed` is a valid custom preset ID.
+
+The text mark stores a reference and its own properties. This mark uses the
+book's Trigger style with regular weight and the base background.
+
+```json
+{
+  "type": "textStyle",
+  "attrs": {
+    "presetId": "ab.preset.action",
+    "overrides": { "weight": 400, "backgroundColor": null }
+  }
+}
+```
+
+An omitted override inherits the preset. An explicit `null` uses the base value
+for that property. Use `presetId: null` for local formatting. Explicit bold and
+underline marks take precedence. Presets affect presentation, and link marks
+continue to provide normal hyperlinks.
+
+Applying or detaching a preset is part of the current page's undo history.
+Catalog edits are book changes. If page undo restores a reference to a recently
+removed definition, the editor restores that definition in the book as well.
+The build contains one entry in `textStyles` for each used preset.
 
 ## Effect catalog
 

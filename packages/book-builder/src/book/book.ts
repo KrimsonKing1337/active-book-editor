@@ -1,9 +1,16 @@
 import type { JSONContent } from '@tiptap/core';
 
-import type { AuthoredEffect, EffectFolder } from '@active-book/types';
+import type {
+  AuthoredEffect,
+  BookTextPreset,
+  EffectFolder,
+} from '@active-book/types';
 
-import { validateAuthoredEffects } from '../authoredEffects/validation';
+import { validateAuthoredEffects } from '../authoredEffects';
 import { isRecord } from '../effects/utils';
+
+import type { TextPresetReference } from '../content/marks';
+import { assertContentDocument, readTextPresets } from '../content';
 
 import { readEffectFolders } from './effectFolders';
 
@@ -17,6 +24,7 @@ export type BookDocument = {
   pages: BookPage[];
   effects: AuthoredEffect[];
   effectFolders: EffectFolder[];
+  textPresets: BookTextPreset[];
 };
 
 const pageEffectsKeys = [
@@ -41,7 +49,7 @@ const bookEffectsKeys = [
   'hardwareEffects',
 ] as const;
 
-export const readBookDocument = (value: unknown): BookDocument => {
+export const readBookDocument = (value: unknown, visitPreset?: TextPresetReference): BookDocument => {
   if (!isRecord(value)) {
     throw new Error('book.json: expected an Active Book document');
   }
@@ -62,6 +70,17 @@ export const readBookDocument = (value: unknown): BookDocument => {
 
   const pages: BookPage[] = [];
   const pageIds = new Set<string>();
+
+  const textPresets = readTextPresets(value.textPresets);
+  const presetIds = new Set(textPresets.map(({ id }) => id));
+
+  const onPreset: TextPresetReference = (id, path) => {
+    if (!presetIds.has(id)) {
+      throw new Error(`${path}: unknown text preset "${id}"`);
+    }
+
+    visitPreset?.(id, path);
+  };
 
   for (const [index, pageCur] of value.pages.entries()) {
     const path = `pages[${index}]`;
@@ -98,20 +117,26 @@ export const readBookDocument = (value: unknown): BookDocument => {
       assertPageEffectAttributes(document.attrs, `${path}.document.attrs`);
     }
 
+    assertContentDocument(document, { path: `${path}.document`, onPreset });
+
     pageIds.add(id);
 
     pages.push({ id, document });
   }
 
   const effectFolders = readEffectFolders(value.effectFolders);
-  const folders = new Set(effectFolders.map(({ id }) => id));
-  const effects = validateAuthoredEffects(value.effects, { pages: pageIds, folders });
+
+  const folders = effectFolders.map(({ id }) => id);
+  const foldersSet = new Set(folders);
+
+  const effects = validateAuthoredEffects(value.effects, { pages: pageIds, folders: foldersSet });
 
   return {
     type: 'book',
     pages,
     effects,
     effectFolders,
+    textPresets,
   };
 };
 

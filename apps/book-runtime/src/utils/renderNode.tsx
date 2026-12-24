@@ -20,7 +20,7 @@ import {
   P,
 } from '@active-book/core/components';
 
-import { assertContentNode } from '@active-book/book-builder/content';
+import { assertContentNode, type TextPresetStyles } from '@active-book/book-builder/content';
 
 import { ContentMedia } from '../components/ContentMedia';
 
@@ -31,6 +31,7 @@ type RenderNodeParams = {
   key: Key;
   customComponents: Record<string, ComponentType>;
   bookRuntime: BookRuntime;
+  textStyles?: TextPresetStyles;
   path?: string;
 };
 
@@ -44,6 +45,7 @@ const renderValidatedNode = ({
   key,
   customComponents,
   bookRuntime,
+  textStyles,
   path,
 }: ValidatedNodeParams): ReactNode => {
   if (node.type === 'text') {
@@ -51,7 +53,7 @@ const renderValidatedNode = ({
 
     return (
       <Fragment key={key}>
-        {renderMarks(node.text, marks)}
+        {renderMarks(node.text, { marks, textStyles })}
       </Fragment>
     );
   }
@@ -61,7 +63,7 @@ const renderValidatedNode = ({
 
     return (
       <Fragment key={key}>
-        {renderMarks(<br />, marks)}
+        {renderMarks(<br />, { marks, textStyles })}
       </Fragment>
     );
   }
@@ -109,6 +111,7 @@ const renderValidatedNode = ({
       key: index,
       customComponents,
       bookRuntime,
+      textStyles,
       path: childPath,
     });
   });

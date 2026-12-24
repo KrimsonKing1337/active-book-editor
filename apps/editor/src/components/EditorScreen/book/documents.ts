@@ -27,6 +27,7 @@ export const createEmptyBook = (): BookDocument => {
 
   return {
     type: 'book',
+    textPresets: [],
     effectFolders: [],
     pages: [page],
     effects: [],

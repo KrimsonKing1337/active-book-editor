@@ -2,7 +2,7 @@ import type { ComponentType } from 'react';
 
 import type { BookRuntime } from '@active-book/types';
 
-import { assertContentDocument } from '@active-book/book-builder/content';
+import { type TextPresetStyles, assertContentDocument } from '@active-book/book-builder/content';
 
 import type { PageDocument } from '@types';
 
@@ -14,6 +14,7 @@ type BookPageProps = {
   pageId: string;
   customComponents: Record<string, ComponentType>;
   bookRuntime: BookRuntime;
+  textStyles?: TextPresetStyles;
 };
 
 export const BookPage = ({
@@ -22,10 +23,18 @@ export const BookPage = ({
   pageId,
   customComponents,
   bookRuntime,
+  textStyles = {},
 }: BookPageProps) => {
   const documentPath = `pages[${page - 1}].document`;
 
-  assertContentDocument(document, documentPath);
+  assertContentDocument(document, {
+    path: documentPath,
+    onPreset: (id, path) => {
+      if (!Object.hasOwn(textStyles, id)) {
+        throw new Error(`${path}: unknown text preset "${id}"`);
+      }
+    },
+  });
 
   const content = document.content ?? [];
 
@@ -39,6 +48,7 @@ export const BookPage = ({
           key: index,
           customComponents,
           bookRuntime,
+          textStyles,
           path: nodePath,
         });
       })}

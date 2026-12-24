@@ -25,7 +25,7 @@ const paragraph = {
         { type: 'underline' },
         {
           type: 'textStyle',
-          attrs: { overrides: {
+          attrs: { presetId: null, overrides: {
             color: '#123ABC',
             backgroundColor: '#FFFF99',
             fontSize: 24,
@@ -122,6 +122,7 @@ test('preserves the supported ProseMirror JSON without mutating it during compil
   ];
   const book = {
     type: 'book',
+    textPresets: [],
     effectFolders: [],
     pages: [{ id: 'page-one', document: { type: 'doc', content } }],
     effects: [],

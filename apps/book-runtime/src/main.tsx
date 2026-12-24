@@ -7,6 +7,7 @@ import { StoreProvider } from '@active-book/core/store';
 import { AppWrapper } from '@active-book/core/components';
 
 import { missingVisualDefinitions } from '@active-book/book-builder/visualEffects';
+import { assertTextPresetStyles } from '@active-book/book-builder/content';
 
 import { createBookRuntime } from '@active-book/book-builder/components/custom/runtime';
 
@@ -19,9 +20,10 @@ import { loadCustomComponents } from './utils/loadCustomComponents';
 
 import { AUDIO_UNLOCK_SRC, config } from './constants';
 
-import bookDocumentDefault from '../book.json';
+import bookDocumentJson from '../book.json?raw';
 
 import '@active-book/common/styles';
+import '@active-book/book-builder/content/textMotion.css';
 import './styles.scss';
 
 const root = document.getElementById('root');
@@ -34,10 +36,14 @@ const bookRuntime = createBookRuntime('reader');
 const lottieWasmUrl = new URL('./vendors/dotlottie-player.wasm', document.baseURI);
 
 const start = async (): Promise<void> => {
+  // Parse JSON so "__proto__" remains an own property in the compiled preset index.
+  const document = JSON.parse(bookDocumentJson) as BuiltBookDocument;
+
+  assertTextPresetStyles(document.textStyles);
+
   const { components, libraries } = await loadCustomComponents();
 
   const definitions = createCustomVisualDefinitions(libraries, bookRuntime);
-  const document = bookDocumentDefault as unknown as BuiltBookDocument;
 
   const missing = missingVisualDefinitions(document.visualEffects, definitions);
 
@@ -79,6 +85,7 @@ const start = async (): Promise<void> => {
         pageId={pageCur.id}
         customComponents={components}
         bookRuntime={bookRuntime}
+        textStyles={document.textStyles}
       />
     );
 

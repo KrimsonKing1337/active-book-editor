@@ -12,6 +12,7 @@ import { LocalProjectStorage } from '../../LocalProjectStorage';
 
 export const book: BookDocument = {
   type: 'book',
+  textPresets: [],
   effectFolders: [],
   pages: [{ id: 'page', document: { type: 'doc', content: [] } }],
   effects: [],
