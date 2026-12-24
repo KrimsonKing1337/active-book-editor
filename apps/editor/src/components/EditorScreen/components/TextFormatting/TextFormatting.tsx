@@ -1,7 +1,7 @@
 import { type ChangeEvent, useState } from 'react';
 
 import type { Editor } from '@tiptap/core';
-import { useEditorState } from '@tiptap/react';
+import { useEditorState, type EditorStateSnapshot } from '@tiptap/react';
 
 import {
   isTextColor,
@@ -42,17 +42,22 @@ type TextFormattingProps = {
 export const TextFormatting = ({ editor, disabled }: TextFormattingProps) => {
   const [formRevision, setFormRevision] = useState(0);
 
-  const { inline: formatting, block } = useEditorState({
-    editor,
-    selector: ({ editor: current }) => ({
+  const selector = ({ editor }: EditorStateSnapshot) => {
+    const current = editor!;
+
+    return {
       inline: readTextFormatting(current.state),
       block: readBlockFormatting(current),
-    }),
-  });
+    };
+  };
+
+  const { inline: formatting, block } = useEditorState({ editor, selector });
 
   const isDisabled = disabled || (formatting === null && block === null);
 
-  const discardDrafts = () => setFormRevision((revision) => revision + 1);
+  const discardDrafts = () => {
+    setFormRevision((revision) => revision + 1);
+  };
 
   const handleReset = () => {
     resetTextFormatting(editor);
@@ -70,14 +75,18 @@ export const TextFormatting = ({ editor, disabled }: TextFormattingProps) => {
 
   const handleColor = (field: 'color' | 'backgroundColor', value: string): boolean => {
     if (value === '') {
-      return updateStyle({ [field]: null });
+      return updateStyle({
+        [field]: null,
+      });
     }
 
     if (!isTextColor(value)) {
       return false;
     }
 
-    return updateStyle({ [field]: value.toLowerCase() });
+    return updateStyle({
+      [field]: value.toLowerCase(),
+    });
   };
 
   const handleSize = (value: string): boolean => {
@@ -128,7 +137,9 @@ export const TextFormatting = ({ editor, disabled }: TextFormattingProps) => {
       keepOpenOnClick
       onClose={discardDrafts}
     >
-      {!disabled && block && <BlockFormatting editor={editor} formatting={block} />}
+      {!disabled && block && (
+        <BlockFormatting editor={editor} formatting={block} />
+      )}
 
       {!disabled && formatting && (
         <div className={styles.Controls}>
@@ -181,7 +192,11 @@ export const TextFormatting = ({ editor, disabled }: TextFormattingProps) => {
         </div>
       )}
 
-      <button type="button" data-close-command-popover onClick={() => editor.commands.focus()}>
+      <button
+        type="button"
+        data-close-command-popover
+        onClick={() => editor.commands.focus()}
+      >
         К тексту
       </button>
     </CommandPopover>

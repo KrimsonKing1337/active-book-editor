@@ -9,6 +9,7 @@ import { readListSelection, selectedTextBlocks } from './blockSelection';
 
 export const readBlockFormatting = (editor: Editor) => {
   const { state } = editor;
+
   const blocks = selectedTextBlocks(state);
 
   if (!blocks.length) {
@@ -38,6 +39,7 @@ export const readBlockFormatting = (editor: Editor) => {
 
   const [kind] = kinds;
   const [alignment] = alignments;
+
   let selectedKind: TextBlockKind | 'mixed' = 'mixed';
   let selectedAlignment: BookTextAlignment | '' | 'mixed' = 'mixed';
 

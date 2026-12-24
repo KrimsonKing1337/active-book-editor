@@ -1,9 +1,11 @@
 import type { Command } from '@tiptap/core';
 import type { EditorState } from '@tiptap/pm/state';
 
-import { readListSelection, selectedTextBlocks } from './blockSelection';
-
-import type { ListKind } from './blockSelection';
+import {
+  type ListKind,
+  readListSelection,
+  selectedTextBlocks,
+} from './blockSelection';
 
 export type TextBlockKind = 'paragraph' | 'h1' | 'h2';
 
@@ -19,11 +21,14 @@ export const setTextBlockKind = (kind: TextBlockKind): Command => {
     tr,
     dispatch,
   }) => {
-    const blocks = selectedTextBlocks(state);
     const { paragraph, heading } = state.schema.nodes;
-    const shouldMakeHeading = kind !== 'paragraph';
 
-    if (!blocks.length || (shouldMakeHeading && blocks.some(({ pos }) => !allowsHeading(state, pos)))) {
+    const shouldMakeHeading = kind !== 'paragraph';
+    const blocks = selectedTextBlocks(state);
+
+    const cantHeading = blocks.some(({ pos }) => !allowsHeading(state, pos));
+
+    if (!blocks.length || (shouldMakeHeading && cantHeading)) {
       return false;
     }
 

@@ -12,7 +12,9 @@ export const textAlignments: readonly BookTextAlignment[] = [
 ];
 
 export const isTextAlignment = (value: unknown): value is BookTextAlignment => {
-  return textAlignments.some((alignment) => alignment === value);
+  return textAlignments.some((alignmentCur) => {
+    return alignmentCur === value;
+  });
 };
 
 const orderedListTypes = new Set([
@@ -28,7 +30,9 @@ type AttributeLocation = {
   path: string;
 };
 
-export const assertTextBlockAttributes = (attrs: unknown, { type, path }: AttributeLocation): void => {
+export const assertTextBlockAttributes = (attrs: unknown, location: AttributeLocation): void => {
+  const { type, path } = location;
+
   if (attrs === undefined && type !== 'heading') {
     return;
   }
