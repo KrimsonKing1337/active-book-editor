@@ -102,7 +102,10 @@ test('builds and previews the real Reader without leaving Editor', async (contex
   const firstUrl = reader.url();
 
   await verifyPreviewResources(reader, repoRoot);
-  await reader.getByRole('button', { name: 'Начать читать', exact: true }).click();
+  const start = reader.getByRole('button', { name: 'Начать читать', exact: true });
+
+  assert.equal(await start.evaluate((node) => node.tagName), 'BUTTON');
+  await start.press('Space');
   await reader.getByText(firstPageTitle, { exact: true }).waitFor();
   await reader.getByTestId('native-visual').waitFor();
   await reader.locator('[data-testid="custom-badge"][data-audio-alpha="true"]').waitFor();
