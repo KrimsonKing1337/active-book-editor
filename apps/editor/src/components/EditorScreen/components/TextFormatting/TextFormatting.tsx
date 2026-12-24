@@ -14,9 +14,13 @@ import { CommandPopover } from '../CommandPopover';
 
 import {
   type BasicMark,
+  BlockFormatting,
+  FontOptions,
   MarkButtons,
   StyleField,
 } from './components';
+
+import { readBlockFormatting } from './utils/blockFormatting';
 
 import {
   applyInlineStyle,
@@ -38,12 +42,15 @@ type TextFormattingProps = {
 export const TextFormatting = ({ editor, disabled }: TextFormattingProps) => {
   const [formRevision, setFormRevision] = useState(0);
 
-  const formatting = useEditorState({
+  const { inline: formatting, block } = useEditorState({
     editor,
-    selector: ({ editor: current }) => readTextFormatting(current.state),
+    selector: ({ editor: current }) => ({
+      inline: readTextFormatting(current.state),
+      block: readBlockFormatting(current),
+    }),
   });
 
-  const isDisabled = disabled || formatting === null;
+  const isDisabled = disabled || (formatting === null && block === null);
 
   const discardDrafts = () => setFormRevision((revision) => revision + 1);
 
@@ -121,6 +128,8 @@ export const TextFormatting = ({ editor, disabled }: TextFormattingProps) => {
       keepOpenOnClick
       onClose={discardDrafts}
     >
+      {!disabled && block && <BlockFormatting editor={editor} formatting={block} />}
+
       {!disabled && formatting && (
         <div className={styles.Controls}>
           <MarkButtons pressed={formatting} onToggle={handleMark} />
@@ -158,25 +167,7 @@ export const TextFormatting = ({ editor, disabled }: TextFormattingProps) => {
             </span>
 
             <select value={fontSelectValue} onChange={handleFontChanged}>
-              <option value="">
-                По умолчанию
-              </option>
-
-              <option value="mixed" disabled>
-                Разные значения
-              </option>
-
-              <option value="roboto">
-                Roboto
-              </option>
-
-              <option value="serif">
-                С засечками
-              </option>
-
-              <option value="monospace">
-                Моноширинная
-              </option>
+              <FontOptions />
             </select>
           </label>
 
@@ -187,12 +178,12 @@ export const TextFormatting = ({ editor, disabled }: TextFormattingProps) => {
           >
             Сбросить форматирование
           </button>
-
-          <button type="button" data-close-command-popover onClick={() => editor.commands.focus()}>
-            К тексту
-          </button>
         </div>
       )}
+
+      <button type="button" data-close-command-popover onClick={() => editor.commands.focus()}>
+        К тексту
+      </button>
     </CommandPopover>
   );
 };

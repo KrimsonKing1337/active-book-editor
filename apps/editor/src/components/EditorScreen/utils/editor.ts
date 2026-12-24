@@ -24,6 +24,7 @@ import { ContentValidation } from '@components/ContentValidation';
 import { ImageNode, VideoNode } from '@components/MediaNode';
 
 import { TextStyle } from '../components/TextFormatting/utils';
+import { blockExtensions } from '../components/TextFormatting/utils/blockExtensions';
 
 import type { BuildState, TextBlock } from '../@types';
 
@@ -47,6 +48,8 @@ export const PageDocument = Document.extend({
 const ACTIVE_BLOCK_NAMES = new Set([
   'paragraph',
   'heading',
+  'bulletList',
+  'orderedList',
   'coreComponent',
   'image',
   'video',
@@ -117,6 +120,7 @@ export const editorExtensions = [
   PageDocument,
   ActiveBlockHighlight,
   TextStyle,
+  ...blockExtensions,
   ...contentNodes,
   ContentValidation,
 ];

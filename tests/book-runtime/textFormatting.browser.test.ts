@@ -18,14 +18,17 @@ test('formats, saves, reopens and builds a fragment which follows the Reader tex
   const editable = editor.getByRole('textbox', { name: 'Текст страницы' });
   const sample = 'Formatted fragment';
   await editable.fill(sample);
+  await editable.locator('p').filter({ hasText: sample }).waitFor();
   await editable.press('End');
   await editable.press('Shift+Home');
-  await editable.press('Control+Shift+S');
+  await editor.waitForFunction((text) => getSelection()?.toString() === text, sample);
+  await editor.keyboard.press('Control+Shift+S');
+  await editable.locator('s').filter({ hasText: sample }).waitFor();
 
   await editor.getByRole('button', { name: 'Формат', exact: true }).click();
   const panel = editor.getByRole('group', { name: 'Формат', exact: true });
 
-  assert.equal(await panel.getByRole('button', { name: 'Зачёркнутый' }).getAttribute('aria-pressed'), 'true');
+  await panel.locator('button[data-mark="strike"][aria-pressed="true"]').waitFor();
   await panel.getByRole('button', { name: 'Полужирный' }).click();
   await panel.getByRole('button', { name: 'Курсив' }).click();
   await panel.getByRole('button', { name: 'Подчёркнутый' }).click();

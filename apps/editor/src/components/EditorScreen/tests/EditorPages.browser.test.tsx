@@ -438,7 +438,11 @@ test('opens a complete book with page content and a real custom TGZ, preserving 
     'stable-beta',
   ]);
   expect(saved.effects).toEqual(beforeMove.effects);
-  expect(saved.pages[1].document.content).toEqual(fixture.pages[2].document.content);
+  const [gammaParagraph, ...gammaBlocks] = fixture.pages[2].document.content;
+  expect(saved.pages[1].document.content).toEqual([
+    { ...gammaParagraph, attrs: { textAlign: null } },
+    ...gammaBlocks,
+  ]);
   expect(saved.pages[1]).toEqual(beforeMove.pages[2]);
 }, 60_000);
 

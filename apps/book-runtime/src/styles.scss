@@ -11,3 +11,12 @@ textarea,
 [data-active-book-node='paragraph'] {
   text-indent: 1.5em;
 }
+
+[data-active-book-list] {
+  margin-block: 0 0.5em;
+  padding-inline-start: 2em;
+
+  [data-active-book-node='paragraph'] {
+    text-indent: 0;
+  }
+}

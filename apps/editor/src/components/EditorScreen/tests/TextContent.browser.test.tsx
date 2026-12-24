@@ -134,7 +134,7 @@ test('copies through the ProseMirror clipboard handler, pastes headings and mark
 
   expect(editor.getJSON()).toEqual(expected);
   editor.commands.undo();
-  expect(editor.getJSON().content).toEqual([{ type: 'paragraph' }]);
+  expect(editor.getJSON().content).toEqual([{ type: 'paragraph', attrs: { textAlign: null } }]);
   editor.commands.redo();
   expect(editor.getJSON()).toEqual(expected);
 });

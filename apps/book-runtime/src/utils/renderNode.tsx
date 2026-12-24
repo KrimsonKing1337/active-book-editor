@@ -119,9 +119,35 @@ const renderValidatedNode = ({
     );
   }
 
+  if (node.type === 'bulletList') {
+    return <ul key={key} data-active-book-list>{children}</ul>;
+  }
+
+  if (node.type === 'orderedList') {
+    const { start, type } = node.attrs ?? {};
+
+    return (
+      <ol
+        key={key}
+        data-active-book-list
+        start={start}
+        type={type ?? undefined}
+      >
+        {children}
+      </ol>
+    );
+  }
+
+  if (node.type === 'listItem') {
+    return <li key={key}>{children}</li>;
+  }
+
+  const textAlign = node.attrs?.textAlign ?? undefined;
+  const style = textAlign && { textAlign };
+
   if (node.type === 'paragraph') {
     return (
-      <P key={key} data-active-book-node="paragraph">
+      <P key={key} data-active-book-node="paragraph" style={style}>
         {children}
       </P>
     );
@@ -129,14 +155,14 @@ const renderValidatedNode = ({
 
   if (node.attrs.level === 1) {
     return (
-      <H1 key={key}>
+      <H1 key={key} style={style}>
         {children}
       </H1>
     );
   }
 
   return (
-    <H2 key={key}>
+    <H2 key={key} style={style}>
       {children}
     </H2>
   );
