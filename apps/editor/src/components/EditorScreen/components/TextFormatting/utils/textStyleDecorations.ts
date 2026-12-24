@@ -1,5 +1,10 @@
 import type { Editor } from '@tiptap/core';
-import type { Node } from '@tiptap/pm/model';
+import {
+  type Fragment,
+  type Mark,
+  type Node,
+  DOMSerializer,
+} from '@tiptap/pm/model';
 import { Plugin, PluginKey } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
 
@@ -76,6 +81,41 @@ const createDecorations = (doc: Node, presets: TextPresetStyles): DecorationSet 
   return DecorationSet.create(doc, decorations);
 };
 
+// The editor view resolves preset styles through decorations, which are not serialized on copy.
+const createClipboardSerializer = (editor: Editor) => ({
+  serializeFragment(fragment: Fragment, options?: { document?: Document }) {
+    const serializer = DOMSerializer.fromSchema(editor.schema);
+    const presets = getEditorPresetStyles(editor);
+    const ownerDocument = options?.document ?? document;
+
+    const marks = {
+      ...serializer.marks,
+      textStyle: (mark: Mark, inline: boolean) => {
+        const spec = serializer.marks.textStyle(mark, inline);
+        const rendered = DOMSerializer.renderSpec(ownerDocument, spec);
+        const span = rendered.dom as HTMLElement;
+
+        const { presetId, overrides } = mark.attrs;
+        const attrs: BookTextStyleAttributes = { presetId, overrides };
+        const resolved = resolveTextStyle(attrs, presets);
+        const css = getInlineTextStyle(resolved);
+
+        // Preserve the ordinary inline styling that was serialized before text presets.
+        span.style.color = css.color ?? '';
+        span.style.backgroundColor = css.backgroundColor ?? '';
+        span.style.fontSize = css.fontSize ?? '';
+        span.style.fontFamily = css.fontFamily ?? '';
+
+        return rendered;
+      },
+    };
+
+    const clipboardSerializer = new DOMSerializer(serializer.nodes, marks);
+
+    return clipboardSerializer.serializeFragment(fragment, options);
+  },
+});
+
 export const textStyleDecorations = (editor: Editor) => new Plugin({
   key: decorationKey,
   state: {
@@ -91,6 +131,7 @@ export const textStyleDecorations = (editor: Editor) => new Plugin({
     },
   },
   props: {
+    clipboardSerializer: createClipboardSerializer(editor),
     decorations: (state) => {
       return decorationKey.getState(state);
     },

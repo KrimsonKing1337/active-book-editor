@@ -165,3 +165,34 @@ test('formats new typing at the caret and supports keyboard shortcuts and reset'
   await userEvent.keyboard(' plain');
   expect(editor.getJSON().content?.[0].content?.at(-1)).toEqual({ type: 'text', text: ' plain' });
 });
+
+test('serializes the existing inline styles when copying formatted text', () => {
+  const source = '<p><span data-book-text-style=\'{"presetId":null,"overrides":' +
+    '{"color":"#2244AA","backgroundColor":"#FFEEBB","fontSize":24,"fontFamily":"serif"}}\'>Text</span></p>';
+
+  mountFormatting(source);
+  editor.commands.setTextSelection({ from: 1, to: 5 });
+
+  const fragment = editor.state.selection.content();
+  const { dom } = editor.view.serializeForClipboard(fragment);
+  const span = dom.querySelector<HTMLElement>('[data-book-text-style]');
+
+  expect(span?.style.color).toBe('rgb(34, 68, 170)');
+  expect(span?.style.backgroundColor).toBe('rgb(255, 238, 187)');
+  expect(span?.style.fontSize).toContain('24px');
+  expect(span?.style.fontFamily).toContain('Georgia');
+
+  editor.commands.setContent(dom.innerHTML);
+
+  const mark = editor.getJSON().content?.[0].content?.[0].marks?.[0];
+
+  expect(mark?.attrs).toEqual({
+    presetId: null,
+    overrides: {
+      color: '#2244AA',
+      backgroundColor: '#FFEEBB',
+      fontSize: 24,
+      fontFamily: 'serif',
+    },
+  });
+});
