@@ -1,5 +1,9 @@
 # AGENTS.md and ESLint guideline adoption
 
+> Historical report. The guidance on short ternaries and the lint results below
+> describe the baseline at the time. For current requirements, see the
+> [ActiveBook coding conventions](https://github.com/KrimsonKing1337/active-book-common/blob/main/CODING_CONVENTIONS.md).
+
 Baseline: editor `3b04d6f`, core `72e374b`, after the conditional-logic refactor
 was merged in both repositories. This follow-up keeps issue #35 open for review.
 
