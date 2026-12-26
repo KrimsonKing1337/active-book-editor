@@ -154,7 +154,11 @@ export const PageEffects = ({
 
       return true;
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : 'Не удалось сохранить изменения';
+      let errorMessage = 'Не удалось сохранить изменения';
+
+      if (error instanceof Error) {
+        errorMessage = error.message;
+      }
 
       setStyleSaveError(errorMessage);
 

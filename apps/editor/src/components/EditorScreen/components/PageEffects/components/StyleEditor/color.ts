@@ -14,7 +14,11 @@ export const getHexColor = (value: string): string => {
     const digits = value.slice(1);
 
     if (digits.length === 6 || digits.length === 8) {
-      return value.length === 7 ? value + 'ff' : value;
+      if (value.length === 7) {
+        return value + 'ff';
+      }
+
+      return value;
     }
   }
 
@@ -56,8 +60,16 @@ export const getRgbaChannels = (hex: string): RgbaChannels => {
   ];
 };
 
+export const getRgbaChannelMaximum = (index: number): number => {
+  if (index === 3) {
+    return 100;
+  }
+
+  return 255;
+};
+
 export const normalizeRgbaChannel = (value: string, index: number): string => {
-  const maximum = index === 3 ? 100 : 255;
+  const maximum = getRgbaChannelMaximum(index);
   const number = Number(value || 0);
   const clamped = Math.min(number, maximum);
 
@@ -74,7 +86,7 @@ export const getRgbaError = (channels: RgbaChannels): string | null => {
 
   for (let index = 0; index < channels.length; index += 1) {
     const text = channels[index];
-    const maximum = index === 3 ? 100 : 255;
+    const maximum = getRgbaChannelMaximum(index);
 
     if (text && (!/^\d{1,3}$/.test(text) || Number(text) > maximum)) {
       return `Канал ${names[index]}: допустимое значение от 0 до ${maximum}`;

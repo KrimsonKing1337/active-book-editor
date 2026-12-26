@@ -154,7 +154,11 @@ export const AdvancedStyles = ({
         return;
       }
 
-      const value = config ? `${draftValue.trim()}${config.unit}` : draftValue.trim();
+      let value = draftValue.trim();
+
+      if (config) {
+        value = `${value}${config.unit}`;
+      }
       const cssName = property.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
 
       if (!CSS.supports(cssName, value)) {
@@ -189,7 +193,11 @@ export const AdvancedStyles = ({
           value,
         } = draftCur;
 
-        const config = property ? NUMERIC[property] : undefined;
+        let config = undefined;
+
+        if (property) {
+          config = NUMERIC[property];
+        }
 
         const positions = value.split(' ');
         const horizontalPosition = positions[0] ?? 'center';
@@ -201,7 +209,11 @@ export const AdvancedStyles = ({
           let defaultValue = NUMERIC[nextProperty]?.initial;
 
           if (!defaultValue) {
-            defaultValue = nextProperty === 'objectFit' ? 'cover' : 'center center';
+            if (nextProperty === 'objectFit') {
+              defaultValue = 'cover';
+            } else {
+              defaultValue = 'center center';
+            }
           }
 
           const changes: Partial<Draft> = {

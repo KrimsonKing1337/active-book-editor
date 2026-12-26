@@ -64,7 +64,11 @@ for (const [index, batch] of batches.entries()) {
 console.log('\n=== Test summary ===');
 
 for (const result of results) {
-  const status = result.passed ? 'PASS' : 'FAIL';
+  let status = 'FAIL';
+
+  if (result.passed) {
+    status = 'PASS';
+  }
   let details = '';
 
   if (result.launchError) {

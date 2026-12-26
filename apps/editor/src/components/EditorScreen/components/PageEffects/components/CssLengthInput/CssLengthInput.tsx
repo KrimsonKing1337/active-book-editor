@@ -55,7 +55,11 @@ export const CssLengthInput = ({
   const { amount, unit } = getParts(value);
   const [draft, setDraft] = useState(amount);
 
-  const minimum = allowNegative ? -max : 0;
+  let minimum = 0;
+
+  if (allowNegative) {
+    minimum = -max;
+  }
 
   useEffect(() => {
     setDraft(amount);
@@ -121,7 +125,11 @@ export const CssLengthInput = ({
       onChange(value);
     }
 
-    const value = partial ? '0' : amount;
+    let value = amount;
+
+    if (partial) {
+      value = '0';
+    }
 
     setDraft(value);
   };

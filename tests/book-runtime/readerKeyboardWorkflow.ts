@@ -60,7 +60,11 @@ export const checkReaderKeyboard = async (page: Page) => {
 
   const currentPage = await stateEntry.getAttribute('data-page-id');
   const pageNumber = toolbar.getByRole('button', { name: /^Перейти к странице\./ });
-  const destination = currentPage === 'stable-alpha' ? '2' : '1';
+  let destination = '1';
+
+  if (currentPage === 'stable-alpha') {
+    destination = '2';
+  }
   await pageNumber.press('Enter');
   const numberInput = toolbar.getByRole('spinbutton', { name: 'Номер страницы' });
   await numberInput.fill(destination);

@@ -89,9 +89,21 @@ export const resolveBackgroundOptions = (options: BackgroundOptions) => {
   } = options;
 
   const resolvedStyle = resolveStyle(style, styleFilters);
-  const resolvedImage = image ? resolveLayerStyle(image) : undefined;
-  const resolvedVideo = video ? resolveLayerStyle(video) : undefined;
-  const resolvedShadow = shadow ? resolveLayerStyle(shadow) : undefined;
+  let resolvedImage = undefined;
+
+  if (image) {
+    resolvedImage = resolveLayerStyle(image);
+  }
+  let resolvedVideo = undefined;
+
+  if (video) {
+    resolvedVideo = resolveLayerStyle(video);
+  }
+  let resolvedShadow = undefined;
+
+  if (shadow) {
+    resolvedShadow = resolveLayerStyle(shadow);
+  }
 
   return {
     ...rest,

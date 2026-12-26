@@ -24,7 +24,11 @@ export const getVisualCategory = (definitionId: string): VisualCategory => {
 export const getVisualComponentId = (definitionId: string): string | null => {
   const prefix = `custom.${getVisualCategory(definitionId)}/`;
 
-  return definitionId.startsWith(prefix) ? definitionId.slice(prefix.length) : null;
+  if (definitionId.startsWith(prefix)) {
+    return definitionId.slice(prefix.length);
+  }
+
+  return null;
 };
 
 export const missingVisualDefinitions = (

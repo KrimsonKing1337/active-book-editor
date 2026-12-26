@@ -149,7 +149,11 @@ export const FilterSettings = ({ operations, onApply }: FilterSettingsProps) => 
       }
 
       const filterValue = `${draftCur.function}(${value}${config.unit})`;
-      const property = draftCur.property === 'backdropFilter' ? 'backdrop-filter' : 'filter';
+      let property = 'filter';
+
+      if (draftCur.property === 'backdropFilter') {
+        property = 'backdrop-filter';
+      }
 
       if (!CSS.supports(property, filterValue)) {
         setError(`Браузер не поддерживает ${filterValue}`);
@@ -174,7 +178,11 @@ export const FilterSettings = ({ operations, onApply }: FilterSettingsProps) => 
         continue;
       }
 
-      const name = propertyCur.value === 'backdropFilter' ? 'backdrop-filter' : 'filter';
+      let name = 'filter';
+
+      if (propertyCur.value === 'backdropFilter') {
+        name = 'backdrop-filter';
+      }
 
       if (!CSS.supports(name, String(cssValue))) {
         setError(`Некорректное составное значение ${propertyCur.label}`);
@@ -202,18 +210,42 @@ export const FilterSettings = ({ operations, onApply }: FilterSettingsProps) => 
           value,
         } = draftCur;
 
-        const config = functionName ? CONFIG[functionName] : null;
+        let config = null;
+
+        if (functionName) {
+          config = CONFIG[functionName];
+        }
         const expanded = id === expandedId;
 
-        const propertyLabel = property === 'backdropFilter' ? 'backdrop-filter' : 'filter';
-        const displayedProperty = property ? propertyLabel : 'Свойство';
+        let propertyLabel = 'filter';
+
+        if (property === 'backdropFilter') {
+          propertyLabel = 'backdrop-filter';
+        }
+        let displayedProperty = 'Свойство';
+
+        if (property) {
+          displayedProperty = propertyLabel;
+        }
         const displayedFunction = functionName || 'Функция';
-        const displayedValue = config ? `(${value}${config.unit})` : '';
-        const expandedIndicator = expanded ? '▴' : '▾';
+        let displayedValue = '';
+
+        if (config) {
+          displayedValue = `(${value}${config.unit})`;
+        }
+        let expandedIndicator = '▾';
+
+        if (expanded) {
+          expandedIndicator = '▴';
+        }
         const valueLabel = `Значение ${functionName}`;
 
         const handleToggle = () => {
-          setExpandedId(expanded ? null : id);
+          if (expanded) {
+            setExpandedId(null);
+          } else {
+            setExpandedId(id);
+          }
         };
 
         const handlePropertyChange = (val: string) => {

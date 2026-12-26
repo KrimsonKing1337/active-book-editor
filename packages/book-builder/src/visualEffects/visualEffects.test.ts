@@ -55,21 +55,27 @@ test('single-page and multi-page effects follow their IDs through a reorder', ()
 });
 
 test.each(['background', 'frame'] as const)('ordinary %s edits preserve placement and visibility', (type) => {
-  const draft: VisualDraft = type === 'background'
-    ? {
-      id: 'stable',
+  const properties = {
+    id: 'stable',
+    name: 'Panel',
+    options: {},
+  };
+  let draft: VisualDraft;
+
+  if (type === 'background') {
+    draft = {
+      ...properties,
       type,
-      kind: 'background' as const,
-      name: 'Panel',
-      options: {},
-    }
-    : {
-      id: 'stable',
-      type,
-      kind: 'component' as const,
-      name: 'Panel',
-      options: {},
+      kind: 'background',
     };
+  } else {
+    draft = {
+      ...properties,
+      type,
+      kind: 'component',
+    };
+  }
+
   const original = draftToVisual({
     draft,
     pageIds: ['owner'],
@@ -226,26 +232,36 @@ test('native instance parameters survive compilation alongside presentation opti
 });
 
 test.each(['background', 'frame'] as const)('shared %s placement metadata round trips all regions', (type) => {
-  const draft: VisualDraft = type === 'background'
-    ? {
-      id: 'region',
+  const properties = {
+    id: 'region',
+    name: 'Region',
+    options: {},
+  };
+  let draft: VisualDraft;
+
+  if (type === 'background') {
+    draft = {
+      ...properties,
       type,
       kind: 'background',
-      name: 'Region',
-      options: {},
-    }
-    : {
-      id: 'region',
+    };
+  } else {
+    draft = {
+      ...properties,
       type,
       kind: 'component',
-      name: 'Region',
-      options: {},
     };
+  }
+
   const initial = draftToVisual({
     draft,
     pageIds: ['owner'],
   });
-  const defaultRegion = type === 'frame' ? 'storyViewportFrame' : 'storyViewport';
+  let defaultRegion = 'storyViewport';
+
+  if (type === 'frame') {
+    defaultRegion = 'storyViewportFrame';
+  }
   expect(initial.options.placement).toEqual({ region: defaultRegion });
   for (const region of [
     'application',

@@ -320,8 +320,13 @@ export class LocalProjectStorage implements ProjectStorage {
     const name = file.name.split(/[/\\]/).pop() || 'asset';
     const dotIndex = name.lastIndexOf('.');
 
-    const baseName = dotIndex > 0 ? name.slice(0, dotIndex) : name;
-    const extension = dotIndex > 0 ? name.slice(dotIndex) : '';
+    let baseName = name;
+    let extension = '';
+
+    if (dotIndex > 0) {
+      baseName = name.slice(0, dotIndex);
+      extension = name.slice(dotIndex);
+    }
 
     let candidate = name;
     let suffix = 1;

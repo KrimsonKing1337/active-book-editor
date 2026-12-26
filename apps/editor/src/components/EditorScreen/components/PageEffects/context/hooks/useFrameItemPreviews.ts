@@ -24,7 +24,11 @@ export const useFrameItemPreviews = (pageId: string) => {
     items: {},
   });
 
-  const frameItemPreviews = source.pageId === pageId ? source.items : {};
+  let frameItemPreviews: FrameItemPreviews = {};
+
+  if (source.pageId === pageId) {
+    frameItemPreviews = source.items;
+  }
 
   useEffect(() => {
     setSource({
@@ -47,7 +51,11 @@ export const useFrameItemPreviews = (pageId: string) => {
     const key = getFramePreviewKey(effectId, itemId);
 
     setSource((sourceCur) => {
-      const current = sourceCur.pageId === pageId ? sourceCur.items : {};
+      let current: FrameItemPreviews = {};
+
+      if (sourceCur.pageId === pageId) {
+        current = sourceCur.items;
+      }
 
       const itemPreview = {
         ...current[key],

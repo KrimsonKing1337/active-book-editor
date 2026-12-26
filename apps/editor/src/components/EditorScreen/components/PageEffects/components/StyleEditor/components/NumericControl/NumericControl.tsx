@@ -65,7 +65,11 @@ export const NumericControl = ({
   }, []);
 
   const parsedValue = Number(value);
-  const current = Number.isFinite(parsedValue) ? parsedValue : config.min;
+  let current = parsedValue;
+
+  if (!Number.isFinite(parsedValue)) {
+    current = config.min;
+  }
 
   const limited = Math.min(config.max, Math.max(config.min, current));
   const range = config.max - config.min;
@@ -102,9 +106,17 @@ export const NumericControl = ({
     fractionDigits = fractionalPart?.length ?? 2;
   }
 
-  const signDigits = config.min < 0 ? 1 : 0;
+  let signDigits = 0;
 
-  const digits = fractionDigits > 0 ? 1 : 0;
+  if (config.min < 0) {
+    signDigits = 1;
+  }
+
+  let digits = 0;
+
+  if (fractionDigits > 0) {
+    digits = 1;
+  }
   const maskLength = integerDigits + signDigits + fractionDigits + digits;
 
   const maskOptions = {

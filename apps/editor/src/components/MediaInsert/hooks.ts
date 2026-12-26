@@ -112,7 +112,13 @@ export const useMediaImport = (options: MediaImportOptions) => {
       }
     } catch (cause) {
       if (isCurrent(owner)) {
-        setError(cause instanceof Error ? cause.message : 'Не удалось импортировать медиа');
+        let errorMessage = 'Не удалось импортировать медиа';
+
+        if (cause instanceof Error) {
+          errorMessage = cause.message;
+        }
+
+        setError(errorMessage);
       }
     } finally {
       if (isCurrent(owner)) {
@@ -148,7 +154,13 @@ export const useMediaImport = (options: MediaImportOptions) => {
       }
     } catch (cause) {
       if (!isAbortError(cause) && isCurrent(owner)) {
-        setError(cause instanceof Error ? cause.message : 'Не удалось выбрать файл');
+        let errorMessage = 'Не удалось выбрать файл';
+
+        if (cause instanceof Error) {
+          errorMessage = cause.message;
+        }
+
+        setError(errorMessage);
       }
     } finally {
       if (isCurrent(owner)) {

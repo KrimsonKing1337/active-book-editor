@@ -123,5 +123,11 @@ const start = async (): Promise<void> => {
 void start().catch((error: unknown) => {
   console.error('[active-book] Cannot load custom browser components.', error);
 
-  root.textContent = error instanceof Error ? error.message : 'Не удалось загрузить книгу';
+  let errorMessage = 'Не удалось загрузить книгу';
+
+  if (error instanceof Error) {
+    errorMessage = error.message;
+  }
+
+  root.textContent = errorMessage;
 });

@@ -84,7 +84,13 @@ export const useStyleEditor = ({
       return;
     }
 
-    const didCommit = controller ? controller.commit() : backgroundStyle?.commit();
+    let didCommit;
+
+    if (controller) {
+      didCommit = controller.commit();
+    } else {
+      didCommit = backgroundStyle?.commit();
+    }
 
     if (!didCommit) {
       return;

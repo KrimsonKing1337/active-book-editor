@@ -105,7 +105,11 @@ export const StyleEditor = ({
       {colorProperties.map((propertyCur) => {
         const value = String(currentStyle[propertyCur] ?? '');
 
-        let label = propertyCur === 'color' ? 'Цвет текста (color)' : 'Цвет фона (background-color)';
+        let label = 'Цвет фона (background-color)';
+
+        if (propertyCur === 'color') {
+          label = 'Цвет текста (color)';
+        }
 
         if (propertyCur === colorProperty && colorLabel) {
           label = colorLabel;

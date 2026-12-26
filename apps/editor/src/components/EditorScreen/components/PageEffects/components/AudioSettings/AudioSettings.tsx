@@ -82,9 +82,11 @@ export const AudioSettings = ({
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    const loadingMessage = isImporting
-      ? 'Загружаем аудиофайл...'
-      : 'Подготавливаем аудио...';
+    let loadingMessage = 'Подготавливаем аудио...';
+
+    if (isImporting) {
+      loadingMessage = 'Загружаем аудиофайл...';
+    }
 
     const isLoading = isImporting || isPreviewLoading;
 
@@ -181,7 +183,11 @@ export const AudioSettings = ({
         });
       }
     } catch (error) {
-      const msg = error instanceof Error ? error.message : 'Не удалось импортировать аудиофайл';
+      let msg = 'Не удалось импортировать аудиофайл';
+
+      if (error instanceof Error) {
+        msg = error.message;
+      }
 
       setImportError(msg);
     } finally {
@@ -230,7 +236,11 @@ export const AudioSettings = ({
         return;
       }
 
-      const errorText = error instanceof Error ? error.message : 'Не удалось выбрать аудиофайл';
+      let errorText = 'Не удалось выбрать аудиофайл';
+
+      if (error instanceof Error) {
+        errorText = error.message;
+      }
 
       setImportError(errorText);
     }
