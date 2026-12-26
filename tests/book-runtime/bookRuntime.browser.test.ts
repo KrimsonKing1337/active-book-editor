@@ -5,11 +5,13 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 
-import { compileBookDocument } from '../../packages/book-builder/src/bookPreparation/compileBookDocument';
-import type { BookDocument } from '@active-book/book-builder/book';
 
 import { chromium } from 'playwright';
 import { createServer as createViteServer } from 'vite';
+
+import type { BookDocument } from '@active-book/book-builder/book';
+
+import { compileBookDocument } from '../../packages/book-builder/src/bookPreparation/compileBookDocument';
 
 import { organiseCatalogEffects } from './effectCatalogWorkflow';
 import { checkReaderKeyboard } from './readerKeyboardWorkflow';
@@ -23,8 +25,15 @@ const cameraPermissionPending = `Object.defineProperty(navigator.mediaDevices, '
 });`;
 
 const mimeTypes: Record<string, string> = {
-  '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml',
-  '.webm': 'video/webm', '.tgz': 'application/gzip', '.wav': 'audio/wav', '.woff2': 'font/woff2', '.ttf': 'font/ttf',
+  '.html': 'text/html',
+  '.js': 'text/javascript',
+  '.css': 'text/css',
+  '.svg': 'image/svg+xml',
+  '.webm': 'video/webm',
+  '.tgz': 'application/gzip',
+  '.wav': 'audio/wav',
+  '.woff2': 'font/woff2',
+  '.ttf': 'font/ttf',
 };
 
 test('built Reader keeps page IDs, viewport and effects after a confirmed reorder', async (context) => {
@@ -44,7 +53,15 @@ test('built Reader keeps page IDs, viewport and effects after a confirmed reorde
   // The test project has no favicon asset; keep resource errors meaningful.
   await editor.route('**/favicon.ico', (route) => route.fulfill({ status: 204 }));
   editor.on('dialog', (dialog) => dialog.accept());
-  const files = await Promise.all(['book.json', 'package.json', 'assets/tone.wav', 'assets/movie.webm', 'assets/range-pattern.svg', 'assets/img/poster-default.png', 'dependencies/fixture-parts.tgz']
+  const files = await Promise.all([
+    'book.json',
+    'package.json',
+    'assets/tone.wav',
+    'assets/movie.webm',
+    'assets/range-pattern.svg',
+    'assets/img/poster-default.png',
+    'dependencies/fixture-parts.tgz',
+  ]
     .map(async (filename) => ({ filename, bytes: [...await readFile(path.join(projectRoot, filename))] })));
   // A source string avoids tsx's function-name helpers leaking into serialized browser callbacks.
   await editor.addInitScript(`(() => {
@@ -73,7 +90,9 @@ test('built Reader keeps page IDs, viewport and effects after a confirmed reorde
   const editorErrors: string[] = [];
   editor.on('pageerror', (error) => editorErrors.push(error.message));
   editor.on('console', (message) => {
-    if (message.type() === 'error') editorErrors.push(message.text());
+    if (message.type() === 'error') {
+      editorErrors.push(message.text());
+    }
   });
   await editor.goto(`http://127.0.0.1:${editorAddress.port}/`);
   await editor.getByRole('button', { name: 'Открыть проект', exact: true }).click();
@@ -85,7 +104,10 @@ test('built Reader keeps page IDs, viewport and effects after a confirmed reorde
   }
 
   assert.match(await editor.locator('body').evaluate((element) => getComputedStyle(element).fontFamily), /Inter/);
-  assert.match(await editor.locator('[data-book-application]').evaluate((element) => getComputedStyle(element).fontFamily), /Roboto/);
+  assert.match(
+    await editor.locator('[data-book-application]').evaluate((element) => getComputedStyle(element).fontFamily),
+    /Roboto/,
+  );
   assert.notEqual(await editor.locator('body').evaluate((element) => getComputedStyle(element).userSelect), 'none');
 
   const readSaved = async (): Promise<BookDocument> => editor.evaluate(`(async () => {
@@ -105,6 +127,7 @@ test('built Reader keeps page IDs, viewport and effects after a confirmed reorde
     await editor.getByRole('button', { name: 'Сохранить', exact: true }).click();
     // The status stays in layout at opacity 0; wait for the completed-save state.
     await editor.getByText('Сохранено', { exact: true }).and(editor.locator('[aria-hidden="false"]')).waitFor();
+
     return readSaved();
   };
   const initial = await readSaved();
@@ -124,6 +147,7 @@ test('built Reader keeps page IDs, viewport and effects after a confirmed reorde
   const editorUrl = editor.url();
   await editor.waitForFunction((selector) => {
     const current = document.querySelector<HTMLVideoElement>(selector);
+
     return (current?.currentTime ?? 0) > 0.2;
   }, rangeVideoSelector);
   await editor.getByRole('button', { name: 'Вид', exact: true }).click();
@@ -141,7 +165,9 @@ test('built Reader keeps page IDs, viewport and effects after a confirmed reorde
   assert(await native.evaluate((element) => element === document.querySelector('[data-testid="native-visual"]')));
   assert(await image.evaluate((element, selector) => element === document.querySelector(selector), rangeImageSelector));
   assert(await video.evaluate((element, selector) => element === document.querySelector(selector), rangeVideoSelector));
-  assert(await editorViewport.evaluate((element) => element === document.querySelector('[data-story-region="storyViewport"]')));
+  assert(await editorViewport.evaluate((element) => element === document.querySelector(
+    '[data-story-region="storyViewport"]',
+  )));
   assert(await editorNarrative.evaluate((element) => element === document.querySelector('#narrative')));
   assert(await editorToolbar.evaluate((element) => element === document.querySelector('#Toolbar')));
   assert.equal(editor.url(), editorUrl);
@@ -149,10 +175,25 @@ test('built Reader keeps page IDs, viewport and effects after a confirmed reorde
   assert.equal(await native.evaluate((element) => element.isConnected), false);
   await editor.getByRole('button', { name: 'Страница 1', exact: true }).click();
   await editor.getByTestId('native-visual').filter({ hasText: '0' }).waitFor();
-  for (const [name, mode, preview, effect] of [
-    ['Импульс на альфе', 'onPageEnter', 'Проверить вибрацию', 'vibration-preview'],
-    ['Вспышка на альфе', 'onRangeEnter', 'Проверить вспышку', 'flashlight-frame'],
-  ]) {
+  for (const [
+    name,
+    mode,
+    preview,
+    effect,
+  ] of [
+      [
+        'Импульс на альфе',
+        'onPageEnter',
+        'Проверить вибрацию',
+        'vibration-preview',
+      ],
+      [
+        'Вспышка на альфе',
+        'onRangeEnter',
+        'Проверить вспышку',
+        'flashlight-frame',
+      ],
+    ]) {
     await editor.getByRole('button', { name: 'Эффекты страницы', exact: true }).click();
     await editor.getByRole('searchbox', { name: 'Поиск эффектов' }).fill(name);
     await editor.getByRole('button', { name: new RegExp(name) }).click();
@@ -171,15 +212,30 @@ test('built Reader keeps page IDs, viewport and effects after a confirmed reorde
     await dialog.getByRole('button', { name: 'Закрыть', exact: true }).click();
   }
   const effectCases = [
-    { category: 'Background', menuLabel: 'Фон', addLabel: 'Добавить фон' },
-    { category: 'Frame', menuLabel: 'Рамка', addLabel: 'Добавить рамочную тень' },
+    {
+      category: 'Background',
+      menuLabel: 'Фон',
+      addLabel: 'Добавить фон',
+    },
+    {
+      category: 'Frame',
+      menuLabel: 'Рамка',
+      addLabel: 'Добавить рамочную тень',
+    },
   ];
-  for (const { category, menuLabel, addLabel } of effectCases) {
+  for (const {
+    category,
+    menuLabel,
+    addLabel,
+  } of effectCases) {
     await editor.getByRole('button', { name: 'Эффекты страницы', exact: true }).click();
     await editor.getByRole('button', { name: 'Создать эффект в корне', exact: true }).click();
     await editor.getByRole('button', { name: menuLabel, exact: true }).click();
     await editor.getByRole('button', { name: addLabel, exact: true }).click();
-    await editor.getByRole('textbox', { name: 'Название эффекта', exact: true }).fill(`Создано в редакторе ${category}`);
+    await editor.getByRole(
+      'textbox',
+      { name: 'Название эффекта', exact: true },
+    ).fill(`Создано в редакторе ${category}`);
     await editor.locator('summary').filter({ hasText: /^Размещение эффекта$/ }).click();
     const regionControl = editor.getByRole('combobox', { name: 'Область размещения эффекта' });
     assert.equal(await regionControl.inputValue(), category === 'Frame' ? 'storyViewportFrame' : 'storyViewport');
@@ -228,7 +284,10 @@ test('built Reader keeps page IDs, viewport and effects after a confirmed reorde
       await editor.keyboard.press('Backspace');
       await thickness.pressSequentially('45', { delay: 30 });
     }
-    await editor.getByRole('dialog', { name: 'Эффекты страницы' }).getByRole('button', { name: 'Закрыть', exact: true }).click();
+    await editor.getByRole('dialog', { name: 'Эффекты страницы' }).getByRole(
+      'button',
+      { name: 'Закрыть', exact: true },
+    ).click();
     await editor.locator('[data-visual-selection]').waitFor({ state: 'detached' });
   }
   const authored = await save();
@@ -240,7 +299,11 @@ test('built Reader keeps page IDs, viewport and effects after a confirmed reorde
   assert.equal(compiledShadow.thickness, 45);
   assert.equal(newFrame.options.placement.region, 'toolbarFrame');
   assert.deepEqual(newFrame.options.visibility, {
-    sides: ['top', 'right', 'left'],
+    sides: [
+      'top',
+      'right',
+      'left',
+    ],
     frameWidth: {
       top: {
         value: 8,
@@ -374,7 +437,11 @@ test('built Reader keeps page IDs, viewport and effects after a confirmed reorde
   assert(compiled.pages.every((cur) => !cur.document.attrs?.visualEffects && !cur.document.attrs?.pageEffects));
 
   const fixtureHardware = compiled.hardwareEffects.filter(({ id }) => id !== catalogVibration.id);
-  const hardware = fixtureHardware.map(({ type, autoPlay, lifetime }) => ({
+  const hardware = fixtureHardware.map(({
+    type,
+    autoPlay,
+    lifetime,
+  }) => ({
     type,
     autoPlay,
     lifetime,
@@ -397,6 +464,7 @@ test('built Reader keeps page IDs, viewport and effects after a confirmed reorde
     if (pathname === '/favicon.ico') {
       response.writeHead(204);
       response.end();
+
       return;
     }
     const filename = pathname === '/' ? '/index.html' : pathname;
@@ -418,13 +486,20 @@ test('built Reader keeps page IDs, viewport and effects after a confirmed reorde
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   page.on('console', (message) => {
-    if (message.type() === 'error') errors.push(`${message.text()} (${message.location().url})`);
+    if (message.type() === 'error') {
+      errors.push(`${message.text()} (${message.location().url})`);
+    }
   });
   await page.goto(`http://127.0.0.1:${address.port}/`);
   await page.getByRole('button', { name: 'Начать читать', exact: true }).waitFor();
   const baseStyles = await page.evaluate(() => ({
-    sizes: ['html', 'body', '#root'].map((selector) => {
+    sizes: [
+      'html',
+      'body',
+      '#root',
+    ].map((selector) => {
       const bounds = document.querySelector(selector)!.getBoundingClientRect();
+
       return [bounds.width, bounds.height];
     }),
     overflow: getComputedStyle(document.body).overflow,
@@ -433,7 +508,11 @@ test('built Reader keeps page IDs, viewport and effects after a confirmed reorde
     font: getComputedStyle(document.querySelector('[data-book-application]')!).fontFamily,
     background: getComputedStyle(document.documentElement).getPropertyValue('--bg').trim(),
   }));
-  assert.deepEqual(baseStyles.sizes, [[1100, 800], [1100, 800], [1100, 800]]);
+  assert.deepEqual(baseStyles.sizes, [
+    [1100, 800],
+    [1100, 800],
+    [1100, 800],
+  ]);
   assert.equal(baseStyles.overflow, 'hidden');
   assert.equal(baseStyles.margin, '0px');
   assert.equal(baseStyles.selection, 'none');
@@ -474,6 +553,7 @@ test('built Reader keeps page IDs, viewport and effects after a confirmed reorde
   await page.waitForFunction(() => {
     const slide = document.querySelector('[data-carousel-slide]');
     const viewport = slide?.parentElement?.parentElement;
+
     return slide && viewport && Math.abs(slide.getBoundingClientRect().x - viewport.getBoundingClientRect().x) < 1;
   });
   const slideBounds = await carousel.locator('[data-carousel-slide]').first().boundingBox();
@@ -484,7 +564,11 @@ test('built Reader keeps page IDs, viewport and effects after a confirmed reorde
   await page.mouse.up();
   await carousel.getByText('2 из 2', { exact: true }).waitFor();
   assert.equal(await page.locator('#story-shell').getAttribute('data-page-id'), 'stable-alpha');
-  await carousel.evaluate((element) => { if (element instanceof HTMLElement) element.blur(); });
+  await carousel.evaluate((element) => {
+    if (element instanceof HTMLElement) {
+      element.blur();
+    }
+  });
   await page.getByText('1 из 3', { exact: true }).waitFor();
   const textLink = page.getByRole('link', { name: 'Форматированная ссылка', exact: true });
 
@@ -495,7 +579,12 @@ test('built Reader keeps page IDs, viewport and effects after a confirmed reorde
 
   const formattedParagraph = page.locator('[data-active-book-node="paragraph"]').filter({ has: textLink });
 
-  for (const tag of ['strong', 'em', 's', 'u']) {
+  for (const tag of [
+    'strong',
+    'em',
+    's',
+    'u',
+  ]) {
     assert.equal(await formattedParagraph.locator(tag).textContent(), 'Форматированная ссылка');
   }
 
@@ -523,12 +612,30 @@ test('built Reader keeps page IDs, viewport and effects after a confirmed reorde
     gamma: ['61ef6328-4017-5f08-b19b-d199d6aa411a', '0a18ec22-61e7-5395-ae0a-df7fd42f080e'],
     beta: ['a93ceb35-ccaa-51c0-abb6-dd28e2b87ca4', '68fa1c03-776f-5c80-a221-07cdd1f2c245'],
   };
-  for (const [number, id, title] of [
-    [1, 'alpha', 'Из редактора. Альфа: первая страница'],
-    [2, 'gamma', 'Гамма: третья страница'],
-    [3, 'beta', 'Бета: вторая страница'],
-  ] as const) {
-    if (number > 1) await page.keyboard.press('ArrowRight');
+  for (const [
+    number,
+    id,
+    title,
+  ] of [
+      [
+        1,
+        'alpha',
+        'Из редактора. Альфа: первая страница',
+      ],
+      [
+        2,
+        'gamma',
+        'Гамма: третья страница',
+      ],
+      [
+        3,
+        'beta',
+        'Бета: вторая страница',
+      ],
+    ] as const) {
+    if (number > 1) {
+      await page.keyboard.press('ArrowRight');
+    }
     await page.getByText(title, { exact: true }).waitFor();
     await page.getByText(`${number} из 3`, { exact: true }).waitFor();
     assert.equal(await page.locator('#story-shell').getAttribute('data-page-id'), `stable-${id}`);
@@ -537,6 +644,7 @@ test('built Reader keeps page IDs, viewport and effects after a confirmed reorde
     }
     await page.waitForFunction((id) => {
       const badge = document.querySelector('[data-testid="custom-badge"]');
+
       return badge?.getAttribute('data-audio-alpha') === String(id === 'alpha' || id === 'gamma')
         && badge?.getAttribute('data-audio-beta') === String(id === 'beta');
     }, id);
@@ -553,12 +661,17 @@ test('built Reader keeps page IDs, viewport and effects after a confirmed reorde
     } else {
       await page.locator(rangeImageSelector).waitFor({ state: 'attached' });
     }
-    if (id === 'gamma') await page.getByTestId('custom-effect').waitFor({ state: 'attached' });
+    if (id === 'gamma') {
+      await page.getByTestId('custom-effect').waitFor({ state: 'attached' });
+    }
     if (id === 'alpha') {
       const surface = page.locator(`[data-visual-surface="${newFrame.id}"]`);
       await surface.waitFor();
       assert.equal(await surface.evaluate((node) => node.parentElement?.dataset.visualHost), 'toolbarFrame');
-      assert.deepEqual(await surface.boundingBox(), await page.locator('[data-story-region="toolbarFrame"]').boundingBox());
+      assert.deepEqual(
+        await surface.boundingBox(),
+        await page.locator('[data-story-region="toolbarFrame"]').boundingBox(),
+      );
       const mask = await surface.evaluate((node) => getComputedStyle(node).maskImage);
       assert(mask.includes('8px') && mask.includes('16px') && mask.includes('4%'), mask);
       assert(!mask.includes('11px'), 'the disabled bottom side does not contribute a gradient');
@@ -567,8 +680,13 @@ test('built Reader keeps page IDs, viewport and effects after a confirmed reorde
       assert.equal(await page.locator('[data-effect-id="2bc6bc04-e035-5dfa-8f9e-ef2bf5246580"]').count(), 0);
       assert.equal(await page.getByTestId('custom-badge').textContent(), 'Кастомная вставка: 0');
     }
-    assert.equal(await book.evaluate((element) => element === document.querySelector('[data-story-region="story"]')), true);
-    assert(await viewport.evaluate((element) => element === document.querySelector('[data-story-region="storyViewport"]')));
+    assert.equal(
+      await book.evaluate((element) => element === document.querySelector('[data-story-region="story"]')),
+      true,
+    );
+    assert(await viewport.evaluate((element) => element === document.querySelector(
+      '[data-story-region="storyViewport"]',
+    )));
     assert(await narrative.evaluate((element) => element === document.querySelector('#narrative')));
     assert(await toolbar.evaluate((element) => element === document.querySelector('#Toolbar')));
     assert.equal(page.url(), readerUrl);
@@ -592,7 +710,9 @@ test('built Reader keeps page IDs, viewport and effects after a confirmed reorde
   const mobile = await mobileContext.newPage();
   mobile.on('pageerror', (error) => errors.push(error.message));
   mobile.on('console', (message) => {
-    if (message.type() === 'error') errors.push(`${message.text()} (${message.location().url})`);
+    if (message.type() === 'error') {
+      errors.push(`${message.text()} (${message.location().url})`);
+    }
   });
   await mobile.goto(`http://127.0.0.1:${address.port}/`);
   await mobile.getByRole('button', { name: 'Начать читать', exact: true }).click();

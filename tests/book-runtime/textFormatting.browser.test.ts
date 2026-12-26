@@ -4,13 +4,27 @@ import { test } from 'node:test';
 
 import type { Locator } from 'playwright';
 
-import { openMediaReader, repoRoot, serveMediaBook } from '../media/mediaBrowserFixture';
+import {
+  openMediaReader,
+  repoRoot,
+  serveMediaBook,
+} from '../media/mediaBrowserFixture';
 import { openMediaAuthor, saveMediaAuthor } from '../media/mediaEditorFixture';
 
 const readInlineStyle = (text: Locator) => text.evaluate((element) => {
-  const { color, backgroundColor, fontFamily, fontSize } = getComputedStyle(element);
+  const {
+    color,
+    backgroundColor,
+    fontFamily,
+    fontSize,
+  } = getComputedStyle(element);
 
-  return { color, backgroundColor, fontFamily, fontSize };
+  return {
+    color,
+    backgroundColor,
+    fontFamily,
+    fontSize,
+  };
 });
 
 test('formats, saves, reopens and builds a fragment which follows the Reader text scale', async (context) => {
@@ -64,7 +78,12 @@ test('formats, saves, reopens and builds a fragment which follows the Reader tex
   ]);
   assert.deepEqual(run?.marks?.at(-1)?.attrs, {
     presetId: null,
-    overrides: { color: '#aaccff', backgroundColor: '#224466', fontSize: 28, fontFamily: 'monospace' },
+    overrides: {
+      color: '#aaccff',
+      backgroundColor: '#224466',
+      fontSize: 28,
+      fontFamily: 'monospace',
+    },
   });
 
   await editor.getByRole('button', { name: 'Открыть проект', exact: true }).click();
@@ -75,7 +94,7 @@ test('formats, saves, reopens and builds a fragment which follows the Reader tex
   await editor.getByRole('button', { name: 'Собрать книгу', exact: true }).click();
   await editor.getByText('Готово: результат в dist-book/', { exact: true }).waitFor();
   const origin = await serveMediaBook(context, path.join(repoRoot, 'dist-book'));
-  const reader = await openMediaReader(context, origin);
+  const reader = await openMediaReader(context, { origin });
   const fragment = reader.locator('#narrative strong em s u span').filter({ hasText: sample });
   await fragment.waitFor();
   assert.deepEqual(await readInlineStyle(fragment), authoredStyle);

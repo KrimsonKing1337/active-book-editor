@@ -123,12 +123,12 @@ Reader — статическое браузерное приложение: р�
 | Команда | Назначение |
 | --- | --- |
 | `npm run check` | `typecheck` для workspace-исходников, `typecheck:test` для тестов, затем группа линтеров Common в текущей копии Editor |
-| `lint:cycles` | Oxlint для циклов импортов в `apps/` и `packages/` |
-| `lint:ts:check` / `lint:css:check` | ESLint для TS/TSX и Stylelint для SCSS в `apps/` и `packages/`, без исправлений |
+| `lint:cycles` | Oxlint для циклов импортов в `apps/`, `packages/` и `tests/` |
+| `lint:ts:check` / `lint:css:check` | ESLint для TS/TSX, JS/MJS в `tests/` и Stylelint для CSS/SCSS в `apps/`, `packages/` и `tests/`, без исправлений |
 | `test:unit` | Vitest, Node.js, unit-тесты в apps/packages |
 | `test:component` | React Testing Library и jsdom; без эмуляции настоящей геометрии/медиа |
 | `test:browser` | Настоящий Chromium, Vitest Browser Mode |
-| `test:scripts` | Реальный npm: локальная ссылка core и отдельная упаковка |
+| `test:scripts` | Проверки конфигурации ESLint, локальной ссылки Core и упаковки |
 | `test:runtime` | Интеграция редактора, сборщика и production reader в Chromium |
 | `test:media:runtime` / `test:media:workflow` | Медиа в reader и полный workflow редактора |
 | `test:tgz:workflow` | Импорт TGZ-библиотек и сборка reader |
@@ -136,8 +136,8 @@ Reader — статическое браузерное приложение: р�
 | `test` / `test:coverage` | Три проекта Vitest / отчёты V8 в coverage; отдельные Node workflows сюда не входят |
 | `test:ci` | Те же Vitest-проекты, coverage и JUnit; CI как сервис не настроен |
 
-Тесты запускаются отдельно от локального `check`. `lint:ts` и `lint:css`
-применяют исправления. Общий `check` из Common охватывает `test:runtime`,
+Тесты запускаются отдельно от локального `check`. `lint:ts`, `lint:css`
+и `lint-staged` используют те же маски для автоматических исправлений. Общий `check` из Common охватывает `test:runtime`,
 но оставляет `test:media:runtime`, `test:media:workflow` и `test:tgz:workflow`
 локальному `test:all` или отдельному запуску.
 

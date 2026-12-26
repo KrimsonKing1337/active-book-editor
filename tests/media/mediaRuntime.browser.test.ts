@@ -47,11 +47,11 @@ test('built media keeps assets, layout and video activity across reader resize',
   const origin = await serveMediaBook(context, outDir);
   let image: Awaited<ReturnType<typeof holdResource>> | undefined;
   let hiddenVideo: Awaited<ReturnType<typeof holdResource>> | undefined;
-  const page = await openMediaReader(context, origin, async (reader) => {
+  const page = await openMediaReader(context, { origin, configurePage: async (reader) => {
     await reader.clock.install();
     image = await holdResource(reader, '**/assets/wide.svg');
     hiddenVideo = await holdResource(reader, '**/assets/portrait.webm');
-  });
+  } });
   assert(image && hiddenVideo);
 
   try {

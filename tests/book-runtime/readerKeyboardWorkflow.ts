@@ -12,7 +12,11 @@ export const checkReaderKeyboard = async (page: Page) => {
 
   await menu.focus();
 
-  for (const key of ['Tab', 'Tab', 'Shift+Tab']) {
+  for (const key of [
+    'Tab',
+    'Tab',
+    'Shift+Tab',
+  ]) {
     await page.keyboard.press(key);
     assert.equal(await page.evaluate(() => {
       return Boolean(document.activeElement?.closest('[data-book-window-open="false"]'));

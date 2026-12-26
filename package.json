@@ -14,8 +14,8 @@
     "build:book": "npm run build -w @active-book/book-builder",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "typecheck:test": "tsc -p tsconfig.test.json",
-    "lint:ts": "eslint \"./{apps,packages}/**/*.{ts,tsx}\" --fix --quiet",
-    "lint:css": "stylelint \"{apps,packages}/**/*.scss\" --fix",
+    "lint:ts": "npm run lint:ts:check -- --fix",
+    "lint:css": "npm run lint:css:check -- --fix",
     "lint-staged": "lint-staged",
     "pre-commit": "lint-staged",
     "prepare": "husky",
@@ -32,10 +32,10 @@
     "test:ci": "vitest run --configLoader runner --coverage --reporter=default --reporter=junit --outputFile.junit=test-results/junit.xml",
     "test:runtime": "node --import tsx --test --test-concurrency=1 tests/book-runtime/bookRuntime.browser.test.ts tests/book-runtime/bookAudio.browser.test.ts tests/book-runtime/readerPreview.browser.test.ts tests/book-runtime/textFormatting.browser.test.ts tests/book-runtime/blockFormatting.browser.test.ts tests/book-runtime/textPresets.browser.test.ts",
     "test:tgz:workflow": "node --import tsx --test tests/book-runtime/tgzWorkflow.browser.test.ts",
-    "lint:cycles": "oxlint -c oxlint.config.ts apps packages",
-    "lint:ts:check": "eslint \"./{apps,packages}/**/*.{ts,tsx}\"",
-    "lint:css:check": "stylelint \"{apps,packages}/**/*.scss\"",
-    "test:scripts": "node --test tests/package-core/*.test.mjs",
+    "lint:cycles": "oxlint -c oxlint.config.ts apps packages tests",
+    "lint:ts:check": "eslint \"{apps,packages,tests}/**/*.{ts,tsx}\" \"tests/**/*.{js,mjs}\"",
+    "lint:css:check": "stylelint \"{apps,packages,tests}/**/*.{css,scss}\"",
+    "test:scripts": "node --test tests/eslint/eslint.test.js tests/package-core/*.test.mjs",
     "test:media:runtime": "node --import tsx --test tests/media/mediaRuntime.browser.test.ts",
     "test:media:workflow": "node --import tsx --test tests/media/mediaWorkflow.browser.test.ts",
     "core:build": "npm --prefix ../active-book-core run build"
@@ -70,8 +70,9 @@
     }
   },
   "lint-staged": {
-    "*.{ts,tsx}": "eslint --fix",
-    "*.scss": "stylelint --fix"
+    "{apps,packages,tests}/**/*.{ts,tsx}": "eslint --no-warn-ignored --fix",
+    "tests/**/*.{js,mjs}": "eslint --no-warn-ignored --fix",
+    "{apps,packages,tests}/**/*.{css,scss}": "stylelint --fix"
   },
   "overrides": {
     "minimatch@>=7.0.0 <11.0.1": "^11.0.5"

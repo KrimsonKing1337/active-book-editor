@@ -44,7 +44,9 @@ export const selectEffect = async (name: string) => {
 
 export const openPlacement = async () => {
   const panel = page.getByRole('dialog', { name: 'Эффекты страницы' }).element();
-  const summary = [...panel.querySelectorAll('summary')].find((element) => element.textContent?.trim() === 'Размещение эффекта');
+  const summary = [...panel.querySelectorAll('summary')].find(
+    (element) => element.textContent?.trim() === 'Размещение эффекта',
+  );
 
   if (!summary?.parentElement?.hasAttribute('open')) {
     await page.elementLocator(summary!).click();

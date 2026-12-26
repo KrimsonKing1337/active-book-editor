@@ -62,8 +62,10 @@ export const carouselHtml = '<section data-type="carousel"><section data-type="c
 
 export const carouselJson: JSONContent = {
   type: 'carousel',
-  content: [{
-    type: 'carouselSlide',
-    content: [{ type: 'paragraph', content: [{ type: 'text', text: 'New carousel' }] }],
-  }],
+  content: [
+    {
+      type: 'carouselSlide',
+      content: [{ type: 'paragraph', content: [{ type: 'text', text: 'New carousel' }] }],
+    },
+  ],
 };
