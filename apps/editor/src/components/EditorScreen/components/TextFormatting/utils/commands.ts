@@ -4,7 +4,10 @@ import type { Mark } from '@tiptap/pm/model';
 
 import type { BookTextStyleAttributes, BookTextStyleOverrides } from '@active-book/types';
 
-import { resolveTextStyle, type TextPresetStyles } from '@active-book/book-builder/content/textStyle';
+import {
+  type TextPresetStyles,
+  resolveTextStyle,
+} from '@active-book/book-builder/content/textStyle';
 
 export type InlineStylePatch = {
   [K in keyof BookTextStyleOverrides]?: BookTextStyleOverrides[K] | undefined;

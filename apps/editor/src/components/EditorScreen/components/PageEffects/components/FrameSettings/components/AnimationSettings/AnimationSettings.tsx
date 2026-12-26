@@ -2,7 +2,9 @@ import type { ChangeEvent } from 'react';
 
 import type { FrameOptions } from '@active-book/book-builder/effects';
 
-import { IntegerInput } from '@components/EditorScreen/components/PageEffects/components/IntegerInput';
+import {
+  IntegerInput,
+} from '@components/EditorScreen/components/PageEffects/components/IntegerInput';
 import { Select } from '@components/EditorScreen/components/PageEffects/components/EffectControls';
 
 type ShadowItem = NonNullable<FrameOptions['shadow']>;

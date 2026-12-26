@@ -11,7 +11,9 @@ import { assertTextPresetStyles } from '@active-book/book-builder/content';
 
 import { createBookRuntime } from '@active-book/book-builder/components/custom/runtime';
 
-import type { BuiltBookDocument } from '@active-book/book-builder/bookPreparation/compileBookDocument';
+import type {
+  BuiltBookDocument,
+} from '@active-book/book-builder/bookPreparation/compileBookDocument';
 import { createCustomVisualDefinitions } from '@active-book/book-builder/components/custom/visual';
 
 import { BookPage, StartReading } from '@components';

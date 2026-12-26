@@ -12,7 +12,10 @@ import { EditorContent, useEditor } from '@tiptap/react';
 
 import classNames from 'classnames';
 
-import { compileVisualEffects, missingVisualDefinitions } from '@active-book/book-builder/visualEffects';
+import {
+  compileVisualEffects,
+  missingVisualDefinitions,
+} from '@active-book/book-builder/visualEffects';
 
 import { ProjectAssetsProvider } from '@project/assets';
 import { CustomComponentsContext, useBookLibraries } from '@project/libraries';

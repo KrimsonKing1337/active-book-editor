@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
-import { preview, type PreviewServer } from 'vite';
+import { type PreviewServer, preview } from 'vite';
 
 const checkOutput = async (root: string) => {
   const directory = await fs.lstat(root);
