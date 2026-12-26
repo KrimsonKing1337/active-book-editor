@@ -123,7 +123,11 @@ export const AudioPreview = ({ effect, onLoadingChange }: AudioPreviewProps) => 
     setLoopPreview(checked);
   };
 
-  const playButtonLabel = isPlaying ? 'Остановить' : 'Прослушать';
+  let playButtonLabel = 'Прослушать';
+
+  if (isPlaying) {
+    playButtonLabel = 'Остановить';
+  }
 
   return (
     <div className={styles.Preview}>

@@ -23,6 +23,12 @@ export const PlacementNumber = ({
     setText(String(value));
   }, [value]);
 
+  let step: number | 'any' = 'any';
+
+  if (integer) {
+    step = 1;
+  }
+
   return (
     <label>
       <span>
@@ -34,7 +40,7 @@ export const PlacementNumber = ({
         aria-label={label}
         value={text}
         min={min}
-        step={integer ? 1 : 'any'}
+        step={step}
         onChange={(event) => {
           const next = event.target.value;
           setText(next);

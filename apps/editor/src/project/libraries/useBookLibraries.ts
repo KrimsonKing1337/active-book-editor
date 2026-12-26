@@ -65,7 +65,13 @@ export const useBookLibraries = ({
         });
       } catch (error) {
         if (!controller.signal.aborted) {
-          onError(error instanceof Error ? error.message : 'Ошибка загрузки библиотек');
+          let errorMessage = 'Ошибка загрузки библиотек';
+
+          if (error instanceof Error) {
+            errorMessage = error.message;
+          }
+
+          onError(errorMessage);
         }
       }
     };
@@ -89,7 +95,11 @@ export const useBookLibraries = ({
   const isRevision = loaded?.revision === revision;
 
   const isCurrent = isProject && isSession && isRevision;
-  const libraries = isCurrent ? loaded.libraries : noLibraries;
+  let libraries = noLibraries;
+
+  if (isCurrent) {
+    libraries = loaded.libraries;
+  }
 
   return useMemo(() => {
     const components = Object.assign({}, ...libraries.map((cur) => cur.components));

@@ -70,8 +70,16 @@ export const resolveFrameOptions = (options: FrameOptions) => {
     styleFilters,
   } = options;
 
-  const resolvedShadow = shadow ? resolveItemStyle(shadow) : undefined;
-  const resolvedText = text ? resolveItemStyle(text) : undefined;
+  let resolvedShadow = undefined;
+
+  if (shadow) {
+    resolvedShadow = resolveItemStyle(shadow);
+  }
+  let resolvedText = undefined;
+
+  if (text) {
+    resolvedText = resolveItemStyle(text);
+  }
   const resolvedStyle = resolveStyle(style, styleFilters);
 
   return {

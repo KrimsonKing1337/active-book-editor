@@ -77,12 +77,6 @@ const violations = [
     severity: 2,
   },
   {
-    name: 'unneeded boolean ternary',
-    code: 'const value = ready ? true : false;\n',
-    ruleId: 'no-unneeded-ternary',
-    severity: 2,
-  },
-  {
     name: 'explicit any warning',
     code: 'const value: any = input;\n',
     ruleId: '@typescript-eslint/no-explicit-any',
@@ -115,18 +109,17 @@ test('accepts compact and expanded pairs, and expanded triples when destructurin
   }
 });
 
-test('no-unneeded-ternary permits value choices and nullish fallbacks', async () => {
+test('accepts nullish fallbacks, optional chaining and conditional types', async () => {
   const snippets = [
-    'const value = ready ? \'yes\' : \'no\';\n',
-    'const value = current ? current : fallback;\n',
-    'const value = preview.hidden ?? item?.hidden ?? false;\n',
-    'const value = item?.width ?? 0;\n',
+    'export const value = preview.hidden ?? item?.hidden ?? false;\n',
+    'export const width = item?.width ?? 0;\n',
+    'export type Unwrap<T> = T extends Promise<infer U> ? U : T;\n',
   ];
 
   for (const snippetCur of snippets) {
     const messages = await lintMessages(snippetCur);
 
-    assert(!messages.some((message) => message.ruleId === 'no-unneeded-ternary'), JSON.stringify(messages));
+    assert.deepEqual(messages, [], snippetCur);
   }
 });
 
@@ -189,10 +182,5 @@ function Component({ value }) {
       && message.severity === 1), JSON.stringify(missing.messages));
     assert(!valid.messages.some((message) => message.ruleId?.startsWith('react-hooks/')),
       JSON.stringify(valid.messages));
-
-    const config = await eslint.calculateConfigForFile(filePathCur);
-    assert.deepEqual(config.rules['no-unneeded-ternary'], [2, { defaultAssignment: true }]);
-    assert.equal(config.rules['no-nested-ternary']?.[0] ?? 0, 0);
-    assert.equal(config.rules['no-restricted-syntax']?.[0] ?? 0, 0);
   });
 }

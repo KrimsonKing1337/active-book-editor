@@ -172,9 +172,11 @@ export const historyShortcut = async (action: 'undo' | 'redo') => {
 
   await page.elementLocator(editorElement).click();
 
-  const keyboardShortcut = action === 'redo'
-    ? '{Control>}{Shift>}z{/Shift}{/Control}'
-    : '{Control>}z{/Control}';
+  let keyboardShortcut = '{Control>}z{/Control}';
+
+  if (action === 'redo') {
+    keyboardShortcut = '{Control>}{Shift>}z{/Shift}{/Control}';
+  }
 
   await userEvent.keyboard(keyboardShortcut);
 };

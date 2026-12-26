@@ -93,7 +93,11 @@ const AudioInstance = ({
           return;
         }
 
-        const message = error instanceof Error ? error.message : 'Не удалось прочитать аудиофайл';
+        let message = 'Не удалось прочитать аудиофайл';
+
+        if (error instanceof Error) {
+          message = error.message;
+        }
 
         setAudioPreviewStatus(id, {
           state: 'error',

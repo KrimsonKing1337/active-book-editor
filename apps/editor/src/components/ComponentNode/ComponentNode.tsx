@@ -29,7 +29,11 @@ const ComponentView = ({
 
   const name = node.attrs.name as string;
   const packageName = node.attrs.package as string | null;
-  const customId = packageName ? `${packageName}/${name}` : null;
+  let customId = null;
+
+  if (packageName) {
+    customId = `${packageName}/${name}`;
+  }
 
   const definition = customComponentDefinitions.find((cur) => {
     return cur.id === customId;
@@ -79,7 +83,11 @@ const ComponentView = ({
     </div>
   );
 
-  const component = Component ? <Component book={bookRuntime} /> : unknownComponent;
+  let component = unknownComponent;
+
+  if (Component) {
+    component = <Component book={bookRuntime} />;
+  }
 
   return (
     <NodeViewWrapper

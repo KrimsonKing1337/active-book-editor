@@ -25,6 +25,7 @@ import {
   getHexFromRgba,
   getRgbaChannels,
   getRgbaError,
+  getRgbaChannelMaximum,
   hexMaskOptions,
   normalizeRgbaChannel,
 } from '../../color';
@@ -117,7 +118,13 @@ export const ColorSettings = ({
       return;
     }
 
-    const offset = position === 'start' ? 0 : input.value.length;
+    let offset;
+
+    if (position === 'start') {
+      offset = 0;
+    } else {
+      offset = input.value.length;
+    }
 
     input.setSelectionRange(offset, offset);
   };
@@ -146,8 +153,12 @@ export const ColorSettings = ({
     };
 
     const raw = unformat(e.target.value, maskOptions);
-    const maximum = index === 3 ? 100 : 255;
-    const value = raw ? String(Math.min(Number(raw), maximum)) : '';
+    const maximum = getRgbaChannelMaximum(index);
+    let value = '';
+
+    if (raw) {
+      value = String(Math.min(Number(raw), maximum));
+    }
 
     updateChannel(index, value);
   };
@@ -241,7 +252,11 @@ export const ColorSettings = ({
   const hexColor = getCompleteHex(hexDraft);
   const rgbaColor = getHexFromRgba(rgbaDraft);
 
-  const nextColor = editedFormat === 'hex' ? hexColor : rgbaColor;
+  let nextColor = rgbaColor;
+
+  if (editedFormat === 'hex') {
+    nextColor = hexColor;
+  }
 
   const hasCompleteColor = nextColor !== null;
   const hasEditedColor = editedFormat !== null;
@@ -250,8 +265,17 @@ export const ColorSettings = ({
 
   const hasManualChanges = hasCompleteColor && hasEditedColor && hasDifferentColor;
 
-  const hexValidationError = hexColor ? null : 'Укажите 6 или 8 HEX-символов';
-  const validationError = editedFormat === 'hex' ? hexValidationError : getRgbaError(rgbaDraft);
+  let validationError;
+
+  if (editedFormat === 'hex') {
+    validationError = null;
+
+    if (!hexColor) {
+      validationError = 'Укажите 6 или 8 HEX-символов';
+    }
+  } else {
+    validationError = getRgbaError(rgbaDraft);
+  }
 
   const handleApplyColor = () => {
     if (!nextColor || !hasManualChanges || validationError) {
@@ -326,8 +350,13 @@ export const ColorSettings = ({
 
         <div className={styles.RgbaFields} role="group" aria-label="RGBA">
           {CHANNEL_LABELS.map((labelCur, index) => {
-            const inputAriaLabel = index === 3 ? 'Альфа (0–100%)' : `Канал ${labelCur} (0–255)`;
-            const rangeLabel = index === 3 ? '0–100%' : '0–255';
+            let inputAriaLabel = `Канал ${labelCur} (0–255)`;
+            let rangeLabel = '0–255';
+
+            if (index === 3) {
+              inputAriaLabel = 'Альфа (0–100%)';
+              rangeLabel = '0–100%';
+            }
 
             const handleInputRef = (val: HTMLInputElement | null) => {
               channelRefs.current[index] = val;

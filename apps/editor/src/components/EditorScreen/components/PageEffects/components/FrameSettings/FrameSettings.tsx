@@ -88,8 +88,17 @@ export const FrameSettings = ({
     component,
   } = effect.options;
 
-  const item = effect.kind === 'shadow' ? shadow : text;
-  const previewKey = item ? getFramePreviewKey(effect.id, item.id) : '';
+  let item: typeof shadow | typeof text = text;
+
+  if (effect.kind === 'shadow') {
+    item = shadow;
+  }
+
+  let previewKey = '';
+
+  if (item) {
+    previewKey = getFramePreviewKey(effect.id, item.id);
+  }
 
   const preview = frameItemPreviews[previewKey] ?? {};
   const previewIsHidden = preview.hidden ?? item?.hidden ?? false;

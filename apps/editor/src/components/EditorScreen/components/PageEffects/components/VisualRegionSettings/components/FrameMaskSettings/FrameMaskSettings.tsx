@@ -39,7 +39,13 @@ export const FrameMaskSettings = ({ visibility, onChange }: FrameMaskSettingsPro
   const frameWidth = visibility.frameWidth ?? defaultFrameWidth;
 
   const isPerSideWidth = !('value' in frameWidth);
-  const uniformWidth = 'value' in frameWidth ? frameWidth : frameWidth.top;
+  let uniformWidth;
+
+  if ('value' in frameWidth) {
+    uniformWidth = frameWidth;
+  } else {
+    uniformWidth = frameWidth.top;
+  }
 
   let sideWidths: Record<FrameSide, typeof uniformWidth> = {
     top: uniformWidth,

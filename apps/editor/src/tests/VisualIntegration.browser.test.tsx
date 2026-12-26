@@ -117,7 +117,13 @@ test('native identity and independent book sessions', async () => {
       'toolbar',
       'toolbarFrame',
     ] as const) {
-      const selector = region === 'application' ? '[data-book-application]' : `[data-story-region="${region}"]`;
+      let selector;
+
+      if (region === 'application') {
+        selector = '[data-book-application]';
+      } else {
+        selector = `[data-story-region="${region}"]`;
+      }
       expect(props?.regions[region]).toBe(document.querySelector(selector));
     }
     expect(props).not.toHaveProperty('geometry');

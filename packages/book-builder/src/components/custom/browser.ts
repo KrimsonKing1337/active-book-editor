@@ -114,7 +114,11 @@ const readTar = (data: Uint8Array): Map<string, Uint8Array> => {
       throw new Error('Некорректный TGZ: повреждён TAR-заголовок');
     }
 
-    const path = prefix ? `${prefix}/${name}` : name;
+    let path = name;
+
+    if (prefix) {
+      path = `${prefix}/${name}`;
+    }
 
     const pathIsValid = path.startsWith('package/')
       && !path.split('/').includes('..');

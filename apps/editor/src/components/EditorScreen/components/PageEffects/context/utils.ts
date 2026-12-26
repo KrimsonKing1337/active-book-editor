@@ -69,8 +69,16 @@ const applyFrameStylePreviews = (
     itemId: effect.id,
   });
 
-  const shadowStyle = shadowKey ? previews[shadowKey] : undefined;
-  const textStyle = textKey ? previews[textKey] : undefined;
+  let shadowStyle = undefined;
+
+  if (shadowKey) {
+    shadowStyle = previews[shadowKey];
+  }
+  let textStyle = undefined;
+
+  if (textKey) {
+    textStyle = previews[textKey];
+  }
   const componentStyle = previews[componentKey];
 
   if (!shadowStyle && !textStyle && !componentStyle) {
@@ -141,8 +149,16 @@ const applyBackgroundStylePreviews = (
   });
 
   const backgroundStyle = previews[backgroundKey];
-  const imageStyle = imageKey ? previews[imageKey] : undefined;
-  const videoStyle = videoKey ? previews[videoKey] : undefined;
+  let imageStyle = undefined;
+
+  if (imageKey) {
+    imageStyle = previews[imageKey];
+  }
+  let videoStyle = undefined;
+
+  if (videoKey) {
+    videoStyle = previews[videoKey];
+  }
   const shadowStyle = previews[shadowKey];
 
   if (!backgroundStyle

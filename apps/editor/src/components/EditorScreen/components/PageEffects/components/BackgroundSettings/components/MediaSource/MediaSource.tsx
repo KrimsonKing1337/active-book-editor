@@ -115,7 +115,13 @@ export const MediaSource = ({
 
       onChangeRef.current(path);
     } catch (error) {
-      setImportError(error instanceof Error ? error.message : 'Не удалось импортировать файл');
+      let errorMessage = 'Не удалось импортировать файл';
+
+      if (error instanceof Error) {
+        errorMessage = error.message;
+      }
+
+      setImportError(errorMessage);
     } finally {
       setIsImporting(false);
     }
@@ -159,7 +165,13 @@ export const MediaSource = ({
         return;
       }
 
-      setImportError(error instanceof Error ? error.message : 'Не удалось выбрать файл');
+      let errorMessage = 'Не удалось выбрать файл';
+
+      if (error instanceof Error) {
+        errorMessage = error.message;
+      }
+
+      setImportError(errorMessage);
     }
   };
 
@@ -177,7 +189,11 @@ export const MediaSource = ({
     void handleFileChange(e);
   };
 
-  const chooseFileButtonLabel = isImporting ? 'Импорт...' : 'Выбрать файл';
+  let chooseFileButtonLabel = 'Выбрать файл';
+
+  if (isImporting) {
+    chooseFileButtonLabel = 'Импорт...';
+  }
   const chooseFileButtonDisabled = !canImport || isImporting;
   const fileChooserValue = sourceDraft ?? src;
 

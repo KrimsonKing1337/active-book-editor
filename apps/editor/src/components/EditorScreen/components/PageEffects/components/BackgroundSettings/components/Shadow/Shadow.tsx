@@ -23,7 +23,11 @@ export const Shadow = ({ shadow, onChange }: ShadowProps) => {
 
   const handleShowChange = (show: boolean) => {
     const hasNoStyles = !style || Object.keys(style).length === 0;
-    const nextStyle = hasNoStyles ? DEFAULT_SHADOW_STYLE : style;
+    let nextStyle = style;
+
+    if (hasNoStyles) {
+      nextStyle = DEFAULT_SHADOW_STYLE;
+    }
     const styleFilters = shadow.styleFilters ?? createDefaultShadowFilters();
 
     onChange({

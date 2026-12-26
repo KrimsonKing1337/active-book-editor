@@ -238,7 +238,13 @@ test('built Reader keeps page IDs, viewport and effects after a confirmed reorde
     ).fill(`Создано в редакторе ${category}`);
     await editor.locator('summary').filter({ hasText: /^Размещение эффекта$/ }).click();
     const regionControl = editor.getByRole('combobox', { name: 'Область размещения эффекта' });
-    assert.equal(await regionControl.inputValue(), category === 'Frame' ? 'storyViewportFrame' : 'storyViewport');
+    let expectedRegion = 'storyViewport';
+
+    if (category === 'Frame') {
+      expectedRegion = 'storyViewportFrame';
+    }
+
+    assert.equal(await regionControl.inputValue(), expectedRegion);
     await editor.locator('[data-visual-selection]').waitFor();
     if (category === 'Frame') {
       await regionControl.selectOption('toolbarFrame');
@@ -467,7 +473,11 @@ test('built Reader keeps page IDs, viewport and effects after a confirmed reorde
 
       return;
     }
-    const filename = pathname === '/' ? '/index.html' : pathname;
+    let filename = pathname;
+
+    if (pathname === '/') {
+      filename = '/index.html';
+    }
     try {
       const data = await readFile(path.join(outDir, filename));
       response.writeHead(200, { 'content-type': mimeTypes[path.extname(filename)] ?? 'application/octet-stream' });
