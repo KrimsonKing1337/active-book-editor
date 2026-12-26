@@ -13,10 +13,19 @@ import './styles.scss';
 test('common styles preserve icons, native focus and separate editor and story fonts', async () => {
   const { getByRole, getByTestId } = render(
     <>
-      <button>Keyboard focus</button>
+      <button>
+        Keyboard focus
+      </button>
+
       <input aria-label='Editable text' defaultValue='Select this text' />
-      <div data-testid='icon' style={{ width: 24, height: 28 }}><Arrow /></div>
-      <BookApplicationSurface data-testid='book'>Story</BookApplicationSurface>
+
+      <div data-testid='icon' style={{ width: 24, height: 28 }}>
+        <Arrow />
+      </div>
+
+      <BookApplicationSurface data-testid='book'>
+        Story
+      </BookApplicationSurface>
     </>,
   );
   const button = getByRole('button');

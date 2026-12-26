@@ -473,10 +473,11 @@ export const EditorWorkspace = () => {
               pages={book.pages}
               activeId={activePage.id}
               disabled={buttonIsDisabled}
+              notice={structure.notice}
+
               onSelect={selectPage}
               onChange={structure.requestPageChange}
               onExtendEffects={structure.extendPageEffects}
-              notice={structure.notice}
             />
 
             {projectOpenIssue && (

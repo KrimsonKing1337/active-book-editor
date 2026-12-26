@@ -193,9 +193,10 @@ export const MediaSource = ({
         value={fileChooserValue}
         placeholder={placeholder}
         disabled={chooseFileButtonDisabled}
-        onFileChange={handleFileInputChange}
         accept={accept}
         buttonLabel={chooseFileButtonLabel}
+
+        onFileChange={handleFileInputChange}
         onChoose={handleChooseFile}
         onChange={handleSourceChange}
       />

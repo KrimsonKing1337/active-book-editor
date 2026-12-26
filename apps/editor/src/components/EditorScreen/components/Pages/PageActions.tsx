@@ -35,6 +35,22 @@ export const PageActions = ({
   const hasNext = hasPage && pageNumber < pageCount;
   const actionsDisabled = disabled || !hasPage;
 
+  const handleMoveLeft = () => {
+    onChange({
+      kind: 'move',
+      pageId,
+      direction: -1,
+    });
+  };
+
+  const handleMoveRight = () => {
+    onChange({
+      kind: 'move',
+      pageId,
+      direction: 1,
+    });
+  };
+
   return (
     <div className={styles.Actions} role="group" aria-label="Операции со страницами">
       <button type="button" disabled={disabled} onClick={() => onChange({ kind: 'append' })}>
@@ -47,11 +63,7 @@ export const PageActions = ({
         aria-label={moveLeftLabel}
         title={moveLeftLabel}
         disabled={actionsDisabled || !hasPrevious}
-        onClick={() => onChange({
-          kind: 'move',
-          pageId,
-          direction: -1,
-        })}
+        onClick={handleMoveLeft}
       >
         ←
       </button>
@@ -62,11 +74,7 @@ export const PageActions = ({
         aria-label={moveRightLabel}
         title={moveRightLabel}
         disabled={actionsDisabled || !hasNext}
-        onClick={() => onChange({
-          kind: 'move',
-          pageId,
-          direction: 1,
-        })}
+        onClick={handleMoveRight}
       >
         →
       </button>

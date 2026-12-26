@@ -320,6 +320,7 @@ export const EffectsModal = ({
             folder={folder}
             catalog={catalog}
             pageIds={pageIds}
+
             onAddEffect={onAddEffect}
             onDone={() => setView(null)}
             onFolderSaved={handleFolderSaved}
