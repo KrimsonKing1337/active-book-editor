@@ -120,6 +120,15 @@ export const FrameMaskSettings = ({ visibility, onChange }: FrameMaskSettingsPro
     updateVisibility({ frameWidth });
   };
 
+  const handleUniformWidthUnitChange = (event: ChangeEvent<HTMLSelectElement>) => {
+    updateVisibility({
+      frameWidth: {
+        ...uniformWidth,
+        unit: event.target.value as Unit,
+      },
+    });
+  };
+
   let widthControls: ReactNode;
 
   if (isPerSideWidth) {
@@ -173,12 +182,7 @@ export const FrameMaskSettings = ({ visibility, onChange }: FrameMaskSettingsPro
         <Select
           aria-label="Единица толщины маски"
           value={uniformWidth.unit}
-          onChange={(e) => updateVisibility({
-            frameWidth: {
-              ...uniformWidth,
-              unit: e.target.value as Unit,
-            },
-          })}
+          onChange={handleUniformWidthUnitChange}
         >
           <option value="px">
             px

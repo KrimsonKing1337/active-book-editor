@@ -102,7 +102,11 @@ const center = (name: string) => settings().getByRole('button', { name, exact: t
 beforeEach(async () => {
   await page.viewport(1280, 900);
   project = await createProject({ empty: true });
-  render(<StrictMode><EditorScreen /></StrictMode>);
+  render(
+    <StrictMode>
+      <EditorScreen />
+    </StrictMode>,
+  );
   await expect.element(button('Открыть проект')).toBeEnabled();
 });
 

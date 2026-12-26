@@ -25,19 +25,21 @@ export const CreateEffectMenu = ({ folder, onOpenView }: CreateEffectMenuProps) 
 
   return (
     <CommandPopover label={label} accessibleLabel={accessibleLabel}>
-      {EFFECT_CATEGORIES.map(({ value, label }) => (
-        <button
-          key={value}
-          type="button"
-          onClick={() => onOpenView({
+      {EFFECT_CATEGORIES.map(({ value, label }) => {
+        const handleCreateEffect = () => {
+          onOpenView({
             kind: 'createEffect',
             category: value,
             folderId: folder?.id,
-          })}
-        >
-          {label}
-        </button>
-      ))}
+          });
+        };
+
+        return (
+          <button key={value} type="button" onClick={handleCreateEffect}>
+            {label}
+          </button>
+        );
+      })}
     </CommandPopover>
   );
 };

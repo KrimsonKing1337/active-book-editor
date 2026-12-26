@@ -78,7 +78,11 @@ test('native identity and independent book sessions', async () => {
             storyPages={[
               {
                 id: 'first',
-                content: <p>Native contract</p>,
+                content: (
+                  <p>
+                    Native contract
+                  </p>
+                ),
               },
               {
                 id: 'second',

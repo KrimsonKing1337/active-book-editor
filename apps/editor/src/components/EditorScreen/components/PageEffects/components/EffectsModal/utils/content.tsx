@@ -34,6 +34,7 @@ export const getModalContent = ({
         effect={selectedEffect}
         assignmentControls={assignmentControls}
         project={project}
+
         onLoadingChange={onLoadingChange}
         onUpdate={onUpdateEffect}
         onDuplicate={onDuplicateEffect}
@@ -50,6 +51,7 @@ export const getModalContent = ({
         key={selectedEffect.id}
         effect={selectedEffect}
         assignmentControls={assignmentControls}
+
         onUpdate={onUpdateEffect}
         onDuplicate={onDuplicateEffect}
         onDelete={onDeleteEffect}
@@ -65,6 +67,7 @@ export const getModalContent = ({
         key={selectedEffect.id}
         effect={selectedEffect}
         assignmentControls={assignmentControls}
+
         onUpdate={onUpdateEffect}
         onDuplicate={onDuplicateEffect}
         onDelete={onDeleteEffect}
@@ -94,6 +97,7 @@ export const getModalContent = ({
         effect={selectedEffect}
         assignmentControls={assignmentControls}
         project={project}
+
         onLoadingChange={onLoadingChange}
         onUpdate={onUpdateEffect}
         onDuplicate={onDuplicateEffect}
@@ -121,6 +125,7 @@ export const getModalContent = ({
         key={selectedEffect.id}
         effect={selectedEffect}
         assignmentControls={assignmentControls}
+
         onUpdate={onUpdateEffect}
         onDuplicate={onDuplicateEffect}
         onDelete={onDeleteEffect}

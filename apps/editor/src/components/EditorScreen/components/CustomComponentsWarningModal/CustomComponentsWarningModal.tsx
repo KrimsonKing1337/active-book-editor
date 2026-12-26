@@ -59,6 +59,7 @@ export const CustomComponentsWarningModal = ({
       className={styles.Dialog}
       aria-labelledby="custom-components-warning-title"
       aria-describedby="custom-components-warning-description"
+
       onCancel={handleCancel}
       onMouseDown={handleMouseDown}
       onMouseUp={handleMouseUp}

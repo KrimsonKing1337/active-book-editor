@@ -36,7 +36,11 @@ export const openMediaEditor = async (content?: JSONContent, strict = false) => 
   );
 
   if (strict) {
-    tree = <StrictMode>{tree}</StrictMode>;
+    tree = (
+      <StrictMode>
+        {tree}
+      </StrictMode>
+    );
   }
 
   const view = render(tree);

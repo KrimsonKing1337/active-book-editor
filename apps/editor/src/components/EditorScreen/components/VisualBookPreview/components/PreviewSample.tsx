@@ -4,7 +4,9 @@ export const PREVIEW_SAMPLE_TITLE = 'Стенд эффекта';
 
 export const PreviewSample = () => (
   <article className={styles.PreviewSample} aria-label="Тестовый текст для предпросмотра">
-    <h1>{PREVIEW_SAMPLE_TITLE}</h1>
+    <h1>
+      {PREVIEW_SAMPLE_TITLE}
+    </h1>
 
     <p>
       В начале тропы над водой стоял лёгкий туман. У дальнего берега отражались деревья,

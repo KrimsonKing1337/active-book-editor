@@ -43,15 +43,29 @@ export const mountInput = (options: Options = {}) => {
           onBlur={blur}
         />
 
-        <output data-testid="confirmed">{confirmed}</output>
+        <output data-testid="confirmed">
+          {confirmed}
+        </output>
+
         <input aria-label="Источник буфера" defaultValue="127" />
-        <button type="button">Завершить ввод</button>
+
+        <button type="button">
+          Завершить ввод
+        </button>
       </>
     );
   };
-  const view = render(<StrictMode><Fixture options={options} /></StrictMode>);
+  const view = render(
+    <StrictMode>
+      <Fixture options={options} />
+    </StrictMode>,
+  );
   const update = (overrides: Options) => {
-    view.rerender(<StrictMode><Fixture options={{ ...options, ...overrides }} /></StrictMode>);
+    view.rerender(
+      <StrictMode>
+        <Fixture options={{ ...options, ...overrides }} />
+      </StrictMode>,
+    );
   };
 
   return {

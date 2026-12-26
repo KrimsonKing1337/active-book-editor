@@ -86,6 +86,7 @@ const ComponentView = ({
       className={styles.ComponentNode}
       data-component={name}
       data-active-book-node={name}
+
       onPointerDownCapture={handleSelectComponent}
       onClickCapture={handleSelectComponent}
       onFocusCapture={handleSelectComponent}
