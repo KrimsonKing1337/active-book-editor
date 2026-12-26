@@ -82,7 +82,7 @@ test('author imports, saves, reopens and builds page/slide media for the product
   await editor.getByRole('button', { name: 'Собрать книгу', exact: true }).click();
   await editor.getByText('Готово: результат в dist-book/', { exact: true }).waitFor();
   const origin = await serveMediaBook(context, path.join(repoRoot, 'dist-book'));
-  const reader = await openMediaReader(context, origin);
+  const reader = await openMediaReader(context, { origin });
   const image = reader.getByRole('img', { name: 'Author portrait', exact: true });
   await image.waitFor();
   await reader.waitForFunction(() => {

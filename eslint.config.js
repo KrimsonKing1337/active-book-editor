@@ -3,13 +3,16 @@ import common, { importOrder } from '@active-book/common/eslint';
 
 export default defineConfig([
   globalIgnores([
-    '**/*.js',
-    'lib',
+    '**/lib/',
+    '**/dist/',
+    '**/dist-book/',
+    '**/coverage/',
+    '**/test-results/',
     'scripts',
+    '**/.active-book-build/',
+    'tests/fixtures/multipage-book/library/',
     'd.ts',
-    'dist',
-    'dist-book',
-    '.active-book-temp',
+    '**/.active-book-temp/',
     'node_modules',
   ]),
   {
@@ -46,6 +49,18 @@ export default defineConfig([
           { pattern: '@utils{,/**}', group: 'internal', position: 'after' },
         ],
       }],
+    },
+  },
+  {
+    files: ['tests/**/*.mjs'],
+    languageOptions: {
+      // These packaging tests run in Node.
+      globals: {
+        Buffer: 'readonly',
+        URL: 'readonly',
+        fetch: 'readonly',
+        process: 'readonly',
+      },
     },
   },
 ]);

@@ -1,18 +1,16 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { URL, fileURLToPath } from 'node:url';
 
 import { ESLint } from 'eslint';
 
 const eslint = new ESLint({
-  overrideConfig: {
-    languageOptions: {
-      parserOptions: { project: null },
-    },
-  },
+  cwd: fileURLToPath(new URL('../../', import.meta.url)),
 });
 
 const lintMessages = async (code) => {
-  const [result] = await eslint.lintText(code, { filePath: 'apps/editor/src/components/EditorScreen/EditorScreen.tsx' });
+  const filePath = 'apps/editor/src/components/EditorScreen/EditorScreen.tsx';
+  const [result] = await eslint.lintText(code, { filePath });
 
   return result.messages;
 };
@@ -20,7 +18,7 @@ const lintMessages = async (code) => {
 const violations = [
   {
     name: 'import grouping',
-    code: "import local from './local';\n\nimport React from 'react';\n",
+    code: 'import local from \'./local\';\n\nimport React from \'react\';\n',
     ruleId: 'import-x/order',
     severity: 2,
   },
@@ -32,20 +30,14 @@ const violations = [
   },
   {
     name: 'three destructured properties on one line',
-    code: 'const { first, second, third } = input;\n',
-    ruleId: 'newline-destructuring/newline',
-    severity: 2,
-  },
-  {
-    name: 'two destructured properties split across lines',
-    code: 'const {\n  first,\n  second,\n} = input;\n',
-    ruleId: 'newline-destructuring/newline',
+    code: 'export const { first, second, third } = input;\n',
+    ruleId: 'object-newline/object-newline',
     severity: 2,
   },
   {
     name: 'destructuring with a rest property',
-    code: 'const { first, second, ...rest } = input;\n',
-    ruleId: 'newline-destructuring/newline',
+    code: 'export const { first, second, ...rest } = input;\n',
+    ruleId: 'object-newline/object-newline',
     severity: 2,
   },
   {
@@ -68,7 +60,7 @@ const violations = [
   },
   {
     name: 'caught error causes',
-    code: "try { run(); } catch (error) { throw new Error('failed'); }\n",
+    code: 'try { run(); } catch (error) { throw new Error(\'failed\'); }\n',
     ruleId: 'preserve-caught-error',
     severity: 2,
   },
@@ -108,22 +100,24 @@ for (const violationCur of violations) {
   });
 }
 
-test('accepts compact pairs and expanded triples when destructuring', async () => {
+test('accepts compact and expanded pairs, and expanded triples when destructuring', async () => {
   const snippets = [
-    'const { first, second } = input;\n',
-    'const {\n  first,\n  second,\n  third,\n} = input;\n',
+    'export const { first, second } = input;\n',
+    'export const {\n  first,\n  second,\n} = input;\n',
+    'export const {\n  first,\n  second,\n  ...rest\n} = input;\n',
+    'export const {\n  first,\n  second,\n  third,\n} = input;\n',
   ];
 
   for (const snippetCur of snippets) {
     const messages = await lintMessages(snippetCur);
 
-    assert(!messages.some((message) => message.ruleId === 'newline-destructuring/newline'));
+    assert.deepEqual(messages, [], snippetCur);
   }
 });
 
-test('accepts short value choices, nullish fallbacks and intentional truthy defaults', async () => {
+test('no-unneeded-ternary permits value choices and nullish fallbacks', async () => {
   const snippets = [
-    "const value = ready ? 'yes' : 'no';\n",
+    'const value = ready ? \'yes\' : \'no\';\n',
     'const value = current ? current : fallback;\n',
     'const value = preview.hidden ?? item?.hidden ?? false;\n',
     'const value = item?.width ?? 0;\n',
@@ -133,6 +127,32 @@ test('accepts short value choices, nullish fallbacks and intentional truthy defa
     const messages = await lintMessages(snippetCur);
 
     assert(!messages.some((message) => message.ruleId === 'no-unneeded-ternary'), JSON.stringify(messages));
+  }
+});
+
+test('checks root tests and skips generated builds and the external-library fixture', async () => {
+  const sources = [
+    'tests/book-runtime/textPresets.browser.test.ts',
+    'tests/package-core/coreResources.test.mjs',
+    'tests/eslint/eslint.test.js',
+  ];
+
+  for (const file of sources) {
+    const isIgnored = await eslint.isPathIgnored(file);
+
+    assert.equal(isIgnored, false, file);
+  }
+
+  const artifacts = [
+    'apps/.active-book-temp/src/main.tsx',
+    'apps/editor/dist/index.js',
+    'tests/fixtures/multipage-book/library/package/index.js',
+  ];
+
+  for (const file of artifacts) {
+    const isIgnored = await eslint.isPathIgnored(file);
+
+    assert.equal(isIgnored, true, file);
   }
 });
 

@@ -164,7 +164,7 @@ test('imports video inside the selected slide, saves native attributes and never
   const saved = await save();
   const carousel = saved.pages[0].document.content?.find((node) => node.type === 'carousel');
   const media = carousel?.content?.[1]?.content?.find((node) => node.type === 'video');
-  expect(carousel?.content?.[0]?.content).toEqual([{ type: 'paragraph' }]);
+  expect(carousel?.content?.[0]?.content).toEqual([{ type: 'paragraph', attrs: { textAlign: null } }]);
   expect(media?.attrs).toMatchObject({
     src: 'assets/movie.webm',
     poster: 'assets/herb.svg',

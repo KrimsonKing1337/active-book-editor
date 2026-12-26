@@ -103,7 +103,7 @@ for (const name of [
     assert(uploads.every((upload) => upload.status === 200));
     assert.deepEqual(await readFile(path.join(repoRoot, 'dist-book/dependencies', name)), archive);
     const origin = await serveMediaBook(context, path.join(repoRoot, 'dist-book'));
-    const reader = await openMediaReader(context, origin);
+    const reader = await openMediaReader(context, { origin });
     const badge = reader.getByTestId('custom-badge');
 
     await badge.waitFor();

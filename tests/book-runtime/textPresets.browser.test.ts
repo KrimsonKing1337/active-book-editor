@@ -6,7 +6,11 @@ import type { Locator, Page } from 'playwright';
 
 import type { BookDocument } from '@active-book/book-builder/book';
 
-import { openMediaReader, repoRoot, serveMediaBook } from '../media/mediaBrowserFixture';
+import {
+  openMediaReader,
+  repoRoot,
+  serveMediaBook,
+} from '../media/mediaBrowserFixture';
 import { openMediaAuthor, saveMediaAuthor } from '../media/mediaEditorFixture';
 
 const firstText = 'Linked fragment';
@@ -16,31 +20,37 @@ const linkPresetId = 'ab.preset.link';
 
 const firstParagraph = {
   type: 'paragraph',
-  content: [{
-    type: 'text',
-    text: firstText,
-    marks: [
-      { type: 'link', attrs: { href: 'https://example.com/note' } },
-      { type: 'italic' },
-    ],
-  }],
+  content: [
+    {
+      type: 'text',
+      text: firstText,
+      marks: [
+        { type: 'link', attrs: { href: 'https://example.com/note' } },
+        { type: 'italic' },
+      ],
+    },
+  ],
 };
 
 const localParagraph = {
   type: 'paragraph',
-  content: [{
-    type: 'text',
-    text: independentText,
-    marks: [{ type: 'textStyle', attrs: { presetId: null, overrides: { color: '#A03060' } } }],
-  }],
+  content: [
+    {
+      type: 'text',
+      text: independentText,
+      marks: [{ type: 'textStyle', attrs: { presetId: null, overrides: { color: '#A03060' } } }],
+    },
+  ],
 };
 
 const slideList = {
   type: 'bulletList',
-  content: [{
-    type: 'listItem',
-    content: [{ type: 'paragraph', content: [{ type: 'text', text: slideText }] }],
-  }],
+  content: [
+    {
+      type: 'listItem',
+      content: [{ type: 'paragraph', content: [{ type: 'text', text: slideText }] }],
+    },
+  ],
 };
 
 const fixture: BookDocument = {
@@ -118,7 +128,11 @@ const computed = (fragment: Locator) => fragment.evaluate((node) => {
     fontStyle,
   } = getComputedStyle(node);
 
-  return { color, fontWeight, fontStyle };
+  return {
+    color,
+    fontWeight,
+    fontStyle,
+  };
 });
 
 test('edits a shared preset, preserves overrides and links, then reopens and builds it', async (context) => {
@@ -136,11 +150,13 @@ test('edits a shared preset, preserves overrides and links, then reopens and bui
   await editor.keyboard.press('Control+Shift+z');
   await formatted(editor, firstText).waitFor();
   const afterBuiltin = await saveMediaAuthor(editor);
-  assert.deepEqual(afterBuiltin.textPresets, [{
-    id: linkPresetId,
-    name: 'Ссылка',
-    style: { color: '#6DB8FF', underline: true },
-  }]);
+  assert.deepEqual(afterBuiltin.textPresets, [
+    {
+      id: linkPresetId,
+      name: 'Ссылка',
+      style: { color: '#6DB8FF', underline: true },
+    },
+  ]);
 
   await selectText(editor, independentText);
   panel = await openFormat(editor);
@@ -211,7 +227,11 @@ test('edits a shared preset, preserves overrides and links, then reopens and bui
   await goToPage(editor, 1);
   const linked = formatted(editor, firstText);
   await linked.waitFor();
-  assert.deepEqual(await computed(linked), { color: 'rgb(17, 153, 102)', fontWeight: '700', fontStyle: 'italic' });
+  assert.deepEqual(await computed(linked), {
+    color: 'rgb(17, 153, 102)',
+    fontWeight: '700',
+    fontStyle: 'italic',
+  });
   assert.equal((await computed(formatted(editor, independentText))).color, 'rgb(160, 48, 96)');
 
   await selectText(editor, firstText);
@@ -226,11 +246,13 @@ test('edits a shared preset, preserves overrides and links, then reopens and bui
   assert.equal(overridden.fontWeight, '400');
 
   const book = await saveMediaAuthor(editor);
-  assert.deepEqual(book.textPresets, [{
-    id: customId,
-    name: 'Море',
-    style: { color: '#119966', weight: 700 },
-  }]);
+  assert.deepEqual(book.textPresets, [
+    {
+      id: customId,
+      name: 'Море',
+      style: { color: '#119966', weight: 700 },
+    },
+  ]);
   const firstMarks = book.pages[0].document.content?.[0].content?.[0].marks;
   assert.deepEqual(firstMarks?.find(({ type }) => type === 'textStyle')?.attrs, {
     presetId: customId,
@@ -244,7 +266,7 @@ test('edits a shared preset, preserves overrides and links, then reopens and bui
   await editor.getByText('Готово: результат в dist-book/', { exact: true }).waitFor();
 
   const origin = await serveMediaBook(context, path.join(repoRoot, 'dist-book'));
-  const reader = await openMediaReader(context, origin);
+  const reader = await openMediaReader(context, { origin });
   const link = reader.getByRole('link', { name: firstText, exact: true });
   assert.equal(await link.getAttribute('href'), 'https://example.com/note');
   assert.deepEqual(await computed(link.locator('span')), overridden);
@@ -270,7 +292,11 @@ test('keeps mixed selection separate from custom IDs and builds all builtin styl
   const paragraph = {
     type: 'paragraph',
     content: [
-      { type: 'text', text: mixedText, marks: [{ type: 'italic' }] },
+      {
+        type: 'text',
+        text: mixedText,
+        marks: [{ type: 'italic' }],
+      },
       { type: 'text', text: ' and ' },
       {
         type: 'text',
@@ -282,13 +308,23 @@ test('keeps mixed selection separate from custom IDs and builds all builtin styl
   const source: BookDocument = {
     ...fixture,
     textPresets: [
-      { id: 'mixed', name: 'Custom mixed', style: { color: '#12467A' } },
-      { id: '__proto__', name: 'Prototype key', style: { color: '#117733' } },
+      {
+        id: 'mixed',
+        name: 'Custom mixed',
+        style: { color: '#12467A' },
+      },
+      {
+        id: '__proto__',
+        name: 'Prototype key',
+        style: { color: '#117733' },
+      },
     ],
-    pages: [{
-      id: 'presets',
-      document: { type: 'doc', content: [paragraph, ...builtinParagraphs] },
-    }],
+    pages: [
+      {
+        id: 'presets',
+        document: { type: 'doc', content: [paragraph, ...builtinParagraphs] },
+      },
+    ],
   };
 
   const editor = await openMediaAuthor(context);
@@ -331,7 +367,11 @@ test('keeps mixed selection separate from custom IDs and builds all builtin styl
   const serializedBook = JSON.stringify(saved);
   const savedBlocks = saved.pages[0].document.content ?? [];
 
-  assert.deepEqual(savedIds, ['mixed', '__proto__', ...expectedIds]);
+  assert.deepEqual(savedIds, [
+    'mixed',
+    '__proto__',
+    ...expectedIds,
+  ]);
   assert.ok(!serializedBook.includes('ab.internal.mixed'));
 
   for (const [index, { id }] of builtinSamples.entries()) {
@@ -348,7 +388,7 @@ test('keeps mixed selection separate from custom IDs and builds all builtin styl
   await editor.getByText('Готово: результат в dist-book/', { exact: true }).waitFor();
 
   const origin = await serveMediaBook(context, path.join(repoRoot, 'dist-book'));
-  const reader = await openMediaReader(context, origin);
+  const reader = await openMediaReader(context, { origin });
   const readerPrototype = reader.locator('#narrative span').filter({ hasText: prototypeText });
   const readerMixed = reader.locator('#narrative span').filter({ hasText: mixedText });
   const renderedPrototypeStyle = await computed(readerPrototype);

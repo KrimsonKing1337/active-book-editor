@@ -1,2 +1,8 @@
-reset.scss
-__mixins.scss
+**/lib/**
+**/dist/**
+**/dist-book/**
+**/coverage/**
+**/test-results/**
+**/.active-book-build/**
+**/.active-book-temp/**
+tests/fixtures/multipage-book/library/**

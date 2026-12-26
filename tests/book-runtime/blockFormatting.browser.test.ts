@@ -2,7 +2,11 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import { test } from 'node:test';
 
-import { openMediaReader, repoRoot, serveMediaBook } from '../media/mediaBrowserFixture';
+import {
+  openMediaReader,
+  repoRoot,
+  serveMediaBook,
+} from '../media/mediaBrowserFixture';
 import { openMediaAuthor, saveMediaAuthor } from '../media/mediaEditorFixture';
 
 test('authors and builds an aligned nested list on a carousel slide', async (context) => {
@@ -51,7 +55,7 @@ test('authors and builds an aligned nested list on a carousel slide', async (con
   await editor.getByRole('button', { name: 'Собрать книгу', exact: true }).click();
   await editor.getByText('Готово: результат в dist-book/', { exact: true }).waitFor();
   const origin = await serveMediaBook(context, path.join(repoRoot, 'dist-book'));
-  const reader = await openMediaReader(context, origin);
+  const reader = await openMediaReader(context, { origin });
   const carouselRegion = reader.getByRole('region', { name: 'Карусель' });
   const outer = carouselRegion.locator('ol > li > p > strong').filter({ hasText: 'First item' });
   const inner = carouselRegion.locator('ol > li > ul > li > p').filter({ hasText: 'Nested item' });
