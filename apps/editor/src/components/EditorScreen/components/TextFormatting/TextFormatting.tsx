@@ -1,7 +1,7 @@
 import { type ChangeEvent, useState } from 'react';
 
 import type { Editor } from '@tiptap/core';
-import { useEditorState, type EditorStateSnapshot } from '@tiptap/react';
+import { type EditorStateSnapshot, useEditorState } from '@tiptap/react';
 
 import {
   isTextColor,

@@ -20,7 +20,7 @@ import {
   P,
 } from '@active-book/core/components';
 
-import { assertContentNode, type TextPresetStyles } from '@active-book/book-builder/content';
+import { type TextPresetStyles, assertContentNode } from '@active-book/book-builder/content';
 
 import { ContentMedia } from '../components/ContentMedia';
 

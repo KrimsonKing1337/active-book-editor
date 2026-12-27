@@ -1,4 +1,4 @@
-import { Mark, type Editor } from '@tiptap/core';
+import { type Editor, Mark } from '@tiptap/core';
 
 import { assertTextStyleAttributes } from '@active-book/book-builder/content';
 

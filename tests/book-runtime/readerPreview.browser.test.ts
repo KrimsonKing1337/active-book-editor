@@ -4,7 +4,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { chromium, type Page } from 'playwright';
+import { type Page, chromium } from 'playwright';
 import { createServer } from 'vite';
 
 import {
