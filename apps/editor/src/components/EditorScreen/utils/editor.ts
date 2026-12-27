@@ -23,6 +23,12 @@ import { CarouselNode, CarouselSlide } from '@components/CarouselNode';
 import { ContentValidation } from '@components/ContentValidation';
 import { ImageNode, VideoNode } from '@components/MediaNode';
 
+import {
+  StoryWindow,
+  StoryWindowEditing,
+  TextAction,
+} from '@components/StoryWindows/extensions';
+
 import { TextStyle } from '../components/TextFormatting/utils';
 import { blockExtensions } from '../components/TextFormatting/utils/blockExtensions';
 
@@ -42,7 +48,7 @@ export const contentNodes = [
 
 // The paragraph comes first so Enter and required empty blocks use the standard text node.
 export const PageDocument = Document.extend({
-  content: '(paragraph | block)+',
+  content: '(paragraph | block)+ storyWindow*',
 });
 
 const ACTIVE_BLOCK_NAMES = new Set([
@@ -120,6 +126,9 @@ export const editorExtensions = [
   PageDocument,
   ActiveBlockHighlight,
   TextStyle,
+  TextAction,
+  StoryWindow,
+  StoryWindowEditing,
   ...blockExtensions,
   ...contentNodes,
   ContentValidation,

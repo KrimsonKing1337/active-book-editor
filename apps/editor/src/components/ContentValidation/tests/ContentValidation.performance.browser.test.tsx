@@ -12,6 +12,8 @@ import { createLongDocument } from '@root/tests/fixtures/long-content';
 
 import { editorExtensions } from '../../EditorScreen/utils';
 
+import { contentValidationKey } from '../ContentValidation';
+
 declare module 'vitest' {
   interface ProvidedContext {
     contentBenchmark: boolean;
@@ -47,13 +49,10 @@ test.skipIf(!inject('contentBenchmark'))('measures validation in mounted long-pa
     const editor = new Editor({ extensions: editorExtensions, content: createLongDocument(paragraphs) });
     const validationTimes: number[] = [];
     const dispatchTimes: number[] = [];
-    const validators = editor.state.plugins.filter((plugin) => Boolean(plugin.spec.filterTransaction));
+    const plugin = contentValidationKey.get(editor.state);
+    const originalFilter = plugin?.spec.filterTransaction;
 
-    expect(validators).toHaveLength(1);
-    const plugin = validators[0];
-    const originalFilter = plugin.spec.filterTransaction;
-
-    if (!originalFilter) {
+    if (!plugin || !originalFilter) {
       throw new Error('Expected the content validation filter');
     }
 

@@ -1,6 +1,16 @@
-import type { ComponentType } from 'react';
+import type { ComponentType, ReactNode } from 'react';
 
-import type { BookRuntime } from '@active-book/types';
+import type {
+  BookContentDocument,
+  BookRuntime,
+  BookStoryWindowNode,
+} from '@active-book/types';
+
+import {
+  type StoryWindowContent,
+  StoryWindowHost,
+  useStoryWindowActions,
+} from '@active-book/core/components';
 
 import { type TextPresetStyles, assertContentDocument } from '@active-book/book-builder/content';
 
@@ -15,6 +25,68 @@ type BookPageProps = {
   customComponents: Record<string, ComponentType>;
   bookRuntime: BookRuntime;
   textStyles?: TextPresetStyles;
+};
+
+type RenderBlocksContext = Pick<BookPageProps, 'bookRuntime' | 'customComponents' | 'textStyles'> & {
+  path: string;
+  openWindow?: (id: string) => void;
+};
+
+const renderBlocks = (blocks: BookContentDocument['content'], context: RenderBlocksContext) => {
+  return blocks.map((node, index) => {
+    if (node.type === 'storyWindow') {
+      return null;
+    }
+
+    return renderNode({
+      ...context,
+      node,
+      key: index,
+      path: `${context.path}.content[${index}]`,
+    });
+  });
+};
+
+type PageWindowsProps = {
+  definitions: ReadonlyMap<string, BookStoryWindowNode>;
+  content: BookContentDocument['content'];
+  context: RenderBlocksContext;
+};
+
+const PageWindows = ({
+  definitions,
+  content,
+  context,
+}: PageWindowsProps) => {
+  const { open } = useStoryWindowActions();
+
+  const openWindow = (id: string) => {
+    open({
+      kind: 'content',
+      contentId: id,
+      canClose: true,
+    });
+  };
+
+  const resolveContent = (id: string): StoryWindowContent => {
+    const definition = definitions.get(id);
+
+    if (!definition) {
+      throw new Error(`Unknown story window "${id}" on this page`);
+    }
+
+    const path = `${context.path}.storyWindow[${id}]`;
+    const children = renderBlocks(definition.content, { ...context, path });
+
+    return { title: definition.attrs.title, children };
+  };
+
+  return (
+    <>
+      {renderBlocks(content, { ...context, openWindow })}
+      <StoryWindowHost resolveContent={resolveContent} />
+    </>
+  );
 };
 
 export const BookPage = ({
@@ -36,22 +108,34 @@ export const BookPage = ({
     },
   });
 
-  const content = document.content ?? [];
+  const definitions = new Map<string, BookStoryWindowNode>();
+
+  for (const node of document.content) {
+    if (node.type === 'storyWindow') {
+      definitions.set(node.attrs.id, node);
+    }
+  }
+
+  const context = {
+    path: documentPath,
+    customComponents,
+    bookRuntime,
+    textStyles,
+  };
+
+  let children: ReactNode;
+
+  if (definitions.size) {
+    children = (
+      <PageWindows definitions={definitions} content={document.content} context={context} />
+    );
+  } else {
+    children = renderBlocks(document.content, context);
+  }
 
   return (
     <div data-page-content-id={pageId}>
-      {content.map((nodeCur, index) => {
-        const nodePath = `${documentPath}.content[${index}]`;
-
-        return renderNode({
-          node: nodeCur,
-          key: index,
-          customComponents,
-          bookRuntime,
-          textStyles,
-          path: nodePath,
-        });
-      })}
+      {children}
     </div>
   );
 };

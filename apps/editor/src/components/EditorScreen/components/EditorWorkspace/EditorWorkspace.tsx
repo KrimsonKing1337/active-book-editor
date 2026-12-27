@@ -1,6 +1,7 @@
 import {
   type KeyboardEvent,
   type ReactNode,
+  Fragment,
 
   useCallback,
   useEffect,
@@ -8,7 +9,11 @@ import {
   useState,
 } from 'react';
 
-import { EditorContent, useEditor } from '@tiptap/react';
+import {
+  EditorContent,
+  useEditor,
+  useEditorState,
+} from '@tiptap/react';
 
 import classNames from 'classnames';
 
@@ -21,6 +26,8 @@ import type { BookProject, PendingLocalProject } from '@project/@types';
 
 import { ContentError } from '@components/ContentError';
 import { MediaInsert } from '@components/MediaInsert';
+import { WindowAuthoring } from '@components/StoryWindows/WindowAuthoring';
+import { windowEditingKey } from '@components/StoryWindows/extensions';
 
 import { Pages, PageChangeDialog } from '../Pages';
 import { PreviewSample, VisualBookPreview } from '../VisualBookPreview';
@@ -118,6 +125,11 @@ export const EditorWorkspace = () => {
       },
     },
   });
+
+  const isEditingWindow = useEditorState({
+    editor,
+    selector: ({ editor: current }) => Boolean(current && windowEditingKey.getState(current.state)),
+  }) ?? false;
 
   useEffect(() => {
     localStorage.setItem(SHOW_NARRATIVE_STORAGE_KEY, String(showNarrative));
@@ -401,8 +413,9 @@ export const EditorWorkspace = () => {
     onToggleFrameEffects: () => setShowFrameEffects((visible) => !visible),
   };
 
+  const narrativeControlsDisabled = buttonIsDisabled || isIsolated;
   const headerInsertControls = {
-    disabled: buttonIsDisabled || isIsolated,
+    disabled: narrativeControlsDisabled || isEditingWindow,
     onInsertTextBlock: handleInsertTextBlock,
     onInsertCarousel: () => editor?.commands.insertCarousel(),
   };
@@ -411,22 +424,20 @@ export const EditorWorkspace = () => {
 
   if (editor) {
     const key = `${session}:${activePage.id}`;
-    const disabled = headerInsertControls.disabled || !showNarrative;
+    const disabled = narrativeControlsDisabled || !showNarrative;
 
     textFormatting = (
-      <TextFormatting
-        key={key}
-        editor={editor}
-        disabled={disabled}
-        catalog={textPresetCatalog}
-      />
+      <Fragment key={key}>
+        <TextFormatting editor={editor} disabled={disabled} catalog={textPresetCatalog} />
+        <WindowAuthoring editor={editor} disabled={disabled} />
+      </Fragment>
     );
   }
 
   const headerLibraryControls = {
     definitions: customComponentDefinitions,
     disabled: buttonIsDisabled,
-    insertDisabled: isIsolated,
+    insertDisabled: isIsolated || isEditingWindow,
     onImport: handleImportCustomComponents,
     onInsertComponent: handleInsertCustomComponent,
   };
