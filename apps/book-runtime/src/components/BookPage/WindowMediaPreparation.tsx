@@ -28,12 +28,12 @@ export const WindowMediaPreparation = ({ definitions }: WindowMediaPreparationPr
     sources.set(`${kind}:${src}`, { kind, src });
   };
 
-  for (const window of definitions.values()) {
-    for (const node of contentMediaNodes(window.content)) {
-      add(node.type, node.attrs.src);
+  for (const windowCur of definitions.values()) {
+    for (const nodeCur of contentMediaNodes(windowCur.content)) {
+      add(nodeCur.type, nodeCur.attrs.src);
 
-      if (node.type === 'video' && node.attrs.poster) {
-        add('image', node.attrs.poster);
+      if (nodeCur.type === 'video' && nodeCur.attrs.poster) {
+        add('image', nodeCur.attrs.poster);
       }
     }
   }

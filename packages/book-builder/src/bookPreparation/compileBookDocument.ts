@@ -41,7 +41,9 @@ export const compilePageDocument = (
 
   const referencedWindows = new Set<string>();
 
-  assertContentDocument(document, { path, onWindowReference: (id) => referencedWindows.add(id) });
+  const onWindowReference = (id: string) => referencedWindows.add(id);
+
+  assertContentDocument(document, { path, onWindowReference });
 
   if (document.attrs !== undefined) {
     if (!isRecord(document.attrs)) {
@@ -51,8 +53,8 @@ export const compilePageDocument = (
     assertPageEffectAttributes(document.attrs, `${path}.attrs`);
   }
 
-  const content = document.content.filter((node) => {
-    return node.type !== 'storyWindow' || referencedWindows.has(node.attrs.id);
+  const content = document.content.filter((nodeCur) => {
+    return nodeCur.type !== 'storyWindow' || referencedWindows.has(nodeCur.attrs.id);
   });
 
   return { type: 'doc', content };

@@ -126,7 +126,7 @@ export const EditorWorkspace = () => {
     },
   });
 
-  const editingWindowId = useEditorState({
+  const editorState = useEditorState({
     editor,
     selector: ({ editor: current }) => {
       if (!current) {
@@ -137,7 +137,9 @@ export const EditorWorkspace = () => {
 
       return windowEditing?.id ?? null;
     },
-  }) ?? null;
+  });
+
+  const editingWindowId = editorState ?? null;
 
   useEffect(() => {
     localStorage.setItem(SHOW_NARRATIVE_STORAGE_KEY, String(showNarrative));

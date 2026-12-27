@@ -221,7 +221,8 @@ const assertNode = (value: unknown, options: AssertNodeOptions): MarkedAction | 
       continue;
     }
 
-    const hasText = isRecord(child) && child.type === 'text' && typeof child.text === 'string' && !!child.text.trim();
+    const text = isRecord(child) && child.type === 'text' ? child.text : undefined;
+    const hasText = typeof text === 'string' && !!text.trim();
 
     if (run?.attrs.id === action.attrs.id) {
       if (run.attrs.windowId !== action.attrs.windowId) {

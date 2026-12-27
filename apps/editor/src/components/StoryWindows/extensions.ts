@@ -120,7 +120,11 @@ export const StoryWindowEditing = Extension.create({
     const deleteSelectedBlock = () => {
       const { selection } = this.editor.state;
 
-      if (!this.editor.isEditable || !(selection instanceof NodeSelection) || !selectedStoryWindow(selection)) {
+      const isEditable = this.editor.isEditable;
+      const isSelection = selection instanceof NodeSelection;
+      const isSelected = selectedStoryWindow(selection);
+
+      if (!isEditable || !isSelection || !isSelected) {
         return false;
       }
 
@@ -160,7 +164,14 @@ export const StoryWindowEditing = Extension.create({
         const first = Selection.findFrom(state.doc.resolve(start), 1, true);
         const last = Selection.findFrom(state.doc.resolve(end), -1, true);
 
-        if (first && last && first.from >= start && last.to <= end && first.from <= last.to) {
+        if (!first || !last) {
+          return true;
+        }
+
+        const isWithinBounds = first.from >= start && last.to <= end;
+        const isValidRange = first.from <= last.to;
+
+        if (isWithinBounds && isValidRange) {
           const selection = TextSelection.create(state.doc, first.from, last.to);
 
           view.dispatch(state.tr.setSelection(selection));

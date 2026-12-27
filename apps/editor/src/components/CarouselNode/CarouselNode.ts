@@ -61,8 +61,8 @@ export const CarouselNode = Node.create({
         }
 
         const slide = { type: 'carouselSlide', content: [{ type: 'paragraph' }] };
-
         const content = { type: this.name, content: [slide, slide] };
+
         const appendAt = getWindowBlockInsertionPosition(props.tr.selection);
 
         if (appendAt !== undefined) {

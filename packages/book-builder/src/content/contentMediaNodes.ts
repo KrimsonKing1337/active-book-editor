@@ -8,13 +8,13 @@ import type {
 type MediaContainerChild = BookContentDocument['content'][number] | BookCarouselSlideNode;
 
 export function* contentMediaNodes(nodes: readonly MediaContainerChild[]): Generator<BookImageNode | BookVideoNode> {
-  for (const node of nodes) {
-    const { type } = node;
+  for (const nodeCur of nodes) {
+    const { type } = nodeCur;
 
     if (type === 'image' || type === 'video') {
-      yield node;
+      yield nodeCur;
     } else if (type === 'carousel' || type === 'carouselSlide' || type === 'storyWindow') {
-      yield* contentMediaNodes(node.content);
+      yield* contentMediaNodes(nodeCur.content);
     }
   }
 }

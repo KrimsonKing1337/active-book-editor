@@ -12,15 +12,15 @@ export const contentAssetPaths = (book: Pick<BookDocument, 'pages'>): readonly s
 
     assertContentDocument(document, { path, onWindowReference: (id) => referencedWindows.add(id) });
 
-    const content = document.content.filter((node) => {
-      return node.type !== 'storyWindow' || referencedWindows.has(node.attrs.id);
+    const content = document.content.filter((nodeCur) => {
+      return nodeCur.type !== 'storyWindow' || referencedWindows.has(nodeCur.attrs.id);
     });
 
-    for (const node of contentMediaNodes(content)) {
-      paths.add(node.attrs.src);
+    for (const nodeCur of contentMediaNodes(content)) {
+      paths.add(nodeCur.attrs.src);
 
-      if (node.type === 'video' && node.attrs.poster) {
-        paths.add(node.attrs.poster);
+      if (nodeCur.type === 'video' && nodeCur.attrs.poster) {
+        paths.add(nodeCur.attrs.poster);
       }
     }
   }

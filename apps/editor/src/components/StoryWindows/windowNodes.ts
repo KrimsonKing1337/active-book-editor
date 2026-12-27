@@ -9,7 +9,15 @@ export const documentReplacement = 'activeBook:replacePageDocument';
 export const windowRemoval = 'activeBook:removeWindow';
 
 export const selectedStoryWindow = ({ $from, $to }: Selection): ProseMirrorNode | undefined => {
-  if ($from.depth < 1 || $to.depth < 1 || $from.before(1) !== $to.before(1)) {
+  const hasTopLevelNodes = $from.depth >= 1 && $to.depth >= 1;
+
+  if (!hasTopLevelNodes) {
+    return;
+  }
+
+  const isSameTopLevelNode = $from.before(1) === $to.before(1);
+
+  if (!isSameTopLevelNode) {
     return;
   }
 
@@ -21,7 +29,10 @@ export const selectedStoryWindow = ({ $from, $to }: Selection): ProseMirrorNode 
 };
 
 export const getWindowBlockInsertionPosition = (selection: Selection): number | undefined => {
-  if (selection instanceof NodeSelection && selectedStoryWindow(selection)) {
+  const isSelection = selection instanceof NodeSelection;
+  const isSelected = selectedStoryWindow(selection);
+
+  if (isSelection && isSelected) {
     return selection.to;
   }
 };
