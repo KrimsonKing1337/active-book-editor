@@ -1,0 +1,33 @@
+@use '@styles/controls';
+
+:global(.tiptap) > [data-story-window]:not([data-story-window-visible]),
+:global(.tiptap)[data-editing-story-window] > :not([data-story-window-visible]) {
+  display: none;
+}
+
+:global(.tiptap) [data-text-action] {
+  text-decoration: underline dotted;
+}
+
+.WindowControls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+
+  button {
+    @include controls.button;
+  }
+
+  input,
+  select {
+    max-width: 13em;
+    @include controls.inline-editor-surface;
+  }
+
+  & > label {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+  }
+}

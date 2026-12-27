@@ -159,7 +159,7 @@ describe('diagnostic paths', () => {
             {
               type: 'text',
               text: 'Unknown',
-              marks: [{ type: 'textAction' }],
+              marks: [{ type: 'missingMark' }],
             },
           ],
         },
@@ -167,7 +167,7 @@ describe('diagnostic paths', () => {
     };
 
     expect(() => compilePageDocument(document, 'pages[0].document'))
-      .toThrow('pages[0].document.content[0].content[0].marks[0]: unknown mark "textAction"');
+      .toThrow('pages[0].document.content[0].content[0].marks[0]: unknown mark "missingMark"');
   });
 
   test.each([

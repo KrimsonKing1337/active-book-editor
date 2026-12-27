@@ -1,7 +1,9 @@
 import type { Range, RawCommands } from '@tiptap/core';
 
 import { commands, Extension } from '@tiptap/core';
-import { Plugin } from '@tiptap/pm/state';
+import { Plugin, PluginKey } from '@tiptap/pm/state';
+
+import { documentReplacement } from '@components/StoryWindows/windowNodes';
 
 import {
   clipboardGuards,
@@ -10,6 +12,8 @@ import {
   validateInput,
   validateRange,
 } from './utils';
+
+export const contentValidationKey = new PluginKey('contentValidation');
 
 // Validate the source before ProseMirror fitting can lift or discard forbidden containers.
 export const ContentValidation = Extension.create({
@@ -63,7 +67,13 @@ export const ContentValidation = Extension.create({
             errorOnInvalidContent: true,
           });
 
-          return command(props);
+          const replaced = command(props);
+
+          if (replaced) {
+            props.tr.setMeta(documentReplacement, true);
+          }
+
+          return replaced;
         } catch (error) {
           if (props.dispatch) {
             reportContentError(props.editor, error);
@@ -83,6 +93,7 @@ export const ContentValidation = Extension.create({
 
     return [
       new Plugin({
+        key: contentValidationKey,
         filterTransaction(transaction, state) {
           if (!transaction.docChanged) {
             return true;

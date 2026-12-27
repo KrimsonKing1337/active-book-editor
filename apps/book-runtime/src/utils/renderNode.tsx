@@ -25,6 +25,7 @@ import { type TextPresetStyles, assertContentNode } from '@active-book/book-buil
 import { ContentMedia } from '../components/ContentMedia';
 
 import { renderMarks } from './renderMarks';
+import { renderTextActions } from './renderTextActions';
 
 type RenderNodeParams = {
   node: unknown;
@@ -32,6 +33,7 @@ type RenderNodeParams = {
   customComponents: Record<string, ComponentType>;
   bookRuntime: BookRuntime;
   textStyles?: TextPresetStyles;
+  openWindow?: (id: string) => void;
   path?: string;
 };
 
@@ -46,6 +48,7 @@ const renderValidatedNode = ({
   customComponents,
   bookRuntime,
   textStyles,
+  openWindow,
   path,
 }: ValidatedNodeParams): ReactNode => {
   if (node.type === 'text') {
@@ -103,7 +106,7 @@ const renderValidatedNode = ({
 
   const content = node.content ?? [];
 
-  const children = content.map((childCur, index) => {
+  let children = content.map((childCur, index) => {
     const childPath = `${path}.content[${index}]`;
 
     return renderValidatedNode({
@@ -112,9 +115,20 @@ const renderValidatedNode = ({
       customComponents,
       bookRuntime,
       textStyles,
+      openWindow,
       path: childPath,
     });
   });
+
+  const isTextBlock = node.type === 'paragraph' || node.type === 'heading';
+
+  if (openWindow && isTextBlock && node.content) {
+    children = renderTextActions({
+      content: node.content,
+      children,
+      openWindow,
+    });
+  }
 
   if (node.type === 'carousel') {
     return (

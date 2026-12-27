@@ -1,7 +1,12 @@
-import type { BookTextMark, BookTextStyleAttributes } from '@active-book/types';
+import type {
+  BookTextActionAttributes,
+  BookTextMark,
+  BookTextStyleAttributes,
+} from '@active-book/types';
 
 import { isRecord } from '../effects/utils';
 
+import { assertTextActionAttributes } from './storyWindows';
 import { assertTextStyleOverrides } from './textStyle';
 import { isTextPresetId } from './textPresets';
 import { fail } from './utils';
@@ -75,6 +80,18 @@ const assertMark: (
     return;
   }
 
+  if (value.type === 'textAction') {
+    for (const keyCur of Object.keys(value)) {
+      if (keyCur !== 'type' && keyCur !== 'attrs') {
+        fail(`${path}.${keyCur}`, 'unknown textAction field');
+      }
+    }
+
+    assertTextActionAttributes(value.attrs, `${path}.attrs`);
+
+    return;
+  }
+
   if (value.type === 'textStyle') {
     const { attrs } = value;
 
@@ -108,11 +125,26 @@ const assertMark: (
   }
 };
 
-export const assertMarks = (value: unknown, options: {
+type AssertMarksOptions = {
   path: string;
   onPreset?: TextPresetReference;
-}): void => {
-  const { path, onPreset } = options;
+  allowAction?: boolean;
+};
+
+export type MarkedAction = {
+  attrs: BookTextActionAttributes;
+  path: string;
+};
+
+export const assertMarks = (
+  value: unknown,
+  options: AssertMarksOptions,
+): MarkedAction | undefined => {
+  const {
+    path,
+    onPreset,
+    allowAction = true,
+  } = options;
 
   if (value === undefined) {
     return;
@@ -123,6 +155,7 @@ export const assertMarks = (value: unknown, options: {
   }
 
   const types = new Set<string>();
+  let action: MarkedAction | undefined;
 
   for (const [index, mark] of value.entries()) {
     const markPath = `${path}[${index}]`;
@@ -138,9 +171,23 @@ export const assertMarks = (value: unknown, options: {
     if (mark.type === 'textStyle' && mark.attrs.presetId !== null) {
       onPreset?.(mark.attrs.presetId, `${markPath}.attrs.presetId`);
     }
+
+    if (mark.type === 'textAction') {
+      if (!allowAction) {
+        fail(markPath, 'textAction is not allowed inside a story window');
+      }
+
+      action = { attrs: mark.attrs, path: markPath };
+    }
   }
 
   if (types.has('code') && types.size > 1) {
     fail(path, 'code excludes other marks in the standard TipTap schema');
   }
+
+  if (action && types.has('link')) {
+    fail(action.path, 'textAction cannot overlap a link');
+  }
+
+  return action;
 };

@@ -93,6 +93,7 @@ export const renderMarks = (content: ReactNode, { marks, textStyles }: RenderMar
 
         break;
       case 'textStyle':
+      case 'textAction':
         break;
       case 'link': {
         const { attrs } = mark;
