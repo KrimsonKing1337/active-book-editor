@@ -1,10 +1,12 @@
-import type { BookContentNode } from '@active-book/types';
+import type { BookCarouselSlideNode, BookContentDocument } from '@active-book/types';
 
 import type { BookDocument } from '../book';
 
 import { assertContentDocument } from '../content';
 
-const collect = (nodes: readonly BookContentNode[], paths: Set<string>): void => {
+type AssetSourceNode = BookContentDocument['content'][number] | BookCarouselSlideNode;
+
+const collect = (nodes: readonly AssetSourceNode[], paths: Set<string>): void => {
   for (const nodeCur of nodes) {
     const { type } = nodeCur;
 
