@@ -1,9 +1,30 @@
 import type { Node as ProseMirrorNode } from '@tiptap/pm/model';
+import type { Selection } from '@tiptap/pm/state';
+
+import { NodeSelection } from '@tiptap/pm/state';
 
 import type { BookStoryWindowNode } from '@active-book/types';
 
 export const documentReplacement = 'activeBook:replacePageDocument';
 export const windowRemoval = 'activeBook:removeWindow';
+
+export const selectedStoryWindow = ({ $from, $to }: Selection): ProseMirrorNode | undefined => {
+  if ($from.depth < 1 || $to.depth < 1 || $from.before(1) !== $to.before(1)) {
+    return;
+  }
+
+  const window = $from.node(1);
+
+  if (window.type.name === 'storyWindow') {
+    return window;
+  }
+};
+
+export const getWindowBlockInsertionPosition = (selection: Selection): number | undefined => {
+  if (selection instanceof NodeSelection && selectedStoryWindow(selection)) {
+    return selection.to;
+  }
+};
 
 export type WindowPosition = {
   node: ProseMirrorNode;

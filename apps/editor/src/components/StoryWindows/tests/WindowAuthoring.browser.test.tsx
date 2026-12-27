@@ -165,11 +165,11 @@ test('protects definitions from accidental deletion and limits select-all to the
   await control('Текстовые окна').click();
   await control('Редактировать окно').click();
 
-  const image = editor.schema.nodes.image.create({ src: 'assets/image.svg', alt: 'Image' });
-  const insertImage = editor.state.tr.replaceSelectionWith(image);
+  const component = editor.schema.nodes.coreComponent.create({ name: 'Counter' });
+  const insertComponent = editor.state.tr.replaceSelectionWith(component);
 
-  expect(insertImage.docChanged).toBe(true);
-  editor.view.dispatch(insertImage);
+  expect(insertComponent.docChanged).toBe(true);
+  editor.view.dispatch(insertComponent);
   expect(editor.getJSON()).toEqual(before);
 
   await userEvent.keyboard('{Control>}a{/Control}');

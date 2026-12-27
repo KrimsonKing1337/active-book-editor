@@ -17,6 +17,26 @@ import { chromium } from 'playwright';
 
 export const repoRoot = fileURLToPath(new URL('../../', import.meta.url));
 
+export const holdResource = async (page: Page, pattern: string) => {
+  let markRequested!: () => void;
+  let release!: () => void;
+
+  const requested = new Promise<void>((resolve) => {
+    markRequested = resolve;
+  });
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+
+  await page.route(pattern, async (route) => {
+    markRequested();
+    await gate;
+    await route.continue();
+  });
+
+  return { requested, release };
+};
+
 export const prepareMediaProject = async (context: TestContext) => {
   const root = await mkdtemp(path.join(tmpdir(), 'active-book-media-'));
   context.after(() => rm(root, { recursive: true, force: true }));

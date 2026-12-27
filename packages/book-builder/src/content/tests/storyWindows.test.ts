@@ -1,8 +1,9 @@
 import { expect, test } from 'vitest';
 
 import example from '../../../../../tests/fixtures/story-window.json';
+import mediaExample from '../../../../../tests/fixtures/story-window-media.json';
 
-import { compileBookDocument } from '../../bookPreparation';
+import { compileBookDocument, contentAssetPaths } from '../../bookPreparation';
 
 import { assertContentDocument } from '../content';
 
@@ -30,6 +31,23 @@ test('preserves the declarative example through compilation', () => {
   const built = compileBookDocument(example);
 
   expect(built.pages[0].document).toEqual(example.pages[0].document);
+});
+
+test('compiles media windows and collects sources and posters from all reachable slides', () => {
+  const built = compileBookDocument(mediaExample);
+  const { content } = mediaExample.pages[0].document;
+
+  expect(built.pages[0].document.content).toEqual(content.slice(0, -1));
+  expect(contentAssetPaths(built)).toEqual([
+    'assets/wide.svg',
+    'assets/portrait.svg',
+    'assets/movie.webm',
+    'assets/video-poster.svg',
+    'assets/gallery.svg',
+    'assets/gallery.webm',
+    'assets/gallery-poster.svg',
+  ]);
+  expect(content.at(-1)).toMatchObject({ type: 'storyWindow', attrs: { id: 'draft' } });
 });
 
 test('does not resolve a phrase against a window on another page', () => {
@@ -107,7 +125,7 @@ test('rejects definitions in the narrative, in a slide, or without visible page 
     .toThrow('content[0].content[0].content[0]: storyWindow definitions are only allowed');
 });
 
-test('only accepts text blocks and lists with independent presentation inside windows', () => {
+test('rejects empty windows, custom components, nested definitions and actions inside windows', () => {
   const list = {
     type: 'bulletList',
     content: [
@@ -119,11 +137,16 @@ test('only accepts text blocks and lists with independent presentation inside wi
   };
 
   expect(() => validate([paragraph, { ...definition, content: [] }]))
-    .toThrow('content[1].content: story window requires at least one text block or list');
+    .toThrow('content[1].content: story window requires at least one block');
   expect(() => validate([paragraph, { ...definition, content: [definition] }]))
     .toThrow('content[1].content[0]: storyWindow definitions are only allowed');
-  expect(() => validate([paragraph, { ...definition, content: [{ type: 'image' }] }]))
-    .toThrow('content[1].content[0]: node "image" is not allowed in windowBlock content');
+  const component = { type: 'coreComponent', attrs: { name: 'Counter' } };
+  const carousel = { type: 'carousel', content: [{ type: 'carouselSlide', content: [component] }] };
+
+  expect(() => validate([paragraph, { ...definition, content: [component] }]))
+    .toThrow('content[1].content[0]: coreComponent is not allowed inside a story window');
+  expect(() => validate([paragraph, { ...definition, content: [carousel] }]))
+    .toThrow('content[1].content[0].content[0].content[0]: coreComponent is not allowed inside a story window');
   expect(() => validate([paragraph, { ...definition, content: [list] }]))
     .toThrow('content[1].content[0].content[0].content[0].content[0].marks[0]: textAction is not allowed');
 });

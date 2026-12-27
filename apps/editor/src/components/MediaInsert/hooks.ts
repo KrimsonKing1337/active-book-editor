@@ -12,6 +12,7 @@ import type { ProjectFileHandle } from '@project/@types/fileSystemAccess';
 import { isAbortError } from '@project/errors';
 
 import type { MediaKind } from '../MediaNode/utils';
+import { getWindowBlockInsertionPosition } from '../StoryWindows/windowNodes';
 
 import {
   assertMediaFile,
@@ -23,6 +24,7 @@ type MediaImportOptions = {
   editor: Editor | null;
   project: BookProject | null;
   scope: string;
+  windowId?: string | null;
 };
 
 type ImportSource = {
@@ -41,6 +43,7 @@ export const useMediaImport = (options: MediaImportOptions) => {
     editor,
     project,
     scope,
+    windowId,
   } = options;
 
   useLayoutEffect(() => {
@@ -48,6 +51,7 @@ export const useMediaImport = (options: MediaImportOptions) => {
       editor,
       project,
       scope,
+      windowId,
     };
 
     setImporting(false);
@@ -60,6 +64,7 @@ export const useMediaImport = (options: MediaImportOptions) => {
     editor,
     project,
     scope,
+    windowId,
   ]);
 
   const isCurrent = (owner: MediaImportOptions): boolean => {
@@ -72,8 +77,9 @@ export const useMediaImport = (options: MediaImportOptions) => {
     const editorIsEqual = active.editor === owner.editor;
     const projectIsEqual = active.project === owner.project;
     const scopeIsEqual = active.scope === owner.scope;
+    const windowIsEqual = active.windowId === owner.windowId;
 
-    return editorIsEqual && projectIsEqual && scopeIsEqual;
+    return editorIsEqual && projectIsEqual && scopeIsEqual && windowIsEqual;
   };
 
   const importFile = async (source: ImportSource, owner = options) => {
@@ -95,16 +101,26 @@ export const useMediaImport = (options: MediaImportOptions) => {
           attrs: { src },
         };
 
-        const chain = owner.editor.chain().focus().insertContent(content);
+        const { selection } = owner.editor.state;
+        const chain = owner.editor.chain().focus();
+        const appendAt = getWindowBlockInsertionPosition(selection);
 
-        const chainedContent = chain.command(({ commands }) => {
-          // An atom at a block edge needs a caret paragraph; within text it is already available.
-          commands.createParagraphNear();
+        if (appendAt !== undefined) {
+          chain.insertContentAt(appendAt, content);
+        } else {
+          chain.insertContent(content);
+        }
 
-          return true;
-        });
+        if (!owner.windowId) {
+          chain.command(({ commands }) => {
+            // Page-level media needs a caret paragraph when inserted at a block edge.
+            commands.createParagraphNear();
 
-        const inserted = chainedContent.run();
+            return true;
+          });
+        }
+
+        const inserted = chain.run();
 
         if (!inserted) {
           throw new Error('Не удалось вставить медиа в выбранное место документа');

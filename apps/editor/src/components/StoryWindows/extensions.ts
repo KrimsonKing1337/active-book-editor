@@ -13,6 +13,7 @@ import { Slice } from '@tiptap/pm/model';
 import {
   Plugin,
   PluginKey,
+  NodeSelection,
   Selection,
   TextSelection,
 } from '@tiptap/pm/state';
@@ -22,6 +23,7 @@ import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import {
   documentReplacement,
   getWindowPositions,
+  selectedStoryWindow,
   windowRemoval,
 } from './windowNodes';
 
@@ -50,7 +52,7 @@ export const TextAction = Mark.create({
 
 export const StoryWindow = Node.create({
   name: 'storyWindow',
-  content: '(paragraph | heading | bulletList | orderedList)+',
+  content: '(paragraph | heading | bulletList | orderedList | image | video | carousel)+',
   defining: true,
   isolating: true,
   selectable: false,
@@ -115,7 +117,23 @@ export const StoryWindowEditing = Extension.create({
   name: 'storyWindowEditing',
 
   addKeyboardShortcuts() {
+    const deleteSelectedBlock = () => {
+      const { selection } = this.editor.state;
+
+      if (!this.editor.isEditable || !(selection instanceof NodeSelection) || !selectedStoryWindow(selection)) {
+        return false;
+      }
+
+      return this.editor.commands.command(({ tr, commands }) => {
+        closeHistory(tr);
+
+        return commands.deleteSelection();
+      });
+    };
+
     return {
+      Backspace: deleteSelectedBlock,
+      Delete: deleteSelectedBlock,
       'Mod-a': () => {
         const { state, view } = this.editor;
 
@@ -142,7 +160,7 @@ export const StoryWindowEditing = Extension.create({
         const first = Selection.findFrom(state.doc.resolve(start), 1, true);
         const last = Selection.findFrom(state.doc.resolve(end), -1, true);
 
-        if (first && last && first.from <= last.to) {
+        if (first && last && first.from >= start && last.to <= end && first.from <= last.to) {
           const selection = TextSelection.create(state.doc, first.from, last.to);
 
           view.dispatch(state.tr.setSelection(selection));
@@ -176,15 +194,9 @@ export const StoryWindowEditing = Extension.create({
               return null;
             }
 
-            const { $from, $to } = transaction.selection;
+            const window = selectedStoryWindow(transaction.selection);
 
-            if ($from.depth < 2 || $to.depth < 2) {
-              return null;
-            }
-
-            const window = $from.node(1);
-
-            if (window.type.name !== 'storyWindow' || $to.node(1) !== window) {
+            if (!window) {
               return null;
             }
 

@@ -2,6 +2,7 @@ import { Node } from '@tiptap/core';
 import { ReactNodeViewRenderer } from '@tiptap/react';
 
 import { reportContentError } from '../ContentValidation';
+import { getWindowBlockInsertionPosition } from '../StoryWindows/windowNodes';
 
 import { CarouselNodeView } from './CarouselNodeView';
 import { changeSlides, selectSlide } from './commands';
@@ -61,7 +62,14 @@ export const CarouselNode = Node.create({
 
         const slide = { type: 'carouselSlide', content: [{ type: 'paragraph' }] };
 
-        return props.commands.insertContent({ type: this.name, content: [slide, slide] });
+        const content = { type: this.name, content: [slide, slide] };
+        const appendAt = getWindowBlockInsertionPosition(props.tr.selection);
+
+        if (appendAt !== undefined) {
+          return props.commands.insertContentAt(appendAt, content);
+        }
+
+        return props.commands.insertContent(content);
       },
       selectCarouselSlide: (position, index) => (props) => {
         return selectSlide(props, { position, index });

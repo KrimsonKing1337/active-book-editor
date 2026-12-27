@@ -84,7 +84,7 @@ const assertNode = (value: unknown, options: AssertNodeOptions): MarkedAction | 
   const wrongListItem = location === 'listItem' && !isListItem;
   const wrongListParagraph = location === 'listParagraph' && type !== 'paragraph';
   const wrongListItemBlock = location === 'listItemBlock' && !isRestrictedBlock;
-  const wrongWindowBlock = location === 'windowBlock' && !isRestrictedBlock;
+  const wrongWindowBlock = location === 'windowBlock' && !isBlock;
 
   const isWrongLocation = wrongInline || wrongBlock || wrongSlide || wrongSlideBlock ||
     wrongListItem || wrongListParagraph || wrongListItemBlock || wrongWindowBlock;
@@ -161,6 +161,10 @@ const assertNode = (value: unknown, options: AssertNodeOptions): MarkedAction | 
   }
 
   if (type === 'coreComponent') {
+    if (insideWindow) {
+      fail(path, 'coreComponent is not allowed inside a story window');
+    }
+
     const attrs = value.attrs;
 
     if (!isRecord(attrs) || typeof attrs.name !== 'string' || !attrs.name.trim()) {
@@ -240,7 +244,8 @@ export function assertContentNode(value: unknown, path = 'node'): asserts value 
 
 type AssertDocumentOptions = {
   path: string;
-  onPreset: TextPresetReference;
+  onPreset?: TextPresetReference;
+  onWindowReference?: (windowId: string) => void;
 };
 
 export function assertContentDocument(
@@ -249,12 +254,14 @@ export function assertContentDocument(
 ): asserts value is BookContentDocument {
   let path: string;
   let onPreset: TextPresetReference | undefined;
+  let onWindowReference: AssertDocumentOptions['onWindowReference'];
 
   if (typeof options === 'string') {
     path = options;
   } else {
     path = options.path;
     onPreset = options.onPreset;
+    onWindowReference = options.onWindowReference;
   }
 
   if (!isRecord(value) || value.type !== 'doc') {
@@ -307,7 +314,7 @@ export function assertContentDocument(
       }
 
       if (!Array.isArray(child.content) || !child.content.length) {
-        fail(`${childPath}.content`, 'story window requires at least one text block or list');
+        fail(`${childPath}.content`, 'story window requires at least one block');
       }
 
       for (const [blockIndex, block] of child.content.entries()) {
@@ -340,5 +347,7 @@ export function assertContentDocument(
     if (!windowIds.has(attrs.windowId)) {
       fail(`${actionPath}.attrs.windowId`, `unknown story window "${attrs.windowId}" on this page`);
     }
+
+    onWindowReference?.(attrs.windowId);
   }
 }
