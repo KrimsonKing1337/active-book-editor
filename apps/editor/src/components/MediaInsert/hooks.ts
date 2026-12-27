@@ -37,7 +37,7 @@ export const useMediaImport = (options: MediaImportOptions) => {
   const [isImporting, setImporting] = useState(false);
   const [error, setError] = useState('');
 
-  const current = useRef<MediaImportOptions | null>(options);
+  const ownerRef = useRef<MediaImportOptions | null>(null);
 
   const {
     editor,
@@ -47,7 +47,8 @@ export const useMediaImport = (options: MediaImportOptions) => {
   } = options;
 
   useLayoutEffect(() => {
-    current.current = {
+    // Each editing session owns its imports, even when returning to the same window ID.
+    ownerRef.current = {
       editor,
       project,
       scope,
@@ -58,7 +59,7 @@ export const useMediaImport = (options: MediaImportOptions) => {
     setError('');
 
     return () => {
-      current.current = null;
+      ownerRef.current = null;
     };
   }, [
     editor,
@@ -68,22 +69,11 @@ export const useMediaImport = (options: MediaImportOptions) => {
   ]);
 
   const isCurrent = (owner: MediaImportOptions): boolean => {
-    const active = current.current;
-
-    if (!active || owner.editor?.isDestroyed) {
-      return false;
-    }
-
-    const editorIsEqual = active.editor === owner.editor;
-    const projectIsEqual = active.project === owner.project;
-    const scopeIsEqual = active.scope === owner.scope;
-    const windowIsEqual = active.windowId === owner.windowId;
-
-    return editorIsEqual && projectIsEqual && scopeIsEqual && windowIsEqual;
+    return ownerRef.current === owner && !owner.editor?.isDestroyed;
   };
 
-  const importFile = async (source: ImportSource, owner = options) => {
-    if (!owner.project || !owner.editor || !isCurrent(owner)) {
+  const importFile = async (source: ImportSource, owner = ownerRef.current) => {
+    if (!owner?.project || !owner.editor || !isCurrent(owner)) {
       return;
     }
 
@@ -142,7 +132,11 @@ export const useMediaImport = (options: MediaImportOptions) => {
       return false;
     }
 
-    const owner = options;
+    const owner = ownerRef.current;
+
+    if (!owner) {
+      return true;
+    }
 
     setImporting(true);
     setError('');

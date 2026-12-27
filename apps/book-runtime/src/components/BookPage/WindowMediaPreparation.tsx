@@ -9,7 +9,7 @@ type MediaSource = {
   src: string;
 };
 
-const PrepareSource = ({ kind, src }: MediaSource) => {
+const PrepareMediaSource = ({ kind, src }: MediaSource) => {
   usePageMediaSource(kind, src);
 
   return null;
@@ -22,7 +22,7 @@ type WindowMediaPreparationProps = {
 export const WindowMediaPreparation = ({ definitions }: WindowMediaPreparationProps) => {
   const sources = new Map<string, MediaSource>();
 
-  const add = (kind: MediaSource['kind'], path: string) => {
+  const addSource = (kind: MediaSource['kind'], path: string) => {
     const src = contentAssetUrl(path);
 
     sources.set(`${kind}:${src}`, { kind, src });
@@ -30,15 +30,15 @@ export const WindowMediaPreparation = ({ definitions }: WindowMediaPreparationPr
 
   for (const windowCur of definitions.values()) {
     for (const nodeCur of contentMediaNodes(windowCur.content)) {
-      add(nodeCur.type, nodeCur.attrs.src);
+      addSource(nodeCur.type, nodeCur.attrs.src);
 
       if (nodeCur.type === 'video' && nodeCur.attrs.poster) {
-        add('image', nodeCur.attrs.poster);
+        addSource('image', nodeCur.attrs.poster);
       }
     }
   }
 
   return Array.from(sources, ([key, source]) => (
-    <PrepareSource key={key} {...source} />
+    <PrepareMediaSource key={key} {...source} />
   ));
 };

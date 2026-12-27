@@ -121,10 +121,13 @@ export const StoryWindowEditing = Extension.create({
       const { selection } = this.editor.state;
 
       const isEditable = this.editor.isEditable;
-      const isSelection = selection instanceof NodeSelection;
-      const isSelected = selectedStoryWindow(selection);
+      const isNodeSelection = selection instanceof NodeSelection;
 
-      if (!isEditable || !isSelection || !isSelected) {
+      if (!isEditable || !isNodeSelection) {
+        return false;
+      }
+
+      if (!selectedStoryWindow(selection)) {
         return false;
       }
 

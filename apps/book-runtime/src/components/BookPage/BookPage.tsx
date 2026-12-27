@@ -37,7 +37,7 @@ type RenderBlocksContext = Pick<
 > & {
   path: string;
   openWindow?: (id: string) => void;
-  dialogCarouselSelect?: (index: number) => void;
+  onDialogSlideSelect?: (index: number) => void;
 };
 
 const renderBlocks = (
@@ -89,18 +89,19 @@ const PageWindows = ({
     }
 
     const path = `${context.path}.storyWindow[${id}]`;
+    const isSingleCarousel = definition.content.length === 1 && definition.content[0].type === 'carousel';
 
     return {
       title: definition.attrs.title,
       nodes: definition.content,
 
       render(onSelect) {
-        const dialogCarouselSelect = definition.content.length === 1 ? onSelect : undefined;
+        const onDialogSlideSelect = isSingleCarousel ? onSelect : undefined;
 
         return renderBlocks(definition.content, {
           ...context,
           path,
-          dialogCarouselSelect,
+          onDialogSlideSelect,
         });
       },
     };
@@ -109,7 +110,8 @@ const PageWindows = ({
   return (
     <>
       {renderBlocks(content, { ...context, openWindow })}
-      <WindowMediaPreparation definitions={definitions} /><StoryWindowHost resolveContent={resolveContent} />
+      <WindowMediaPreparation definitions={definitions} />
+      <StoryWindowHost resolveContent={resolveContent} />
     </>
   );
 };

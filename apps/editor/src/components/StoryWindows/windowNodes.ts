@@ -29,10 +29,11 @@ export const selectedStoryWindow = ({ $from, $to }: Selection): ProseMirrorNode 
 };
 
 export const getWindowBlockInsertionPosition = (selection: Selection): number | undefined => {
-  const isSelection = selection instanceof NodeSelection;
-  const isSelected = selectedStoryWindow(selection);
+  if (!(selection instanceof NodeSelection)) {
+    return;
+  }
 
-  if (isSelection && isSelected) {
+  if (selectedStoryWindow(selection)) {
     return selection.to;
   }
 };
