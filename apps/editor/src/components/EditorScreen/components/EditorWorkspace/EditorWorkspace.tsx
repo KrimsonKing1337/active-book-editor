@@ -126,20 +126,18 @@ export const EditorWorkspace = () => {
     },
   });
 
-  const editorState = useEditorState({
+  const isEditingWindow = useEditorState({
     editor,
     selector: ({ editor: current }) => {
       if (!current) {
         return false;
       }
 
-      const state = windowEditingKey.getState(current.state);
+      const windowEditing = windowEditingKey.getState(current.state);
 
-      return Boolean(state);
+      return Boolean(windowEditing);
     },
-  });
-
-  const isEditingWindow = editorState ?? false;
+  }) ?? false;
 
   useEffect(() => {
     localStorage.setItem(SHOW_NARRATIVE_STORAGE_KEY, String(showNarrative));

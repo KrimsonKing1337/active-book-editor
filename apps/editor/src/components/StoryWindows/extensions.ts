@@ -73,7 +73,7 @@ export const StoryWindow = Node.create({
 
 type WindowEditing = {
   id: string;
-  back: SelectionBookmark;
+  returnSelection: SelectionBookmark;
 };
 
 export const windowEditingKey = new PluginKey<WindowEditing | null>('storyWindowEditing');
@@ -84,7 +84,7 @@ type WindowEdit = {
   id: string;
 };
 
-const keepsHiddenBlocks = ({
+const preservesHiddenBlocks = ({
   before,
   after,
   id,
@@ -97,9 +97,9 @@ const keepsHiddenBlocks = ({
     const previous = before.child(index);
     const next = after.child(index);
 
-    const isEdited = previous.type.name === 'storyWindow' && previous.attrs.id === id;
+    const isEditedWindow = previous.type.name === 'storyWindow' && previous.attrs.id === id;
 
-    if (isEdited) {
+    if (isEditedWindow) {
       if (next.type !== previous.type || next.attrs.id !== id) {
         return false;
       }
@@ -191,16 +191,16 @@ export const StoryWindowEditing = Extension.create({
             const id: string = window.attrs.id;
 
             if (editing?.id === id) {
-              const back = editing.back.map(transaction.mapping);
+              const returnSelection = editing.returnSelection.map(transaction.mapping);
 
-              return { id, back };
+              return { id, returnSelection };
             }
 
             if (isHistoryTransaction(transaction)) {
-              const backRaw = editing?.back ?? previous.selection.getBookmark();
-              const back = backRaw.map(transaction.mapping);
+              const previousBookmark = editing?.returnSelection ?? previous.selection.getBookmark();
+              const returnSelection = previousBookmark.map(transaction.mapping);
 
-              return { id, back };
+              return { id, returnSelection };
             }
 
             return null;
@@ -213,26 +213,26 @@ export const StoryWindowEditing = Extension.create({
             next,
           ] = args;
 
-          const createdWindow = transactions.some((transactionCur) => {
+          const hasCreatedWindow = transactions.some((transactionCur) => {
             const meta = transactionCur.getMeta(windowEditingKey);
 
             return transactionCur.docChanged && meta;
           });
 
-          if (createdWindow) {
+          if (hasCreatedWindow) {
             // The first keystroke inside the new window must be a separate undo step.
             return closeHistory(next.tr);
           }
         },
         filterTransaction(transaction, state) {
-          const removalMeta = transaction.getMeta(windowRemoval);
-          const replacementMeta = transaction.getMeta(documentReplacement);
+          const isWindowRemoval = transaction.getMeta(windowRemoval);
+          const isDocumentReplacement = transaction.getMeta(documentReplacement);
 
           if (!transaction.docChanged || isHistoryTransaction(transaction)) {
             return true;
           }
 
-          if (removalMeta || replacementMeta) {
+          if (isWindowRemoval || isDocumentReplacement) {
             return true;
           }
 
@@ -240,37 +240,37 @@ export const StoryWindowEditing = Extension.create({
 
           if (editing) {
             // ProseMirror can fit unsupported pasted or inserted blocks into a hidden parent.
-            return keepsHiddenBlocks({
+            return preservesHiddenBlocks({
               before: state.doc,
               after: transaction.doc,
               id: editing.id,
             });
           }
 
-          const previous = getWindowPositions(state.doc);
+          const previousWindows = getWindowPositions(state.doc);
 
-          if (!previous.length) {
+          if (!previousWindows.length) {
             return true;
           }
 
           const windowPositions = getWindowPositions(transaction.doc);
 
           const ids = windowPositions.map(({ attrs }) => attrs.id);
-          const idsSet = new Set(ids);
+          const remainingWindowIds = new Set(ids);
 
-          return previous.every(({ attrs }) => idsSet.has(attrs.id));
+          return previousWindows.every(({ attrs }) => remainingWindowIds.has(attrs.id));
         },
         props: {
           transformCopied(slice) {
             const node = slice.content.firstChild;
 
-            const singleChild = slice.content.childCount === 1;
+            const hasSingleChild = slice.content.childCount === 1;
             const isStoryWindow = node?.type.name === 'storyWindow';
-            const depthsAreValid = slice.openStart > 0 && slice.openEnd > 0;
+            const hasOpenBoundaries = slice.openStart > 0 && slice.openEnd > 0;
 
-            const isOpenWindow = singleChild && isStoryWindow && depthsAreValid;
+            const isPartialWindow = hasSingleChild && isStoryWindow && hasOpenBoundaries;
 
-            if (isOpenWindow) {
+            if (isPartialWindow) {
               return new Slice(node.content, slice.openStart - 1, slice.openEnd - 1);
             }
 
@@ -292,16 +292,16 @@ export const StoryWindowEditing = Extension.create({
 
             const windowPositions = getWindowPositions(state.doc);
 
-            const target = windowPositions.find(({ attrs }) => {
+            const windowPosition = windowPositions.find(({ attrs }) => {
               return attrs.id === editing.id;
             });
 
-            if (!target) {
+            if (!windowPosition) {
               return DecorationSet.empty;
             }
 
-            const end = target.pos + target.node.nodeSize;
-            const decoration = Decoration.node(target.pos, end, { 'data-story-window-visible': '' });
+            const end = windowPosition.pos + windowPosition.node.nodeSize;
+            const decoration = Decoration.node(windowPosition.pos, end, { 'data-story-window-visible': '' });
 
             return DecorationSet.create(state.doc, [decoration]);
           },

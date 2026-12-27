@@ -1,4 +1,8 @@
-import { type ChangeEvent, useState } from 'react';
+import {
+  type ChangeEvent,
+  type SubmitEvent,
+  useState,
+} from 'react';
 
 import type { Editor } from '@tiptap/core';
 import { type EditorStateSnapshot, useEditorState } from '@tiptap/react';
@@ -28,38 +32,38 @@ import { getWindowPositions } from './windowNodes';
 import styles from './StoryWindows.module.scss';
 
 type WindowMenuItem = BookStoryWindowNode['attrs'] & {
-  usage: number;
+  actionCount: number;
 };
 
 const readWindowControls = ({ editor }: EditorStateSnapshot) => {
   const { state } = editor!;
 
   const positions = getWindowPositions(state.doc);
-  const uses = new Map<string, Set<string>>();
+  const actionIdsByWindow = new Map<string, Set<string>>();
 
   if (positions.length) {
     for (const { attrs } of readActionParts(state.doc)) {
-      let ids = uses.get(attrs.windowId);
+      let actionIds = actionIdsByWindow.get(attrs.windowId);
 
-      if (!ids) {
-        ids = new Set();
-        uses.set(attrs.windowId, ids);
+      if (!actionIds) {
+        actionIds = new Set();
+        actionIdsByWindow.set(attrs.windowId, actionIds);
       }
 
-      ids.add(attrs.id);
+      actionIds.add(attrs.id);
     }
   }
 
   const windows: WindowMenuItem[] = positions.map(({ attrs }) => {
-    const usage = uses.get(attrs.id)?.size ?? 0;
+    const actionCount = actionIdsByWindow.get(attrs.id)?.size ?? 0;
 
-    return { ...attrs, usage };
+    return { ...attrs, actionCount };
   });
 
   return {
-    available: windows,
+    windows,
     selection: readActionSelection(state),
-    editingId: windowEditingKey.getState(state)?.id,
+    editingWindowId: windowEditingKey.getState(state)?.id,
   };
 };
 
@@ -75,7 +79,7 @@ const EditWindowControls = ({
 }: WindowAuthoringProps & {
   window: WindowMenuItem;
 }) => {
-  const handleSaveTitle = (e: ChangeEvent<HTMLFormElement>) => {
+  const handleSaveTitle = (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
 
     const form = new FormData(e.currentTarget);
@@ -116,58 +120,58 @@ const EditWindowControls = ({
 };
 
 type WindowMenuProps = WindowAuthoringProps & {
-  available: WindowMenuItem[];
+  windows: WindowMenuItem[];
   selection: ActionSelection | null;
 };
 
 const WindowMenu = ({
   editor,
   disabled,
-  available,
+  windows,
   selection,
 }: WindowMenuProps) => {
-  const [chosenId, setChosenId] = useState<string | null>(null);
-  const [confirmId, setConfirmId] = useState<string | null>(null);
+  const [chosenWindowId, setChosenWindowId] = useState<string | null>(null);
+  const [deleteConfirmationId, setDeleteConfirmationId] = useState<string | null>(null);
 
-  const active = selection?.action;
-  const targetId = chosenId ?? active?.windowId;
+  const selectedAction = selection?.action;
+  const selectedWindowId = chosenWindowId ?? selectedAction?.windowId;
 
-  const foundTarget = available.find(({ id }) => id === targetId);
-  const target = foundTarget ?? available[0];
+  const foundWindow = windows.find(({ id }) => id === selectedWindowId);
+  const selectedWindow = foundWindow ?? windows.at(0);
 
-  const isConfirming = target && target.id === confirmId;
-  const isAssigned = active?.windowId === target?.id;
+  const isConfirmingDeletion = selectedWindow?.id === deleteConfirmationId;
+  const isAssignedToSelectedWindow = selectedWindow !== undefined && selectedAction?.windowId === selectedWindow.id;
 
   const handleSelect = (e: ChangeEvent<HTMLSelectElement>) => {
-    setChosenId(e.currentTarget.value);
-    setConfirmId(null);
+    setChosenWindowId(e.currentTarget.value);
+    setDeleteConfirmationId(null);
   };
 
   const handleAssign = () => {
-    if (target) {
-      assignWindow(editor, { windowId: target.id });
+    if (selectedWindow) {
+      assignWindow(editor, { windowId: selectedWindow.id });
     }
   };
 
   const handleEdit = () => {
-    if (target) {
-      editStoryWindow(editor, target.id);
+    if (selectedWindow) {
+      editStoryWindow(editor, selectedWindow.id);
     }
   };
 
   const handleDelete = () => {
-    if (!target) {
+    if (!selectedWindow) {
       return;
     }
 
-    if (target.usage && !isConfirming) {
-      setConfirmId(target.id);
+    if (selectedWindow.actionCount && !isConfirmingDeletion) {
+      setDeleteConfirmationId(selectedWindow.id);
 
       return;
     }
 
-    deleteStoryWindow(editor, { id: target.id, removeActions: isConfirming });
-    setConfirmId(null);
+    deleteStoryWindow(editor, { id: selectedWindow.id, removeActions: isConfirmingDeletion });
+    setDeleteConfirmationId(null);
   };
 
   const handleNewWindowButtonClick = () => {
@@ -177,26 +181,24 @@ const WindowMenu = ({
   let assignLabel = 'Назначить действие';
   let deleteLabel = 'Удалить окно';
 
-  if (active) {
+  if (selectedAction) {
     assignLabel = 'Изменить действие';
   }
 
-  if (isConfirming) {
-    deleteLabel = `Удалить окно и все действия (${target.usage})`;
+  if (selectedWindow && isConfirmingDeletion) {
+    deleteLabel = `Удалить окно и все действия (${selectedWindow.actionCount})`;
   }
 
-  const newWindowButtonDisabled = disabled || !selection;
-  const selectDisabled = disabled || !target;
-  const assignButtonDisabled = disabled || !selection || !target || isAssigned;
-  const deleteButtonDisabled = disabled || !active;
-  const editButtonDisabled = disabled || !target;
-  const deleteLabelButtonDisabled = disabled || !active;
+  const isCreateWindowDisabled = disabled || !selection;
+  const areWindowControlsDisabled = disabled || !selectedWindow;
+  const isAssignActionDisabled = areWindowControlsDisabled || !selection || isAssignedToSelectedWindow;
+  const isRemoveActionDisabled = disabled || !selectedAction;
 
-  const selectValue = target?.id ?? '';
+  const windowSelectValue = selectedWindow?.id ?? '';
 
   return (
     <div className={styles.WindowControls}>
-      <button type="button" disabled={newWindowButtonDisabled} onClick={handleNewWindowButtonClick}>
+      <button type="button" disabled={isCreateWindowDisabled} onClick={handleNewWindowButtonClick}>
         Новое окно по выделению
       </button>
 
@@ -206,17 +208,17 @@ const WindowMenu = ({
         </span>
 
         <select
-          value={selectValue}
-          disabled={selectDisabled}
+          value={windowSelectValue}
+          disabled={areWindowControlsDisabled}
           onChange={handleSelect}
         >
-          {!target && (
+          {!selectedWindow && (
             <option value="">
               Нет окон
             </option>
           )}
 
-          {available.map(({ id, title }) => (
+          {windows.map(({ id, title }) => (
             <option key={id} value={id}>
               {title}
             </option>
@@ -224,24 +226,24 @@ const WindowMenu = ({
         </select>
       </label>
 
-      <button type="button" disabled={assignButtonDisabled} onClick={handleAssign}>
+      <button type="button" disabled={isAssignActionDisabled} onClick={handleAssign}>
         {assignLabel}
       </button>
 
-      <button type="button" disabled={deleteButtonDisabled} onClick={() => clearTextAction(editor)}>
+      <button type="button" disabled={isRemoveActionDisabled} onClick={() => clearTextAction(editor)}>
         Удалить действие
       </button>
 
-      <button type="button" disabled={editButtonDisabled} onClick={handleEdit}>
+      <button type="button" disabled={areWindowControlsDisabled} onClick={handleEdit}>
         Редактировать окно
       </button>
 
-      <button type="button" disabled={deleteLabelButtonDisabled} onClick={handleDelete}>
+      <button type="button" disabled={areWindowControlsDisabled} onClick={handleDelete}>
         {deleteLabel}
       </button>
 
-      {isConfirming && (
-        <button type="button" onClick={() => setConfirmId(null)}>
+      {isConfirmingDeletion && (
+        <button type="button" onClick={() => setDeleteConfirmationId(null)}>
           Отмена удаления
         </button>
       )}
@@ -251,26 +253,26 @@ const WindowMenu = ({
 
 export const WindowAuthoring = ({ editor, disabled }: WindowAuthoringProps) => {
   const {
-    available,
+    windows,
     selection,
-    editingId,
+    editingWindowId,
   } = useEditorState({ editor, selector: readWindowControls });
 
-  const current = available.find(({ id }) => id === editingId);
+  const editedWindow = windows.find(({ id }) => id === editingWindowId);
 
-  if (current) {
+  if (editedWindow) {
     return (
       <EditWindowControls
-        key={current.id}
+        key={editedWindow.id}
         editor={editor}
-        window={current}
+        window={editedWindow}
         disabled={disabled}
       />
     );
   }
 
-  const id = selection?.action?.id ?? null;
-  const key = JSON.stringify([id]);
+  const actionId = selection?.action?.id ?? null;
+  const menuKey = JSON.stringify(actionId);
 
   return (
     <CommandPopover
@@ -280,10 +282,10 @@ export const WindowAuthoring = ({ editor, disabled }: WindowAuthoringProps) => {
       keepOpenOnClick
     >
       <WindowMenu
-        key={key}
+        key={menuKey}
         editor={editor}
         disabled={disabled}
-        available={available}
+        windows={windows}
         selection={selection}
       />
     </CommandPopover>

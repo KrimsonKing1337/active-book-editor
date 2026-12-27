@@ -132,6 +132,20 @@ test('blocks link and cross-block assignments, and edits whole actions from with
   expect(editor.getJSON().content?.[0].content?.[1]).toMatchObject({ text: ' One' });
   expect(editor.getJSON().content?.[0].content?.[1].marks).toBeUndefined();
   expect(editor.getJSON().content).toHaveLength(4);
+
+  const beforeDeletion = editor.getJSON();
+  const firstWindow = page.getByRole('option', { name: 'Новое окно', exact: true });
+
+  await page.getByRole('combobox', { name: 'Окно страницы' }).selectOptions(firstWindow);
+  await expect.element(control('Удалить действие')).toBeDisabled();
+  await expect.element(control('Удалить окно')).toBeEnabled();
+  await control('Удалить окно').click();
+  expect(editor.getJSON().content).toEqual([
+    ...beforeDeletion.content!.slice(0, 2),
+    beforeDeletion.content![3],
+  ]);
+  expect(editor.commands.undo()).toBe(true);
+  expect(editor.getJSON()).toEqual(beforeDeletion);
 });
 
 test('protects definitions from accidental deletion and limits select-all to the visible scope', async () => {

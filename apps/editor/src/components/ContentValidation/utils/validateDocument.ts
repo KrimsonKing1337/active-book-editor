@@ -9,11 +9,11 @@ export const createDocumentValidator = () => {
   return (doc: Node, previous?: Node): void => {
     let candidate = doc;
 
-    const hasPageReferences =
+    const hasWindowDefinitions =
       previous?.lastChild?.type.name === 'storyWindow'
       || doc.lastChild?.type.name === 'storyWindow';
 
-    if (!hasPageReferences && previous && checked.has(previous)) {
+    if (!hasWindowDefinitions && previous && checked.has(previous)) {
       const start = previous.content.findDiffStart(doc.content);
       const changed: Node[] = [];
 

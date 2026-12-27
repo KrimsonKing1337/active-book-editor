@@ -36,12 +36,16 @@ export const renderTextActions = ({
 
     const { id, windowId } = action.attrs;
 
-    let end = index + 1;
+    let phraseEnd = index + 1;
 
-    const actionEnd = getAction(content[end]);
+    while (phraseEnd < content.length) {
+      const nextAction = getAction(content[phraseEnd]);
 
-    while (end < content.length && actionEnd?.attrs.id === id) {
-      end += 1;
+      if (nextAction?.attrs.id !== id) {
+        break;
+      }
+
+      phraseEnd += 1;
     }
 
     result.push(
@@ -50,11 +54,11 @@ export const renderTextActions = ({
         aria-haspopup="dialog"
         onClick={() => openWindow(windowId)}
       >
-        {children.slice(index, end)}
+        {children.slice(index, phraseEnd)}
       </InteractiveText>,
     );
 
-    index = end;
+    index = phraseEnd;
   }
 
   return result;

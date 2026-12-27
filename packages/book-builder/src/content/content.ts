@@ -94,9 +94,9 @@ const assertNode = (value: unknown, options: AssertNodeOptions): MarkedAction | 
   }
 
   if (isInline) {
-    const valueTextIsValid = typeof value.text === 'string' && value.text.length !== 0;
+    const hasNonEmptyText = typeof value.text === 'string' && value.text.length !== 0;
 
-    if (type === 'text' && !valueTextIsValid) {
+    if (type === 'text' && !hasNonEmptyText) {
       fail(`${path}.text`, 'expected nonempty text');
     }
 
@@ -217,8 +217,7 @@ const assertNode = (value: unknown, options: AssertNodeOptions): MarkedAction | 
       continue;
     }
 
-    const textIsValid = child.type === 'text' && typeof child.text === 'string' && !!child.text.trim();
-    const hasText = isRecord(child) && textIsValid;
+    const hasText = isRecord(child) && child.type === 'text' && typeof child.text === 'string' && !!child.text.trim();
 
     if (run?.attrs.id === action.attrs.id) {
       if (run.attrs.windowId !== action.attrs.windowId) {

@@ -19,9 +19,9 @@ type AssignWindow =
 export const assignWindow = (editor: Editor, options: AssignWindow): void => {
   const { state, view } = editor;
 
-  const selected = readActionSelection(state);
+  const actionSelection = readActionSelection(state);
 
-  if (!editor.isEditable || !selected) {
+  if (!editor.isEditable || !actionSelection) {
     return;
   }
 
@@ -32,11 +32,10 @@ export const assignWindow = (editor: Editor, options: AssignWindow): void => {
   if ('create' in options) {
     windowId = crypto.randomUUID();
 
-
     const content = state.schema.nodes.paragraph.create();
 
-    const storyWindowOptions = { id: windowId, title: 'Новое окно' };
-    const window = state.schema.nodes.storyWindow.create(storyWindowOptions, content);
+    const windowAttrs = { id: windowId, title: 'Новое окно' };
+    const window = state.schema.nodes.storyWindow.create(windowAttrs, content);
 
     const pos = state.doc.content.size;
 
@@ -45,34 +44,34 @@ export const assignWindow = (editor: Editor, options: AssignWindow): void => {
     const selection = Selection.near(transaction.doc.resolve(pos + 1));
     transaction.setSelection(selection);
 
-    const transactionMetaOptions = { id: windowId, back: state.selection.getBookmark() };
-    transaction.setMeta(windowEditingKey, transactionMetaOptions);
+    const editingState = { id: windowId, returnSelection: state.selection.getBookmark() };
+    transaction.setMeta(windowEditingKey, editingState);
   } else {
     windowId = options.windowId;
 
     const windowPositions = getWindowPositions(state.doc);
 
-    const target = windowPositions.find(({ attrs }) => {
+    const windowPosition = windowPositions.find(({ attrs }) => {
       return attrs.id === windowId;
     });
 
-    if (!target || selected.action?.windowId === windowId) {
+    if (!windowPosition || actionSelection.action?.windowId === windowId) {
       return;
     }
   }
 
-  const { from, to } = selected.range;
+  const { from, to } = actionSelection.range;
 
-  const type = state.schema.marks.textAction;
-  const id = selected.action?.id ?? crypto.randomUUID();
+  const actionMarkType = state.schema.marks.textAction;
+  const actionId = actionSelection.action?.id ?? crypto.randomUUID();
 
   const attrs: BookTextActionAttributes = {
-    id,
+    id: actionId,
     type: 'openWindow',
     windowId,
   };
 
-  transaction.addMark(from, to, type.create(attrs));
+  transaction.addMark(from, to, actionMarkType.create(attrs));
 
   view.dispatch(transaction.scrollIntoView());
   view.focus();
@@ -81,13 +80,13 @@ export const assignWindow = (editor: Editor, options: AssignWindow): void => {
 export const clearTextAction = (editor: Editor): void => {
   const { state, view } = editor;
 
-  const selected = readActionSelection(state);
+  const actionSelection = readActionSelection(state);
 
-  if (!editor.isEditable || !selected?.action) {
+  if (!editor.isEditable || !actionSelection?.action) {
     return;
   }
 
-  const { from, to } = selected.range;
+  const { from, to } = actionSelection.range;
 
   const transaction = closeHistory(state.tr);
 
@@ -102,18 +101,18 @@ export const editStoryWindow = (editor: Editor, id: string): void => {
 
   const windowPositions = getWindowPositions(state.doc);
 
-  const target = windowPositions.find(({ attrs }) => {
+  const windowPosition = windowPositions.find(({ attrs }) => {
     return attrs.id === id;
   });
 
-  if (!editor.isEditable || !target) {
+  if (!editor.isEditable || !windowPosition) {
     return;
   }
 
   const transaction = state.tr;
-  const selection = Selection.near(state.doc.resolve(target.pos + 1));
+  const selection = Selection.near(state.doc.resolve(windowPosition.pos + 1));
 
-  transaction.setMeta(windowEditingKey, { id, back: state.selection.getBookmark() });
+  transaction.setMeta(windowEditingKey, { id, returnSelection: state.selection.getBookmark() });
   transaction.setSelection(selection);
 
   view.dispatch(transaction.scrollIntoView());
@@ -130,7 +129,7 @@ export const finishStoryWindow = ({ state, view }: Editor): void => {
   const transaction = state.tr;
 
   transaction.setMeta(windowEditingKey, null);
-  transaction.setSelection(editing.back.resolve(state.doc));
+  transaction.setSelection(editing.returnSelection.resolve(state.doc));
 
   view.dispatch(transaction.scrollIntoView());
   view.focus();
@@ -142,23 +141,23 @@ export const renameStoryWindow = (editor: Editor, title: string): void => {
   const editing = windowEditingKey.getState(state);
   const windowPositions = getWindowPositions(state.doc);
 
-  const target = windowPositions.find(({ attrs }) => {
+  const windowPosition = windowPositions.find(({ attrs }) => {
     return attrs.id === editing?.id;
   });
 
   const nextTitle = title.trim();
 
-  if (!editor.isEditable || !target) {
+  if (!editor.isEditable || !windowPosition) {
     return;
   }
 
-  if (!nextTitle || nextTitle === target.attrs.title) {
+  if (!nextTitle || nextTitle === windowPosition.attrs.title) {
     return;
   }
 
   const transaction = closeHistory(state.tr);
 
-  transaction.setNodeAttribute(target.pos, 'title', nextTitle);
+  transaction.setNodeAttribute(windowPosition.pos, 'title', nextTitle);
 
   view.dispatch(transaction);
   view.focus();
@@ -174,11 +173,11 @@ export const deleteStoryWindow = (editor: Editor, { id, removeActions }: DeleteW
 
   const windowPositions = getWindowPositions(state.doc);
 
-  const target = windowPositions.find(({ attrs }) => {
+  const windowPosition = windowPositions.find(({ attrs }) => {
     return attrs.id === id;
   });
 
-  if (!editor.isEditable || !target) {
+  if (!editor.isEditable || !windowPosition) {
     return;
   }
 
@@ -204,9 +203,9 @@ export const deleteStoryWindow = (editor: Editor, { id, removeActions }: DeleteW
     transaction.removeMark(from, to, mark);
   }
 
-  const deletePos = target.pos + target.node.nodeSize;
+  const windowEnd = windowPosition.pos + windowPosition.node.nodeSize;
 
-  transaction.delete(target.pos, deletePos);
+  transaction.delete(windowPosition.pos, windowEnd);
   transaction.setMeta(windowRemoval, true);
 
   view.dispatch(transaction);

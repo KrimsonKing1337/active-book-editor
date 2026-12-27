@@ -32,13 +32,11 @@ export const readActionSelection = ({
   const blockType = $from.parent.type.name;
   const insideTextBlock = blockType === 'paragraph' || blockType === 'heading';
 
-  const isStoryWindow = $from.node(1).type.name === 'storyWindow';
-
-  if (!type || isStoryWindow) {
+  if (!type || !insideTextBlock || !$from.sameParent($to) || $from.depth === 0) {
     return null;
   }
 
-  if (!$from.sameParent($to) || !insideTextBlock) {
+  if ($from.node(1).type.name === 'storyWindow') {
     return null;
   }
 
@@ -55,13 +53,17 @@ export const readActionSelection = ({
     }
   }
 
-  const textBetween =doc.textBetween(from, to).trim();
-
-  if (selection.empty || !textBetween) {
+  if (selection.empty) {
     return null;
   }
 
-  let blocked = false;
+  const selectedText = doc.textBetween(from, to).trim();
+
+  if (!selectedText) {
+    return null;
+  }
+
+  let hasConflictingMarks = false;
 
   doc.nodesBetween(from, to, (node) => {
     if (node.isInline) {
@@ -69,11 +71,11 @@ export const readActionSelection = ({
         return type.name === 'link' || type.name === 'code' || type.name === 'textAction';
       });
 
-      blocked ||= hasConflict;
+      hasConflictingMarks ||= hasConflict;
     }
   });
 
-  if (blocked) {
+  if (hasConflictingMarks) {
     return null;
   }
 
