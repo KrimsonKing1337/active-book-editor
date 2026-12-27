@@ -11,9 +11,7 @@ import { createServer as createViteServer } from 'vite';
 
 import type { BookDocument } from '@active-book/book-builder/book';
 
-import {
-  compileBookDocument,
-} from '../../packages/book-builder/src/bookPreparation/compileBookDocument';
+import { compileBookDocument } from '../../packages/book-builder/src/bookPreparation/compileBookDocument';
 
 import { organiseCatalogEffects } from './effectCatalogWorkflow';
 import { checkReaderKeyboard } from './readerKeyboardWorkflow';

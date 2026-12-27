@@ -17,9 +17,7 @@ import { createProject } from '@root/tests/editor-effects/project';
 import { openLocalProject, saveProject } from '@project/projectService';
 import { LocalProjectStorage } from '@project/storage';
 
-import {
-  useLibraryImport,
-} from '@components/EditorScreen/components/EditorWorkspace/hooks/useLibraryImport';
+import { useLibraryImport } from '@components/EditorScreen/components/EditorWorkspace/hooks/useLibraryImport';
 
 import { InvalidProjectError } from '../../errors';
 

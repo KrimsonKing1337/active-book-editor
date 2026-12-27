@@ -2,10 +2,7 @@ import type { ComponentType } from 'react';
 
 import { contentAssetUrl } from '@active-book/book-builder/content';
 
-import {
-  type BrowserLibrary,
-  loadBrowserLibrary,
-} from '@active-book/book-builder/components/custom/browser';
+import { type BrowserLibrary, loadBrowserLibrary } from '@active-book/book-builder/components/custom/browser';
 
 import customPackageList from '../../custom-components.json';
 

@@ -1,6 +1,4 @@
-import type {
-  BrowserComponentDefinition,
-} from '@active-book/book-builder/components/custom/browser';
+import type { BrowserComponentDefinition } from '@active-book/book-builder/components/custom/browser';
 
 export type LibraryControlsProps = {
   definitions: BrowserComponentDefinition[];

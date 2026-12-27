@@ -6,9 +6,7 @@ import {
   visualNeedsAsset,
 } from '@active-book/book-builder/visualEffects';
 
-import type {
-  PageEffectsContextValue,
-} from '@components/EditorScreen/components/PageEffects/context/@types';
+import type { PageEffectsContextValue } from '@components/EditorScreen/components/PageEffects/context/@types';
 
 import type { EditableEffect } from '../PageEffects/context/drafts';
 import type { useBackgroundStylePreviews } from '../PageEffects/context';

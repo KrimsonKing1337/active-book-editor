@@ -4,10 +4,7 @@ import type { Editor } from '@tiptap/core';
 
 import type { BookTextPreset } from '@active-book/types';
 
-import {
-  type TextPresetCatalog,
-  indexPresetStyles,
-} from '@components/EditorScreen/book/textPresets';
+import { type TextPresetCatalog, indexPresetStyles } from '@components/EditorScreen/book/textPresets';
 
 import {
   applyTextPreset,

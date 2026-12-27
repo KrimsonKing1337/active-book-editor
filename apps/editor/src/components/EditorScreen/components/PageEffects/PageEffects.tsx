@@ -6,10 +6,7 @@ import {
 
 import type { BookProject } from '@project/@types';
 
-import {
-  type CatalogAccess,
-  assignEffectFolder,
-} from '@components/EditorScreen/book/effectCatalog';
+import { type CatalogAccess, assignEffectFolder } from '@components/EditorScreen/book/effectCatalog';
 
 import type { CreateEffectCommand, EditorEffectDraft } from './@types';
 

@@ -2,10 +2,7 @@ import { useLayoutEffect } from 'react';
 
 import type { VisualEffectDefinition, VisualEffectRegistration } from '@active-book/types';
 
-import {
-  useVisualEffects,
-  useVisualRegistrations,
-} from '@active-book/core/controllers/visualEffects';
+import { useVisualEffects, useVisualRegistrations } from '@active-book/core/controllers/visualEffects';
 
 type PreviewRegistrationsProps = {
   pageCount: number;
