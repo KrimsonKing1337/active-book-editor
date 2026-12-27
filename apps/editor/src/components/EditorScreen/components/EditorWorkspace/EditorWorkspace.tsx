@@ -126,10 +126,20 @@ export const EditorWorkspace = () => {
     },
   });
 
-  const isEditingWindow = useEditorState({
+  const editorState = useEditorState({
     editor,
-    selector: ({ editor: current }) => Boolean(current && windowEditingKey.getState(current.state)),
-  }) ?? false;
+    selector: ({ editor: current }) => {
+      if (!current) {
+        return false;
+      }
+
+      const state = windowEditingKey.getState(current.state);
+
+      return Boolean(state);
+    },
+  });
+
+  const isEditingWindow = editorState ?? false;
 
   useEffect(() => {
     localStorage.setItem(SHOW_NARRATIVE_STORAGE_KEY, String(showNarrative));
@@ -414,6 +424,7 @@ export const EditorWorkspace = () => {
   };
 
   const narrativeControlsDisabled = buttonIsDisabled || isIsolated;
+
   const headerInsertControls = {
     disabled: narrativeControlsDisabled || isEditingWindow,
     onInsertTextBlock: handleInsertTextBlock,

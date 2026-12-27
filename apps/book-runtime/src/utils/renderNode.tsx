@@ -120,7 +120,9 @@ const renderValidatedNode = ({
     });
   });
 
-  if (openWindow && (node.type === 'paragraph' || node.type === 'heading') && node.content) {
+  const typeIsForTextActions = node.type === 'paragraph' || node.type === 'heading';
+
+  if (openWindow && typeIsForTextActions && node.content) {
     children = renderTextActions({
       content: node.content,
       children,

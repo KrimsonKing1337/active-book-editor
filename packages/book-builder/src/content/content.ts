@@ -3,6 +3,7 @@ import type { BookContentDocument, BookContentNode } from '@active-book/types';
 import { isRecord } from '../effects/utils';
 
 import { assertMediaAttributes } from './media';
+
 import {
   type MarkedAction,
   type TextPresetReference,
@@ -34,18 +35,18 @@ type NodeLocation =
 type AssertNodeOptions = {
   path: string;
   location: NodeLocation;
+  insideWindow?: boolean;
   onPreset?: TextPresetReference;
   onAction?: TextActionReference;
-  insideWindow?: boolean;
 };
 
 const assertNode = (value: unknown, options: AssertNodeOptions): MarkedAction | undefined => {
   const {
     path,
     location,
+    insideWindow,
     onPreset,
     onAction,
-    insideWindow,
   } = options;
 
   if (!isRecord(value) || typeof value.type !== 'string') {
@@ -201,6 +202,7 @@ const assertNode = (value: unknown, options: AssertNodeOptions): MarkedAction | 
 
   for (const [index, child] of value.content.entries()) {
     const inlinePath = `${path}.content[${index}]`;
+
     const action = assertNode(child, {
       ...options,
       path: inlinePath,
@@ -209,12 +211,14 @@ const assertNode = (value: unknown, options: AssertNodeOptions): MarkedAction | 
 
     if (!action) {
       finishRun();
+
       run = undefined;
 
       continue;
     }
 
-    const hasText = isRecord(child) && child.type === 'text' && typeof child.text === 'string' && !!child.text.trim();
+    const textIsValid = child.type === 'text' && typeof child.text === 'string' && !!child.text.trim();
+    const hasText = isRecord(child) && textIsValid;
 
     if (run?.attrs.id === action.attrs.id) {
       if (run.attrs.windowId !== action.attrs.windowId) {
@@ -308,8 +312,10 @@ export function assertContentDocument(
       }
 
       for (const [blockIndex, block] of child.content.entries()) {
+        const path = `${childPath}.content[${blockIndex}]`;
+
         assertNode(block, {
-          path: `${childPath}.content[${blockIndex}]`,
+          path,
           location: 'windowBlock',
           onPreset,
           insideWindow: true,

@@ -27,22 +27,32 @@ type BookPageProps = {
   textStyles?: TextPresetStyles;
 };
 
-type RenderBlocksContext = Pick<BookPageProps, 'bookRuntime' | 'customComponents' | 'textStyles'> & {
+type RenderBlocksContext = Pick<
+  BookPageProps,
+  | 'bookRuntime'
+  | 'customComponents'
+  | 'textStyles'
+> & {
   path: string;
   openWindow?: (id: string) => void;
 };
 
-const renderBlocks = (blocks: BookContentDocument['content'], context: RenderBlocksContext) => {
+const renderBlocks = (
+  blocks: BookContentDocument['content'],
+  context: RenderBlocksContext,
+) => {
   return blocks.map((node, index) => {
     if (node.type === 'storyWindow') {
       return null;
     }
 
+    const path = `${context.path}.content[${index}]`;
+
     return renderNode({
       ...context,
       node,
       key: index,
-      path: `${context.path}.content[${index}]`,
+      path,
     });
   });
 };
@@ -76,9 +86,16 @@ const PageWindows = ({
     }
 
     const path = `${context.path}.storyWindow[${id}]`;
-    const children = renderBlocks(definition.content, { ...context, path });
 
-    return { title: definition.attrs.title, children };
+    const children = renderBlocks(definition.content, {
+      ...context,
+      path,
+    });
+
+    return {
+      title: definition.attrs.title,
+      children,
+    };
   };
 
   return (
@@ -110,9 +127,9 @@ export const BookPage = ({
 
   const definitions = new Map<string, BookStoryWindowNode>();
 
-  for (const node of document.content) {
-    if (node.type === 'storyWindow') {
-      definitions.set(node.attrs.id, node);
+  for (const nodeCur of document.content) {
+    if (nodeCur.type === 'storyWindow') {
+      definitions.set(nodeCur.attrs.id, nodeCur);
     }
   }
 
@@ -127,7 +144,11 @@ export const BookPage = ({
 
   if (definitions.size) {
     children = (
-      <PageWindows definitions={definitions} content={document.content} context={context} />
+      <PageWindows
+        definitions={definitions}
+        content={document.content}
+        context={context}
+      />
     );
   } else {
     children = renderBlocks(document.content, context);

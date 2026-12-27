@@ -1,8 +1,4 @@
-import {
-  type ChangeEvent,
-  type FormEvent,
-  useState,
-} from 'react';
+import { type ChangeEvent, useState } from 'react';
 
 import type { Editor } from '@tiptap/core';
 import { type EditorStateSnapshot, useEditorState } from '@tiptap/react';
@@ -37,6 +33,7 @@ type WindowMenuItem = BookStoryWindowNode['attrs'] & {
 
 const readWindowControls = ({ editor }: EditorStateSnapshot) => {
   const { state } = editor!;
+
   const positions = getWindowPositions(state.doc);
   const uses = new Map<string, Set<string>>();
 
@@ -78,7 +75,7 @@ const EditWindowControls = ({
 }: WindowAuthoringProps & {
   window: WindowMenuItem;
 }) => {
-  const handleSaveTitle = (e: FormEvent<HTMLFormElement>) => {
+  const handleSaveTitle = (e: ChangeEvent<HTMLFormElement>) => {
     e.preventDefault();
 
     const form = new FormData(e.currentTarget);
@@ -93,7 +90,10 @@ const EditWindowControls = ({
     <div className={styles.WindowControls}>
       <form className={styles.WindowControls} onSubmit={handleSaveTitle}>
         <label>
-          Заголовок окна
+          <span>
+            Заголовок окна
+          </span>
+
           <input
             key={window.title}
             name="title"
@@ -131,7 +131,10 @@ const WindowMenu = ({
 
   const active = selection?.action;
   const targetId = chosenId ?? active?.windowId;
-  const target = available.find(({ id }) => id === targetId) ?? available[0];
+
+  const foundTarget = available.find(({ id }) => id === targetId);
+  const target = foundTarget ?? available[0];
+
   const isConfirming = target && target.id === confirmId;
   const isAssigned = active?.windowId === target?.id;
 
@@ -163,8 +166,12 @@ const WindowMenu = ({
       return;
     }
 
-    deleteStoryWindow(editor, { id: target.id, removeActions: isConfirming === true });
+    deleteStoryWindow(editor, { id: target.id, removeActions: isConfirming });
     setConfirmId(null);
+  };
+
+  const handleNewWindowButtonClick = () => {
+    assignWindow(editor, { create: true });
   };
 
   let assignLabel = 'Назначить действие';
@@ -178,17 +185,29 @@ const WindowMenu = ({
     deleteLabel = `Удалить окно и все действия (${target.usage})`;
   }
 
+  const newWindowButtonDisabled = disabled || !selection;
+  const selectDisabled = disabled || !target;
+  const assignButtonDisabled = disabled || !selection || !target || isAssigned;
+  const deleteButtonDisabled = disabled || !active;
+  const editButtonDisabled = disabled || !target;
+  const deleteLabelButtonDisabled = disabled || !active;
+
+  const selectValue = target?.id ?? '';
+
   return (
     <div className={styles.WindowControls}>
-      <button type="button" disabled={disabled || !selection} onClick={() => assignWindow(editor, { create: true })}>
+      <button type="button" disabled={newWindowButtonDisabled} onClick={handleNewWindowButtonClick}>
         Новое окно по выделению
       </button>
 
       <label>
-        Окно страницы
+        <span>
+          Окно страницы
+        </span>
+
         <select
-          value={target?.id ?? ''}
-          disabled={disabled || !target}
+          value={selectValue}
+          disabled={selectDisabled}
           onChange={handleSelect}
         >
           {!target && (
@@ -205,19 +224,19 @@ const WindowMenu = ({
         </select>
       </label>
 
-      <button type="button" disabled={disabled || !selection || !target || isAssigned} onClick={handleAssign}>
+      <button type="button" disabled={assignButtonDisabled} onClick={handleAssign}>
         {assignLabel}
       </button>
 
-      <button type="button" disabled={disabled || !active} onClick={() => clearTextAction(editor)}>
+      <button type="button" disabled={deleteButtonDisabled} onClick={() => clearTextAction(editor)}>
         Удалить действие
       </button>
 
-      <button type="button" disabled={disabled || !target} onClick={handleEdit}>
+      <button type="button" disabled={editButtonDisabled} onClick={handleEdit}>
         Редактировать окно
       </button>
 
-      <button type="button" disabled={disabled || !target} onClick={handleDelete}>
+      <button type="button" disabled={deleteLabelButtonDisabled} onClick={handleDelete}>
         {deleteLabel}
       </button>
 
@@ -236,6 +255,7 @@ export const WindowAuthoring = ({ editor, disabled }: WindowAuthoringProps) => {
     selection,
     editingId,
   } = useEditorState({ editor, selector: readWindowControls });
+
   const current = available.find(({ id }) => id === editingId);
 
   if (current) {
@@ -249,7 +269,8 @@ export const WindowAuthoring = ({ editor, disabled }: WindowAuthoringProps) => {
     );
   }
 
-  const key = JSON.stringify([selection?.action?.id ?? null]);
+  const id = selection?.action?.id ?? null;
+  const key = JSON.stringify([id]);
 
   return (
     <CommandPopover

@@ -11,7 +11,9 @@ type RenderTextActionsOptions = {
 };
 
 const getAction = ({ marks }: BookInlineNode): BookTextActionMark | undefined => {
-  return marks?.find((mark) => mark.type === 'textAction');
+  return marks?.find((markCur) => {
+    return markCur.type === 'textAction';
+  });
 };
 
 export const renderTextActions = ({
@@ -26,22 +28,28 @@ export const renderTextActions = ({
 
     if (!action) {
       result.push(children[index]);
+
       index += 1;
 
       continue;
     }
 
     const { id, windowId } = action.attrs;
+
     let end = index + 1;
 
-    while (end < content.length && getAction(content[end])?.attrs.id === id) {
+    const actionEnd = getAction(content[end]);
+
+    while (end < content.length && actionEnd?.attrs.id === id) {
       end += 1;
     }
 
-    const handleOpen = () => openWindow(windowId);
-
     result.push(
-      <InteractiveText key={index} aria-haspopup="dialog" onClick={handleOpen}>
+      <InteractiveText
+        key={index}
+        aria-haspopup="dialog"
+        onClick={() => openWindow(windowId)}
+      >
         {children.slice(index, end)}
       </InteractiveText>,
     );

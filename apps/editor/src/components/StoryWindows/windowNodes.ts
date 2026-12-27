@@ -18,12 +18,14 @@ export const getWindowPositions = (doc: ProseMirrorNode): WindowPosition[] => {
 
   const windows: WindowPosition[] = [];
 
-  doc.forEach((node, pos) => {
-    if (node.type.name === 'storyWindow') {
+  doc.forEach((nodeCur, pos) => {
+    if (nodeCur.type.name === 'storyWindow') {
+      const attrs = nodeCur.attrs as BookStoryWindowNode['attrs'];
+
       windows.push({
-        node,
+        node: nodeCur,
         pos,
-        attrs: node.attrs as BookStoryWindowNode['attrs'],
+        attrs,
       });
     }
   });

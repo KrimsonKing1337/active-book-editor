@@ -96,6 +96,7 @@ const keepsHiddenBlocks = ({
   for (let index = 0; index < before.childCount; index += 1) {
     const previous = before.child(index);
     const next = after.child(index);
+
     const isEdited = previous.type.name === 'storyWindow' && previous.attrs.id === id;
 
     if (isEdited) {
@@ -117,16 +118,21 @@ export const StoryWindowEditing = Extension.create({
     return {
       'Mod-a': () => {
         const { state, view } = this.editor;
-        const windows = getWindowPositions(state.doc);
 
-        if (!windows.length) {
+        const windowPositions = getWindowPositions(state.doc);
+
+        if (!windowPositions.length) {
           return false;
         }
 
         const editing = windowEditingKey.getState(state);
-        const visibleWindow = windows.find(({ attrs }) => attrs.id === editing?.id);
+
+        const visibleWindow = windowPositions.find(({ attrs }) => {
+          return attrs.id === editing?.id;
+        });
+
         let start = 0;
-        let end = windows[0].pos;
+        let end = windowPositions[0].pos;
 
         if (visibleWindow) {
           start = visibleWindow.pos + 1;
@@ -159,6 +165,7 @@ export const StoryWindowEditing = Extension.create({
               editing,
               previous,
             ] = args;
+
             const next: WindowEditing | null | undefined = transaction.getMeta(windowEditingKey);
 
             if (next !== undefined) {
@@ -184,13 +191,16 @@ export const StoryWindowEditing = Extension.create({
             const id: string = window.attrs.id;
 
             if (editing?.id === id) {
-              return { id, back: editing.back.map(transaction.mapping) };
+              const back = editing.back.map(transaction.mapping);
+
+              return { id, back };
             }
 
             if (isHistoryTransaction(transaction)) {
-              const back = editing?.back ?? previous.selection.getBookmark();
+              const backRaw = editing?.back ?? previous.selection.getBookmark();
+              const back = backRaw.map(transaction.mapping);
 
-              return { id, back: back.map(transaction.mapping) };
+              return { id, back };
             }
 
             return null;
@@ -198,10 +208,15 @@ export const StoryWindowEditing = Extension.create({
         },
         appendTransaction(...args) {
           const [
-            transactions, , next,
+            transactions,
+            _,
+            next,
           ] = args;
-          const createdWindow = transactions.some((transaction) => {
-            return transaction.docChanged && transaction.getMeta(windowEditingKey);
+
+          const createdWindow = transactions.some((transactionCur) => {
+            const meta = transactionCur.getMeta(windowEditingKey);
+
+            return transactionCur.docChanged && meta;
           });
 
           if (createdWindow) {
@@ -210,8 +225,14 @@ export const StoryWindowEditing = Extension.create({
           }
         },
         filterTransaction(transaction, state) {
-          if (!transaction.docChanged || transaction.getMeta(windowRemoval) ||
-              transaction.getMeta(documentReplacement) || isHistoryTransaction(transaction)) {
+          const removalMeta = transaction.getMeta(windowRemoval);
+          const replacementMeta = transaction.getMeta(documentReplacement);
+
+          if (!transaction.docChanged || isHistoryTransaction(transaction)) {
+            return true;
+          }
+
+          if (removalMeta || replacementMeta) {
             return true;
           }
 
@@ -232,15 +253,22 @@ export const StoryWindowEditing = Extension.create({
             return true;
           }
 
-          const ids = new Set(getWindowPositions(transaction.doc).map(({ attrs }) => attrs.id));
+          const windowPositions = getWindowPositions(transaction.doc);
 
-          return previous.every(({ attrs }) => ids.has(attrs.id));
+          const ids = windowPositions.map(({ attrs }) => attrs.id);
+          const idsSet = new Set(ids);
+
+          return previous.every(({ attrs }) => idsSet.has(attrs.id));
         },
         props: {
           transformCopied(slice) {
             const node = slice.content.firstChild;
-            const isOpenWindow = slice.content.childCount === 1 && node?.type.name === 'storyWindow' &&
-              slice.openStart > 0 && slice.openEnd > 0;
+
+            const singleChild = slice.content.childCount === 1;
+            const isStoryWindow = node?.type.name === 'storyWindow';
+            const depthsAreValid = slice.openStart > 0 && slice.openEnd > 0;
+
+            const isOpenWindow = singleChild && isStoryWindow && depthsAreValid;
 
             if (isOpenWindow) {
               return new Slice(node.content, slice.openStart - 1, slice.openEnd - 1);
@@ -262,7 +290,11 @@ export const StoryWindowEditing = Extension.create({
               return DecorationSet.empty;
             }
 
-            const target = getWindowPositions(state.doc).find(({ attrs }) => attrs.id === editing.id);
+            const windowPositions = getWindowPositions(state.doc);
+
+            const target = windowPositions.find(({ attrs }) => {
+              return attrs.id === editing.id;
+            });
 
             if (!target) {
               return DecorationSet.empty;

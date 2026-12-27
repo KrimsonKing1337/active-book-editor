@@ -13,9 +13,9 @@ export function assertTextActionAttributes(value: unknown, path: string): assert
     fail(path, 'expected textAction attributes');
   }
 
-  for (const key of Object.keys(value)) {
-    if (key !== 'id' && key !== 'type' && key !== 'windowId') {
-      fail(`${path}.${key}`, 'unknown textAction attribute');
+  for (const keyCur of Object.keys(value)) {
+    if (keyCur !== 'id' && keyCur !== 'type' && keyCur !== 'windowId') {
+      fail(`${path}.${keyCur}`, 'unknown textAction attribute');
     }
   }
 
@@ -40,9 +40,9 @@ export function assertStoryWindowAttributes(
     fail(path, 'expected storyWindow attributes');
   }
 
-  for (const key of Object.keys(value)) {
-    if (key !== 'id' && key !== 'title') {
-      fail(`${path}.${key}`, 'unknown storyWindow attribute');
+  for (const keyCur of Object.keys(value)) {
+    if (keyCur !== 'id' && keyCur !== 'title') {
+      fail(`${path}.${keyCur}`, 'unknown storyWindow attribute');
     }
   }
 

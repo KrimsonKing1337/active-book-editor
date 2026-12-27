@@ -81,9 +81,9 @@ const assertMark: (
   }
 
   if (value.type === 'textAction') {
-    for (const key of Object.keys(value)) {
-      if (key !== 'type' && key !== 'attrs') {
-        fail(`${path}.${key}`, 'unknown textAction field');
+    for (const keyCur of Object.keys(value)) {
+      if (keyCur !== 'type' && keyCur !== 'attrs') {
+        fail(`${path}.${keyCur}`, 'unknown textAction field');
       }
     }
 
@@ -136,7 +136,10 @@ export type MarkedAction = {
   path: string;
 };
 
-export const assertMarks = (value: unknown, options: AssertMarksOptions): MarkedAction | undefined => {
+export const assertMarks = (
+  value: unknown,
+  options: AssertMarksOptions,
+): MarkedAction | undefined => {
   const {
     path,
     onPreset,

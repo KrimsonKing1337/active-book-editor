@@ -1,4 +1,3 @@
-
 import type { Range } from '@tiptap/core';
 import type { Mark, Node } from '@tiptap/pm/model';
 import type { EditorState } from '@tiptap/pm/state';
@@ -28,11 +27,18 @@ export const readActionSelection = ({
     from,
     to,
   } = selection;
+
   const type = schema.marks.textAction;
   const blockType = $from.parent.type.name;
   const insideTextBlock = blockType === 'paragraph' || blockType === 'heading';
 
-  if (!type || !$from.sameParent($to) || !insideTextBlock || $from.node(1).type.name === 'storyWindow') {
+  const isStoryWindow = $from.node(1).type.name === 'storyWindow';
+
+  if (!type || isStoryWindow) {
+    return null;
+  }
+
+  if (!$from.sameParent($to) || !insideTextBlock) {
     return null;
   }
 
@@ -43,11 +49,15 @@ export const readActionSelection = ({
     const mark = node && type.isInSet(node.marks);
 
     if (mark) {
-      return { range, action: mark.attrs as BookTextActionAttributes };
+      const action = mark.attrs as BookTextActionAttributes;
+
+      return { range, action };
     }
   }
 
-  if (selection.empty || !doc.textBetween(from, to).trim()) {
+  const textBetween =doc.textBetween(from, to).trim();
+
+  if (selection.empty || !textBetween) {
     return null;
   }
 
@@ -67,7 +77,14 @@ export const readActionSelection = ({
     return null;
   }
 
-  return { range: { from, to } };
+  const selectionRange = {
+    from,
+    to,
+  };
+
+  return {
+    range: selectionRange,
+  };
 };
 
 type ActionRunPart = {
@@ -88,11 +105,14 @@ export const readActionParts = (doc: Node): ActionRunPart[] => {
     const mark = node.marks.find(({ type }) => type.name === 'textAction');
 
     if (mark) {
+      const to = pos + node.nodeSize;
+      const attrs = mark.attrs as BookTextActionAttributes;
+
       parts.push({
         from: pos,
-        to: pos + node.nodeSize,
+        to,
         mark,
-        attrs: mark.attrs as BookTextActionAttributes,
+        attrs,
       });
     }
   });
