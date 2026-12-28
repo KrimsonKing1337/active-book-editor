@@ -172,14 +172,22 @@ const checkCatalogGuard = async (editor: Page, message: RegExp) => {
 const traceAudio = async (reader: Page) => {
   await reader.addInitScript(`(() => {
     const voices = [];
-    const { start } = AudioBufferSourceNode.prototype;
+    const observed = new WeakMap();
+    const { start, stop } = AudioBufferSourceNode.prototype;
     AudioBufferSourceNode.prototype.start = function (when, offset, ...args) {
       if (this.loop) {
         const voice = { stopped: false, offset };
         voices.push(voice);
+        observed.set(this, voice);
         this.addEventListener('ended', () => { voice.stopped = true; }, { once: true });
       }
       return start.call(this, when, offset, ...args);
+    };
+    AudioBufferSourceNode.prototype.stop = function (...args) {
+      const result = stop.apply(this, args);
+      const voice = observed.get(this);
+      if (voice) voice.stopped = true;
+      return result;
     };
     window.textAudioVoices = voices;
   })()`);
@@ -256,29 +264,47 @@ test('authors and builds three audio commands for one effect with local history'
   await reader.waitForFunction(() => window.textAudioVoices.length === 1);
   assert.equal(await play.evaluate((node) => document.activeElement === node), true);
 
+  // Put the second and third activations in one turn while the first voice is still sounding.
+  await play.evaluate((node) => {
+    if (!(node instanceof HTMLElement)) {
+      throw new Error('Expected an HTML play trigger');
+    }
+
+    node.click();
+    node.click();
+  });
+
+  await reader.waitForFunction(() => window.textAudioVoices.length >= 2);
+  const voices = await reader.evaluate(() => window.textAudioVoices);
+
+  assert.equal(voices.filter(({ stopped }) => !stopped).length, 1);
+  assert.equal(voices.length, 2);
+  assert.equal(voices[0].stopped, true);
+  assert.equal(voices[1].offset, 0);
+
   await pause.press('Space');
-  await reader.waitForFunction(() => window.textAudioVoices[0].stopped);
-  await play.click();
-  await reader.waitForFunction(() => window.textAudioVoices.length === 2);
-  assert.ok(await reader.evaluate(() => window.textAudioVoices[1].offset > 0));
-
-  await next.focus();
-  await reader.keyboard.press('ArrowRight');
-  await stop.waitFor();
-  assert.equal(await reader.evaluate(() => window.textAudioVoices[1].stopped), false);
-  await stop.click();
   await reader.waitForFunction(() => window.textAudioVoices[1].stopped);
-
-  await next.focus();
-  await reader.keyboard.press('ArrowLeft');
   await play.click();
   await reader.waitForFunction(() => window.textAudioVoices.length === 3);
   assert.equal(await reader.evaluate(() => window.textAudioVoices[2].offset), 0);
 
-  // Resume during fade-out, then leave the range while the latest voice is still active.
-  await reader.getByRole('button', { name: pauseLabel, exact: true }).click();
+  await next.focus();
+  await reader.keyboard.press('ArrowRight');
+  await stop.waitFor();
+  assert.equal(await reader.evaluate(() => window.textAudioVoices[2].stopped), false);
+  await stop.click();
+  await reader.waitForFunction(() => window.textAudioVoices[2].stopped);
+
+  await next.focus();
+  await reader.keyboard.press('ArrowLeft');
   await play.click();
   await reader.waitForFunction(() => window.textAudioVoices.length === 4);
+  assert.equal(await reader.evaluate(() => window.textAudioVoices[3].offset), 0);
+
+  // Restart during a pause fade, then leave the range while the latest voice is still active.
+  await pause.click();
+  await play.click();
+  await reader.waitForFunction(() => window.textAudioVoices.length === 5);
   await next.focus();
   await reader.keyboard.press('ArrowRight');
   await stop.waitFor();

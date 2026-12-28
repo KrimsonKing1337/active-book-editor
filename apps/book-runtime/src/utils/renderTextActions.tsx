@@ -11,6 +11,8 @@ import { useAudioController } from '@active-book/core/hooks/effects';
 
 import { InteractiveText } from '@active-book/core/components';
 
+import { runTextAudioAction } from './textAudioAction';
+
 type RenderTextActionsOptions = {
   content: BookInlineNode[];
   children: ReactNode[];
@@ -33,7 +35,7 @@ const TextActionTrigger = ({
 }: TextActionTriggerProps) => {
   const isWindow = action.type === 'openWindow';
   const audioId = isWindow ? '' : action.effectId;
-  const controller = useAudioController(audioId);
+  const { audio } = useAudioController(audioId);
 
   const handleClick = () => {
     if (action.type === 'openWindow') {
@@ -42,20 +44,8 @@ const TextActionTrigger = ({
       return;
     }
 
-    // Audio ownership and cancellation stay with Core, including while a fade is in progress.
-    switch (action.command) {
-      case 'play':
-        void controller.play(audioEffect?.fadeIn);
-
-        break;
-      case 'pause':
-        void controller.pause(audioEffect?.fadeOut);
-
-        break;
-      case 'stop':
-        void controller.stop(audioEffect?.fadeOut);
-
-        break;
+    if (audio) {
+      void runTextAudioAction(audio, { command: action.command, effect: audioEffect });
     }
   };
 
