@@ -90,9 +90,9 @@ export function assertStoryWindowAttributes(
   }
 }
 
-type TextActionRunTarget = Omit<TextActionRun, 'hasText'>;
+type Run = Omit<TextActionRun, 'hasText'>;
 
-export const assertSameTextAction = (previous: BookTextActionAttributes, run: TextActionRunTarget) => {
+export const assertSameTextAction = (previous: BookTextActionAttributes, run: Run) => {
   const { attrs, path } = run;
 
   const message = `conflicting targets for interactive phrase "${attrs.id}"`;
