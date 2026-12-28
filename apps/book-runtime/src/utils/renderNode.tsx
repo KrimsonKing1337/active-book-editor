@@ -191,6 +191,10 @@ const renderValidatedNode = ({
     );
   }
 
+  if (node.type !== 'paragraph' && node.type !== 'heading') {
+    throw new Error(`${path}: unsupported content node`);
+  }
+
   const textAlign = node.attrs?.textAlign ?? undefined;
 
   const style = textAlign && { textAlign };
