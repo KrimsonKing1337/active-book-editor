@@ -19,6 +19,8 @@ import classNames from 'classnames';
 
 import { compileVisualEffects, missingVisualDefinitions } from '@active-book/book-builder/visualEffects';
 
+import { isAudioActionTarget } from '@active-book/book-builder/authoredEffects';
+
 import { ProjectAssetsProvider } from '@project/assets';
 import { CustomComponentsContext, useBookLibraries } from '@project/libraries';
 
@@ -26,6 +28,7 @@ import type { BookProject, PendingLocalProject } from '@project/@types';
 
 import { ContentError } from '@components/ContentError';
 import { MediaInsert } from '@components/MediaInsert';
+
 import { WindowAuthoring } from '@components/StoryWindows/WindowAuthoring';
 import { windowEditingKey } from '@components/StoryWindows/extensions';
 
@@ -437,18 +440,24 @@ export const EditorWorkspace = () => {
     const key = `${session}:${activePage.id}`;
     const disabled = narrativeControlsDisabled || !showNarrative;
 
+    const audioEffects = book.effects.filter((effectCur) => {
+      return isAudioActionTarget(effectCur, activePage.id);
+    });
+
     textFormatting = (
       <Fragment key={key}>
         <TextFormatting editor={editor} disabled={disabled} catalog={textPresetCatalog} />
-        <WindowAuthoring editor={editor} disabled={disabled} />
+        <WindowAuthoring editor={editor} disabled={disabled} audioEffects={audioEffects} />
       </Fragment>
     );
   }
 
+  const insertDisabled = isIsolated || editingWindowId !== null;
+
   const headerLibraryControls = {
     definitions: customComponentDefinitions,
     disabled: buttonIsDisabled,
-    insertDisabled: isIsolated || editingWindowId !== null,
+    insertDisabled,
     onImport: handleImportCustomComponents,
     onInsertComponent: handleInsertCustomComponent,
   };
@@ -478,18 +487,25 @@ export const EditorWorkspace = () => {
               windowId={editingWindowId}
               disabled={headerInsertControls.disabled}
             >
-              {(mediaTools, mediaError) => (
-                <Header
-                  projectStatus={headerProjectStatus}
-                  projectControls={headerProjectControls}
-                  viewControls={headerViewControls}
-                  insertControls={{ ...headerInsertControls, mediaTools }}
-                  libraryControls={headerLibraryControls}
-                  build={headerBuild}
-                  mediaError={mediaError}
-                  textFormatting={textFormatting}
-                />
-              )}
+              {(mediaTools, mediaError) => {
+                const insertControls = {
+                  ...headerInsertControls,
+                  mediaTools,
+                };
+
+                return (
+                  <Header
+                    projectStatus={headerProjectStatus}
+                    projectControls={headerProjectControls}
+                    viewControls={headerViewControls}
+                    insertControls={insertControls}
+                    libraryControls={headerLibraryControls}
+                    build={headerBuild}
+                    mediaError={mediaError}
+                    textFormatting={textFormatting}
+                  />
+                );
+              }}
             </MediaInsert>
 
             <Pages

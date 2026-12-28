@@ -68,6 +68,7 @@ const mimeTypes: Record<string, string> = {
   '.css': 'text/css',
   '.svg': 'image/svg+xml',
   '.webm': 'video/webm',
+  '.wav': 'audio/wav',
   '.png': 'image/png',
   '.woff2': 'font/woff2',
   '.ttf': 'font/ttf',

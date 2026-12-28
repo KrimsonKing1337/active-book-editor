@@ -7,7 +7,7 @@ import {
 import type { Editor } from '@tiptap/core';
 import { type EditorStateSnapshot, useEditorState } from '@tiptap/react';
 
-import type { BookStoryWindowNode } from '@active-book/types';
+import type { AuthoredAudioEffect, BookStoryWindowNode } from '@active-book/types';
 
 import { CommandPopover } from '@components/EditorScreen/components/CommandPopover';
 
@@ -26,6 +26,7 @@ import {
   renameStoryWindow,
 } from './commands';
 
+import { AudioActionControls } from './AudioActionControls';
 import { windowEditingKey } from './extensions';
 import { getWindowPositions } from './windowNodes';
 
@@ -42,7 +43,9 @@ const readWindowControls = ({ editor }: EditorStateSnapshot) => {
   const actionIdsByWindow = new Map<string, Set<string>>();
 
   if (positions.length) {
-    for (const { attrs } of readActionParts(state.doc)) {
+    const parts = readActionParts(state.doc);
+
+    for (const { attrs } of parts) {
       if (attrs.type !== 'openWindow') {
         continue;
       }
@@ -64,10 +67,13 @@ const readWindowControls = ({ editor }: EditorStateSnapshot) => {
     return { ...attrs, actionCount };
   });
 
+  const selection = readActionSelection(state);
+  const editingWindowId = windowEditingKey.getState(state)?.id;
+
   return {
     windows,
-    selection: readActionSelection(state),
-    editingWindowId: windowEditingKey.getState(state)?.id,
+    selection,
+    editingWindowId,
   };
 };
 
@@ -76,13 +82,15 @@ type WindowAuthoringProps = {
   disabled: boolean;
 };
 
+type EditWindowControlsProps = WindowAuthoringProps & {
+  window: WindowMenuItem;
+};
+
 const EditWindowControls = ({
   editor,
   disabled,
   window,
-}: WindowAuthoringProps & {
-  window: WindowMenuItem;
-}) => {
+}: EditWindowControlsProps) => {
   const handleSaveTitle = (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
 
@@ -256,7 +264,15 @@ const WindowMenu = ({
   );
 };
 
-export const WindowAuthoring = ({ editor, disabled }: WindowAuthoringProps) => {
+type StoryActionsProps = WindowAuthoringProps & {
+  audioEffects?: readonly AuthoredAudioEffect[];
+};
+
+export const WindowAuthoring = ({
+  editor,
+  disabled,
+  audioEffects = [],
+}: StoryActionsProps) => {
   const {
     windows,
     selection,
@@ -276,13 +292,19 @@ export const WindowAuthoring = ({ editor, disabled }: WindowAuthoringProps) => {
     );
   }
 
-  const actionId = selection?.action?.id ?? null;
+  const action = selection?.action;
+  const audioAction = action?.type === 'audio' ? action : undefined;
+
+  const actionId = action?.id ?? null;
+  const audioKey = `audio:${JSON.stringify(audioAction ?? actionId)}`;
   const menuKey = JSON.stringify(actionId);
+
+  const audioActionControlsIsDisabled = disabled || !selection;
 
   return (
     <CommandPopover
-      label="Окна"
-      accessibleLabel="Текстовые окна"
+      label="Действия"
+      accessibleLabel="Действия текста"
       disabled={disabled}
       keepOpenOnClick
     >
@@ -292,6 +314,14 @@ export const WindowAuthoring = ({ editor, disabled }: WindowAuthoringProps) => {
         disabled={disabled}
         windows={windows}
         selection={selection}
+      />
+
+      <AudioActionControls
+        key={audioKey}
+        editor={editor}
+        effects={audioEffects}
+        action={audioAction}
+        disabled={audioActionControlsIsDisabled}
       />
     </CommandPopover>
   );

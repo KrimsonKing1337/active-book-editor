@@ -10,6 +10,7 @@ export type CatalogSnapshot = CatalogData & {
 };
 
 export type CatalogAccess = CatalogData & {
+  error?: string;
   read: () => CatalogSnapshot | null;
   write: (next: CatalogData, revision: number) => boolean;
 };

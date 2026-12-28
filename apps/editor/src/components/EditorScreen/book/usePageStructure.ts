@@ -11,6 +11,7 @@ import {
   type PageChange,
   type PageChangeRequest,
   type PreparedPageChange,
+  copyWithoutEffectsNotice,
   extendEffectScopes,
   preparePageChange,
 } from './pageChanges';
@@ -34,8 +35,6 @@ type PageStructureOptions = {
   applyPageChange: (change: PreparedPageChange) => void;
   publish: (book: BookDocument) => void;
 };
-
-const COPY_NOTICE = 'Копия не наследует назначенные исходной странице эффекты';
 
 const createOperation = (request: PageChangeRequest): PageChange => {
   if (request.kind === 'move' || request.kind === 'delete') {
@@ -129,7 +128,7 @@ export const usePageStructure = ({
     applyPageChange(prepared);
 
     if (prepared.summary.copyWithoutEffects) {
-      setNotice(COPY_NOTICE);
+      setNotice(copyWithoutEffectsNotice);
     }
   };
 
@@ -191,7 +190,7 @@ export const usePageStructure = ({
     applyPageChange(prepared);
 
     if (hasSummaryChanged && prepared.summary.copyWithoutEffects) {
-      setNotice(COPY_NOTICE);
+      setNotice(copyWithoutEffectsNotice);
     }
   };
 

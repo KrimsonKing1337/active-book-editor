@@ -1,13 +1,65 @@
 import type { ReactNode } from 'react';
 
-import type { BookInlineNode, BookTextActionMark } from '@active-book/types';
+import type {
+  AudioEffect,
+  BookInlineNode,
+  BookTextActionAttributes,
+  BookTextActionMark,
+} from '@active-book/types';
+
+import { useAudioController } from '@active-book/core/hooks/effects';
 
 import { InteractiveText } from '@active-book/core/components';
+
+import { runTextAudioAction } from './textAudioAction';
 
 type RenderTextActionsOptions = {
   content: BookInlineNode[];
   children: ReactNode[];
-  openWindow: (id: string) => void;
+  audioEffects?: ReadonlyMap<string, AudioEffect<number>>;
+  openWindow?: (id: string) => void;
+};
+
+type TextActionTriggerProps = {
+  action: BookTextActionAttributes;
+  children: ReactNode;
+  audioEffect?: AudioEffect<number>;
+  openWindow?: (id: string) => void;
+};
+
+const TextActionTrigger = ({
+  action,
+  children,
+  audioEffect,
+  openWindow,
+}: TextActionTriggerProps) => {
+  const isWindow = action.type === 'openWindow';
+  const audioId = isWindow ? '' : action.effectId;
+
+  const { audio } = useAudioController(audioId);
+
+  const handleClick = () => {
+    if (action.type === 'openWindow') {
+      openWindow?.(action.windowId);
+
+      return;
+    }
+
+    if (audio) {
+      void runTextAudioAction(audio, {
+        command: action.command,
+        effect: audioEffect,
+      });
+    }
+  };
+
+  const ariaHasPopup = isWindow ? 'dialog' : undefined;
+
+  return (
+    <InteractiveText aria-haspopup={ariaHasPopup} onClick={handleClick}>
+      {children}
+    </InteractiveText>
+  );
 };
 
 const getAction = ({ marks }: BookInlineNode): BookTextActionMark | undefined => {
@@ -19,6 +71,7 @@ const getAction = ({ marks }: BookInlineNode): BookTextActionMark | undefined =>
 export const renderTextActions = ({
   content,
   children,
+  audioEffects,
   openWindow,
 }: RenderTextActionsOptions): ReactNode[] => {
   const result: ReactNode[] = [];
@@ -26,7 +79,7 @@ export const renderTextActions = ({
   for (let index = 0; index < content.length;) {
     const action = getAction(content[index]);
 
-    if (action?.attrs.type !== 'openWindow') {
+    if (!action) {
       result.push(children[index]);
 
       index += 1;
@@ -34,7 +87,7 @@ export const renderTextActions = ({
       continue;
     }
 
-    const { id, windowId } = action.attrs;
+    const { id } = action.attrs;
 
     let phraseEnd = index + 1;
 
@@ -48,14 +101,21 @@ export const renderTextActions = ({
       phraseEnd += 1;
     }
 
+    const key = `action:${id}`;
+
+    const audioEffect = action.attrs.type === 'audio'
+      ? audioEffects?.get(action.attrs.effectId)
+      : undefined;
+
     result.push(
-      <InteractiveText
-        key={index}
-        aria-haspopup="dialog"
-        onClick={() => openWindow(windowId)}
+      <TextActionTrigger
+        key={key}
+        action={action.attrs}
+        audioEffect={audioEffect}
+        openWindow={openWindow}
       >
         {children.slice(index, phraseEnd)}
-      </InteractiveText>,
+      </TextActionTrigger>,
     );
 
     index = phraseEnd;

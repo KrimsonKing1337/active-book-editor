@@ -6,7 +6,7 @@ import type {
   EffectFolder,
 } from '@active-book/types';
 
-import { validateAuthoredEffects } from '../authoredEffects';
+import { assertAudioActionTarget, validateAuthoredEffects } from '../authoredEffects';
 import { isRecord } from '../effects/utils';
 
 import type { TextPresetReference } from '../content/marks';
@@ -25,6 +25,12 @@ export type BookDocument = {
   effects: AuthoredEffect[];
   effectFolders: EffectFolder[];
   textPresets: BookTextPreset[];
+};
+
+type AudioReference = {
+  effectId: string;
+  pageId: string;
+  path: string;
 };
 
 const pageEffectsKeys = [
@@ -70,6 +76,8 @@ export const readBookDocument = (value: unknown, visitPreset?: TextPresetReferen
 
   const pages: BookPage[] = [];
   const pageIds = new Set<string>();
+
+  const audioReferences: AudioReference[] = [];
 
   const textPresets = readTextPresets(value.textPresets);
   const presetIds = new Set(textPresets.map(({ id }) => id));
@@ -117,7 +125,17 @@ export const readBookDocument = (value: unknown, visitPreset?: TextPresetReferen
       assertPageEffectAttributes(document.attrs, `${path}.document.attrs`);
     }
 
-    assertContentDocument(document, { path: `${path}.document`, onPreset });
+    assertContentDocument(document, {
+      path: `${path}.document`,
+      onPreset,
+      onAudioAction: ({ effectId }, path) => {
+        audioReferences.push({
+          effectId,
+          pageId: id,
+          path,
+        });
+      },
+    });
 
     pageIds.add(id);
 
@@ -130,6 +148,16 @@ export const readBookDocument = (value: unknown, visitPreset?: TextPresetReferen
   const foldersSet = new Set(folders);
 
   const effects = validateAuthoredEffects(value.effects, { pages: pageIds, folders: foldersSet });
+
+  const effectsById = new Map(
+    effects.map((cur) => [cur.id, cur]),
+  );
+
+  for (const referenceCur of audioReferences) {
+    const effect = effectsById.get(referenceCur.effectId);
+
+    assertAudioActionTarget(effect, referenceCur);
+  }
 
   return {
     type: 'book',

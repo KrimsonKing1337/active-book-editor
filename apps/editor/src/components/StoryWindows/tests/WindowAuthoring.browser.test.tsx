@@ -45,7 +45,7 @@ test('creates one formatted action and window atomically, then edits and deletes
   const original = editor.getJSON();
 
   editor.commands.setTextSelection({ from: 1, to: 11 });
-  await control('Текстовые окна').click();
+  await control('Действия текста').click();
   await control('Новое окно по выделению').click();
   await expect.element(windowLocator()).toBeVisible();
   await expect.element(page.getByText('Alpha', { exact: true })).not.toBeVisible();
@@ -80,7 +80,7 @@ test('creates one formatted action and window atomically, then edits and deletes
   const pos = editor.state.doc.child(0).nodeSize + 1;
 
   editor.commands.setTextSelection({ from: pos, to: pos + 'Second'.length });
-  await control('Текстовые окна').click();
+  await control('Действия текста').click();
   await control('Назначить действие').click();
   const withReferences = editor.getJSON();
 
@@ -103,7 +103,7 @@ test('blocks link and cross-block assignments, and edits whole actions from with
   const create = control('Новое окно по выделению');
 
   editor.commands.setTextSelection({ from: 1, to: 5 });
-  await control('Текстовые окна').click();
+  await control('Действия текста').click();
   await expect.element(create).toBeDisabled();
   editor.commands.setTextSelection({ from: 6, to: 12 });
   await expect.element(create).toBeDisabled();
@@ -111,14 +111,14 @@ test('blocks link and cross-block assignments, and edits whole actions from with
   await create.click();
   await control('К тексту страницы').click();
   editor.commands.setTextSelection({ from: 11, to: 14 });
-  await control('Текстовые окна').click();
+  await control('Действия текста').click();
   await create.click();
   await page.getByRole('textbox', { name: 'Заголовок окна' }).fill('Second window');
   await control('Сохранить заголовок').click();
   await control('К тексту страницы').click();
 
   editor.commands.setTextSelection(7);
-  await control('Текстовые окна').click();
+  await control('Действия текста').click();
   const secondWindow = page.getByRole('option', { name: 'Second window', exact: true });
 
   await page.getByRole('combobox', { name: 'Окно страницы' }).selectOptions(secondWindow);
@@ -151,7 +151,7 @@ test('blocks link and cross-block assignments, and edits whole actions from with
 test('protects definitions from accidental deletion and limits select-all to the visible scope', async () => {
   mount('<p>Action</p>');
   editor.commands.setTextSelection({ from: 1, to: 7 });
-  await control('Текстовые окна').click();
+  await control('Действия текста').click();
   await control('Новое окно по выделению').click();
   editor.commands.insertContent('Window body');
   const before = editor.getJSON();
@@ -162,7 +162,7 @@ test('protects definitions from accidental deletion and limits select-all to the
   editor.commands.setTextSelection(3);
   await userEvent.keyboard('{Control>}a{/Control}');
   expect(editor.state.selection.to).toBe(7);
-  await control('Текстовые окна').click();
+  await control('Действия текста').click();
   await control('Редактировать окно').click();
 
   const component = editor.schema.nodes.coreComponent.create({ name: 'Counter' });

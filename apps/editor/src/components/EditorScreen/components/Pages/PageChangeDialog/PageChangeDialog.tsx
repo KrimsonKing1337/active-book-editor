@@ -9,6 +9,8 @@ import { createPortal } from 'react-dom';
 
 import type { PendingPageChange } from '../../../book/usePageStructure';
 
+import { copyWithoutEffectsNotice } from '../../../book/pageChanges';
+
 import { useModalFocus } from '../../../hooks/useModalFocus';
 
 import { EffectConsequences } from './EffectConsequences';
@@ -101,7 +103,7 @@ export const PageChangeDialog = ({
 
           {copyWithoutEffects && (
             <p>
-              Копия не наследует назначенные исходной странице эффекты
+              {copyWithoutEffectsNotice}
             </p>
           )}
 

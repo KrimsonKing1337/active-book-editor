@@ -36,7 +36,9 @@ export const TextAction = Mark.create({
     return {
       id: { isRequired: true, rendered: false },
       type: { isRequired: true, rendered: false },
-      windowId: { isRequired: true, rendered: false },
+      windowId: { default: undefined, rendered: false },
+      effectId: { default: undefined, rendered: false },
+      command: { default: undefined, rendered: false },
     };
   },
 

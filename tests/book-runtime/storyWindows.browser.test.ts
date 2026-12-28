@@ -100,7 +100,7 @@ test('authors, reopens and builds a shared window with formatted keyboard trigge
   const narrative = editor.locator('.tiptap');
 
   await narrative.locator(':scope > p').filter({ hasText: firstText }).selectText();
-  await editorButton('Текстовые окна').click();
+  await editorButton('Действия текста').click();
   await editorButton('Новое окно по выделению').click();
   const visibleWindow = narrative.locator(':scope > [data-story-window-visible]');
   const windowBody = visibleWindow.locator('p');
@@ -116,7 +116,7 @@ test('authors, reopens and builds a shared window with formatted keyboard trigge
   await visibleWindow.waitFor({ state: 'detached' });
 
   await narrative.getByText(secondText, { exact: true }).selectText();
-  await editorButton('Текстовые окна').click();
+  await editorButton('Действия текста').click();
   await editorButton('Назначить действие').click();
   const saved = await saveMediaAuthor(editor);
   const pageNodes = saved.pages[0].document.content ?? [];
@@ -135,7 +135,7 @@ test('authors, reopens and builds a shared window with formatted keyboard trigge
   assert.ok(pageNodes[2].content?.[0].marks?.every(({ type }) => type !== 'textAction'));
 
   await editorButton('Открыть проект').click();
-  await editorButton('Текстовые окна').click();
+  await editorButton('Действия текста').click();
   await editorButton('Редактировать окно').click();
   await visibleWindow.getByText(body, { exact: true }).waitFor();
   await editorButton('К тексту страницы').click();

@@ -33,7 +33,7 @@ type NewWindow = {
 
 const createWindow = async (editor: Page, { phrase, title }: NewWindow) => {
   await editor.locator('.tiptap').getByText(phrase, { exact: true }).selectText();
-  await button(editor, 'Текстовые окна').click();
+  await button(editor, 'Действия текста').click();
   await button(editor, 'Новое окно по выделению').click();
   await editor.getByRole('textbox', { name: 'Заголовок окна' }).fill(title);
   await button(editor, 'Сохранить заголовок').click();
