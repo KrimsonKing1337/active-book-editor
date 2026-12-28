@@ -1,0 +1,298 @@
+{
+  "type": "book",
+  "textPresets": [],
+  "effectFolders": [],
+  "effects": [],
+  "pages": [
+    {
+      "id": "media-windows",
+      "document": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "paragraph",
+            "content": [
+              {
+                "type": "text",
+                "text": "Open picture",
+                "marks": [
+                  {
+                    "type": "textAction",
+                    "attrs": {
+                      "id": "open-picture",
+                      "type": "openWindow",
+                      "windowId": "picture"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "paragraph",
+            "content": [
+              {
+                "type": "text",
+                "text": "Open movie",
+                "marks": [
+                  {
+                    "type": "textAction",
+                    "attrs": {
+                      "id": "open-movie",
+                      "type": "openWindow",
+                      "windowId": "movie"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "paragraph",
+            "content": [
+              {
+                "type": "text",
+                "text": "Open mixed",
+                "marks": [
+                  {
+                    "type": "textAction",
+                    "attrs": {
+                      "id": "open-mixed",
+                      "type": "openWindow",
+                      "windowId": "mixed"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "paragraph",
+            "content": [
+              {
+                "type": "text",
+                "text": "Open gallery",
+                "marks": [
+                  {
+                    "type": "textAction",
+                    "attrs": {
+                      "id": "open-gallery",
+                      "type": "openWindow",
+                      "windowId": "gallery"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "image",
+            "attrs": {
+              "src": "assets/wide.svg",
+              "alt": "Page image"
+            }
+          },
+          {
+            "type": "storyWindow",
+            "attrs": {
+              "id": "picture",
+              "title": "Picture"
+            },
+            "content": [
+              {
+                "type": "image",
+                "attrs": {
+                  "src": "assets/portrait.svg",
+                  "alt": "Window image",
+                  "width": {
+                    "value": 45,
+                    "unit": "%"
+                  },
+                  "height": {
+                    "value": 110,
+                    "unit": "px"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "type": "storyWindow",
+            "attrs": {
+              "id": "movie",
+              "title": "Movie"
+            },
+            "content": [
+              {
+                "type": "video",
+                "attrs": {
+                  "src": "assets/movie.webm",
+                  "autoPlay": true,
+                  "loop": true,
+                  "muted": true,
+                  "controls": true,
+                  "poster": "assets/video-poster.svg"
+                }
+              }
+            ]
+          },
+          {
+            "type": "storyWindow",
+            "attrs": {
+              "id": "mixed",
+              "title": "Mixed window"
+            },
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Formatted caption",
+                    "marks": [
+                      {
+                        "type": "bold"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "image",
+                "attrs": {
+                  "src": "assets/wide.svg",
+                  "alt": "Mixed image"
+                }
+              },
+              {
+                "type": "video",
+                "attrs": {
+                  "src": "assets/movie.webm",
+                  "autoPlay": false,
+                  "loop": true,
+                  "muted": true,
+                  "controls": true
+                }
+              }
+            ]
+          },
+          {
+            "type": "storyWindow",
+            "attrs": {
+              "id": "gallery",
+              "title": "Gallery"
+            },
+            "content": [
+              {
+                "type": "carousel",
+                "content": [
+                  {
+                    "type": "carouselSlide",
+                    "content": [
+                      {
+                        "type": "image",
+                        "attrs": {
+                          "src": "assets/gallery.svg",
+                          "alt": "Gallery image"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "type": "carouselSlide",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "A text slide",
+                            "marks": [
+                              {
+                                "type": "bold"
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "carouselSlide",
+                    "content": [
+                      {
+                        "type": "video",
+                        "attrs": {
+                          "src": "assets/gallery.webm",
+                          "autoPlay": true,
+                          "loop": true,
+                          "muted": true,
+                          "controls": true,
+                          "poster": "assets/gallery-poster.svg"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "type": "carouselSlide",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "A caption"
+                          }
+                        ]
+                      },
+                      {
+                        "type": "image",
+                        "attrs": {
+                          "src": "assets/wide.svg",
+                          "alt": "Captioned image"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "storyWindow",
+            "attrs": {
+              "id": "draft",
+              "title": "Draft"
+            },
+            "content": [
+              {
+                "type": "image",
+                "attrs": {
+                  "src": "assets/unpublished.svg",
+                  "alt": "Draft image"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "after-windows",
+      "document": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "paragraph",
+            "content": [
+              {
+                "type": "text",
+                "text": "After windows"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

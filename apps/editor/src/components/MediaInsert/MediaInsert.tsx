@@ -19,6 +19,7 @@ type MediaInsertProps = {
   editor: Editor | null;
   project: BookProject | null;
   scope: string;
+  windowId?: string | null;
   disabled: boolean;
   children: (controls: ReactNode, error: string) => ReactNode;
 };

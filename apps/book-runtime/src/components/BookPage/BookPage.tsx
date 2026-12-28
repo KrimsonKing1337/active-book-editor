@@ -18,6 +18,8 @@ import type { PageDocument } from '@types';
 
 import { renderNode } from '@utils/renderNode';
 
+import { WindowMediaPreparation } from './WindowMediaPreparation';
+
 type BookPageProps = {
   document: PageDocument;
   page: number;
@@ -35,6 +37,7 @@ type RenderBlocksContext = Pick<
 > & {
   path: string;
   openWindow?: (id: string) => void;
+  onDialogSlideSelect?: (index: number) => void;
 };
 
 const renderBlocks = (
@@ -86,21 +89,28 @@ const PageWindows = ({
     }
 
     const path = `${context.path}.storyWindow[${id}]`;
-
-    const children = renderBlocks(definition.content, {
-      ...context,
-      path,
-    });
+    const isSingleCarousel = definition.content.length === 1 && definition.content[0].type === 'carousel';
 
     return {
       title: definition.attrs.title,
-      children,
+      nodes: definition.content,
+
+      render(onSelect) {
+        const onDialogSlideSelect = isSingleCarousel ? onSelect : undefined;
+
+        return renderBlocks(definition.content, {
+          ...context,
+          path,
+          onDialogSlideSelect,
+        });
+      },
     };
   };
 
   return (
     <>
       {renderBlocks(content, { ...context, openWindow })}
+      <WindowMediaPreparation definitions={definitions} />
       <StoryWindowHost resolveContent={resolveContent} />
     </>
   );
@@ -115,6 +125,7 @@ export const BookPage = ({
   textStyles = {},
 }: BookPageProps) => {
   const documentPath = `pages[${page - 1}].document`;
+  const referencedWindows = new Set<string>();
 
   assertContentDocument(document, {
     path: documentPath,
@@ -123,12 +134,13 @@ export const BookPage = ({
         throw new Error(`${path}: unknown text preset "${id}"`);
       }
     },
+    onWindowReference: (id) => referencedWindows.add(id),
   });
 
   const definitions = new Map<string, BookStoryWindowNode>();
 
   for (const nodeCur of document.content) {
-    if (nodeCur.type === 'storyWindow') {
+    if (nodeCur.type === 'storyWindow' && referencedWindows.has(nodeCur.attrs.id)) {
       definitions.set(nodeCur.attrs.id, nodeCur);
     }
   }

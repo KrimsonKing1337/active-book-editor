@@ -34,6 +34,7 @@ type RenderNodeParams = {
   bookRuntime: BookRuntime;
   textStyles?: TextPresetStyles;
   openWindow?: (id: string) => void;
+  onDialogSlideSelect?: (index: number) => void;
   path?: string;
 };
 
@@ -49,6 +50,7 @@ const renderValidatedNode = ({
   bookRuntime,
   textStyles,
   openWindow,
+  onDialogSlideSelect,
   path,
 }: ValidatedNodeParams): ReactNode => {
   if (node.type === 'text') {
@@ -131,8 +133,15 @@ const renderValidatedNode = ({
   }
 
   if (node.type === 'carousel') {
+    const layout = onDialogSlideSelect ? 'fill' : 'flow';
+
     return (
-      <Carousel key={key} slides={children} />
+      <Carousel
+        key={key}
+        slides={children}
+        layout={layout}
+        onSelect={onDialogSlideSelect}
+      />
     );
   }
 

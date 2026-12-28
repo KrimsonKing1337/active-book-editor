@@ -1,4 +1,8 @@
-import { cleanup, render } from '@testing-library/react';
+import {
+  act,
+  cleanup,
+  render,
+} from '@testing-library/react';
 import {
   afterEach,
   expect,
@@ -12,6 +16,7 @@ import movieUrl from '@root/tests/fixtures/multipage-book/assets/movie.webm?url'
 import { createProject } from '@root/tests/editor-effects/project';
 
 import { openLocalProject } from '@project/projectService';
+import { LocalProjectStorage } from '@project/storage';
 
 import { EditorScreen } from '../../EditorScreen/EditorScreen';
 import { imageMarkup } from '../../MediaNode/tests/fixture';
@@ -182,4 +187,75 @@ test('imports video inside the selected slide, saves native attributes and never
   expect(video instanceof HTMLVideoElement && video.paused).toBe(true);
   expect(page.getByRole('textbox', { name: 'Текст страницы', exact: true }).element()).toBe(editorRoot);
   expect(editorRoot.closest('[data-editor-page-id]')?.getAttribute('data-editor-page-id')).toBe(pageId);
+});
+
+test('a reopened story window ignores an import from its previous editing session', async () => {
+  await page.viewport(1280, 900);
+  project = await createProject({ empty: true });
+
+  const pending: Array<(path: string) => void> = [];
+  vi.spyOn(LocalProjectStorage.prototype, 'importAssetFile').mockImplementation(() => new Promise((resolve) => {
+    pending.push(resolve);
+  }));
+
+  const file = new File([imageMarkup], 'picture.svg', { type: 'image/svg+xml' });
+
+  vi.stubGlobal('showOpenFilePicker', async () => [{ getFile: async () => file }]);
+  render(<EditorScreen />);
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+
+  await button('Новый проект').click();
+  await save();
+  const narrative = page.getByRole('textbox', { name: 'Текст страницы', exact: true });
+
+  await narrative.fill('Window phrase');
+  await userEvent.keyboard('{End}{Shift>}{Home}{/Shift}');
+  await button('Текстовые окна').click();
+  await button('Новое окно по выделению').click();
+
+  const startImport = async () => {
+    await button('Вставить').click();
+    await button('Добавить изображение').click();
+  };
+
+  try {
+    await startImport();
+    await expect.poll(() => pending.length).toBe(1);
+
+    await button('К тексту страницы').click();
+    await button('Текстовые окна').click();
+    await button('Редактировать окно').click();
+
+    await startImport();
+    await expect.poll(() => pending.length).toBe(2);
+
+    await act(async () => {
+      pending[0]('assets/stale.svg');
+    });
+
+    expect(document.querySelector('[data-story-window-visible] [data-editor-media="image"]')).toBeNull();
+
+    await button('Вставить').click();
+    await expect.element(button('Добавить изображение')).toBeDisabled();
+    await userEvent.keyboard('{Escape}');
+
+    await act(async () => {
+      pending[1]('assets/current.svg');
+    });
+
+    await expect.poll(() => document.querySelectorAll('[data-story-window-visible] [data-editor-media="image"]').length)
+      .toBe(1);
+
+    const saved = await save();
+    const window = saved.pages[0].document.content?.find(({ type }) => type === 'storyWindow');
+
+    const attrs = expect.objectContaining({ src: 'assets/current.svg' });
+    const image = expect.objectContaining({ type: 'image', attrs });
+
+    expect(window?.content).toEqual([image]);
+  } finally {
+    for (const resolve of pending) {
+      resolve('assets/cancelled.svg');
+    }
+  }
 });

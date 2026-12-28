@@ -29,6 +29,8 @@ import {
   TextAction,
 } from '@components/StoryWindows/extensions';
 
+import { getWindowBlockInsertionPosition } from '@components/StoryWindows/windowNodes';
+
 import { TextStyle } from '../components/TextFormatting/utils';
 import { blockExtensions } from '../components/TextFormatting/utils/blockExtensions';
 
@@ -177,11 +179,16 @@ export const insertEditorContent = (editor: Editor | null, content: JSONContent)
     return;
   }
 
-  const editorChain = editor.chain();
-  const focusedEditorChain = editorChain.focus();
-  const contentEditorChain = focusedEditorChain.insertContent(content);
+  const chain = editor.chain().focus();
+  const appendAt = getWindowBlockInsertionPosition(editor.state.selection);
 
-  contentEditorChain.run();
+  if (appendAt !== undefined) {
+    chain.insertContentAt(appendAt, content);
+  } else {
+    chain.insertContent(content);
+  }
+
+  chain.run();
 };
 
 type CustomComponent = {

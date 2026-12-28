@@ -39,7 +39,11 @@ export const compilePageDocument = (
     throw new Error(`${path}: expected an Active Book page document`);
   }
 
-  assertContentDocument(document, path);
+  const referencedWindows = new Set<string>();
+
+  const onWindowReference = (id: string) => referencedWindows.add(id);
+
+  assertContentDocument(document, { path, onWindowReference });
 
   if (document.attrs !== undefined) {
     if (!isRecord(document.attrs)) {
@@ -49,7 +53,11 @@ export const compilePageDocument = (
     assertPageEffectAttributes(document.attrs, `${path}.attrs`);
   }
 
-  return { type: 'doc', content: document.content };
+  const content = document.content.filter((nodeCur) => {
+    return nodeCur.type !== 'storyWindow' || referencedWindows.has(nodeCur.attrs.id);
+  });
+
+  return { type: 'doc', content };
 };
 
 export type BuiltBookDocument = {

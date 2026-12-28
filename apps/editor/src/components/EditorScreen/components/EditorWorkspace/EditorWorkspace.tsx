@@ -126,18 +126,20 @@ export const EditorWorkspace = () => {
     },
   });
 
-  const isEditingWindow = useEditorState({
+  const currentWindowId = useEditorState({
     editor,
     selector: ({ editor: current }) => {
       if (!current) {
-        return false;
+        return null;
       }
 
       const windowEditing = windowEditingKey.getState(current.state);
 
-      return Boolean(windowEditing);
+      return windowEditing?.id ?? null;
     },
-  }) ?? false;
+  });
+
+  const editingWindowId = currentWindowId ?? null;
 
   useEffect(() => {
     localStorage.setItem(SHOW_NARRATIVE_STORAGE_KEY, String(showNarrative));
@@ -424,7 +426,7 @@ export const EditorWorkspace = () => {
   const narrativeControlsDisabled = buttonIsDisabled || isIsolated;
 
   const headerInsertControls = {
-    disabled: narrativeControlsDisabled || isEditingWindow,
+    disabled: narrativeControlsDisabled,
     onInsertTextBlock: handleInsertTextBlock,
     onInsertCarousel: () => editor?.commands.insertCarousel(),
   };
@@ -446,7 +448,7 @@ export const EditorWorkspace = () => {
   const headerLibraryControls = {
     definitions: customComponentDefinitions,
     disabled: buttonIsDisabled,
-    insertDisabled: isIsolated || isEditingWindow,
+    insertDisabled: isIsolated || editingWindowId !== null,
     onImport: handleImportCustomComponents,
     onInsertComponent: handleInsertCustomComponent,
   };
@@ -473,6 +475,7 @@ export const EditorWorkspace = () => {
               editor={editor}
               project={project}
               scope={pageScope}
+              windowId={editingWindowId}
               disabled={headerInsertControls.disabled}
             >
               {(mediaTools, mediaError) => (

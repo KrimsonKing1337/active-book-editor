@@ -3,37 +3,16 @@ import { readFile, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { test } from 'node:test';
 
-import type { Page } from 'playwright';
-
 import { buildBook } from '../../packages/book-builder/src/build/build';
 
 import {
+  holdResource,
   openMediaReader,
   prepareMediaProject,
   readVideo,
   repoRoot,
   serveMediaBook,
 } from './mediaBrowserFixture';
-
-const holdResource = async (page: Page, pattern: string) => {
-  let markRequested!: () => void;
-  let release!: () => void;
-
-  const requested = new Promise<void>((resolve) => {
-    markRequested = resolve;
-  });
-  const gate = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-
-  await page.route(pattern, async (route) => {
-    markRequested();
-    await gate;
-    await route.continue();
-  });
-
-  return { requested, release };
-};
 
 test('built media keeps assets, layout and video activity across reader resize', async (context) => {
   const projectRoot = await prepareMediaProject(context);
