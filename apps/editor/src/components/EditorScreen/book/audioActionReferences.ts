@@ -5,6 +5,42 @@ import type { AuthoredEffect } from '@active-book/types';
 import { isAudioActionTarget } from '@active-book/book-builder/authoredEffects';
 import type { BookPage } from '@active-book/book-builder/book';
 
+type ContentMark = NonNullable<JSONContent['marks']>[number];
+
+type AudioActionMark = ContentMark & {
+  attrs: {
+    effectId: string;
+  };
+};
+
+const isAudioAction = (mark: ContentMark): mark is AudioActionMark => {
+  return mark.type === 'textAction' && mark.attrs?.type === 'audio' && typeof mark.attrs.effectId === 'string';
+};
+
+export const copyDocumentWithoutAudioActions = (document: JSONContent): JSONContent => {
+  const copy = structuredClone(document);
+
+  const visit = (node: JSONContent) => {
+    if (node.marks) {
+      const marks = node.marks.filter((mark) => !isAudioAction(mark));
+
+      if (marks.length !== node.marks.length) {
+        if (marks.length) {
+          node.marks = marks;
+        } else {
+          delete node.marks;
+        }
+      }
+    }
+
+    node.content?.forEach(visit);
+  };
+
+  visit(copy);
+
+  return copy;
+};
+
 export const readAudioActionIds = (document: JSONContent): ReadonlySet<string> => {
   const ids = new Set<string>();
 
@@ -12,7 +48,7 @@ export const readAudioActionIds = (document: JSONContent): ReadonlySet<string> =
     const marks = node.marks ?? [];
 
     for (const markCur of marks) {
-      if (markCur.type === 'textAction' && markCur.attrs?.type === 'audio') {
+      if (isAudioAction(markCur)) {
         ids.add(markCur.attrs.effectId);
       }
     }

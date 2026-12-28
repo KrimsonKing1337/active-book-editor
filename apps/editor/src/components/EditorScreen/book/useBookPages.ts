@@ -109,12 +109,12 @@ export const useBookPages = ({
       return;
     }
 
-    const currentAudioIds = readAudioActionIds(document);
-    const currentAudioActionIds = readAudioActionIds(active.document);
+    const nextAudioIds = readAudioActionIds(document);
+    const previousAudioIds = readAudioActionIds(active.document);
 
     // Keep an effect available when the open page's Undo/Redo can revive a removed action.
-    for (const idCur of currentAudioActionIds) {
-      if (!currentAudioIds.has(idCur)) {
+    for (const idCur of previousAudioIds) {
+      if (!nextAudioIds.has(idCur)) {
         audioHistoryTargets.current.add(idCur);
       }
     }
@@ -457,9 +457,8 @@ export const useBookPages = ({
 
       const hasEffectsChanged = next.effects !== current.effects;
       const hasFoldersChanged = next.effectFolders !== current.effectFolders;
-      const effectIsValid = validateCatalogChange(next.effects);
 
-      if (hasEffectsChanged && !effectIsValid) {
+      if (hasEffectsChanged && !validateCatalogChange(next.effects)) {
         return false;
       }
 

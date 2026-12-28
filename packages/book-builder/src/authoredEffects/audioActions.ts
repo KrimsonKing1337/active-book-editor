@@ -21,23 +21,25 @@ export const assertAudioActionTarget = (
   effect: AuthoredEffect | undefined,
   target: AudioActionTarget,
 ): void => {
-  const { path, effectId } = target;
+  const {
+    path,
+    effectId,
+    pageId,
+  } = target;
 
   if (!effect) {
-    throw new Error(`${(path)}: unknown effect "${(effectId)}"`);
+    throw new Error(`${path}: unknown effect "${effectId}"`);
   }
 
   if (effect.kind !== 'audio') {
-    throw new Error(`${(path)}: effect "${(effectId)}" is not an audio effect`);
+    throw new Error(`${path}: effect "${effectId}" is not an audio effect`);
   }
 
-  if (!effect.pageIds.includes(target.pageId)) {
-    const { pageId } = target;
-
-    throw new Error(`${(path)}: audio effect "${(effectId)}" is not assigned to page "${(pageId)}"`);
+  if (!effect.pageIds.includes(pageId)) {
+    throw new Error(`${path}: audio effect "${effectId}" is not assigned to page "${pageId}"`);
   }
 
   if (!effect.options.src) {
-    throw new Error(`${(path)}: audio effect "${(effectId)}" has no audio source`);
+    throw new Error(`${path}: audio effect "${effectId}" has no audio source`);
   }
 };

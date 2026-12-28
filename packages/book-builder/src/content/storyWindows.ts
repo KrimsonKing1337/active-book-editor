@@ -54,12 +54,12 @@ export function assertTextActionAttributes(value: unknown, path: string): assert
   }
 
   for (const [keyCur, attributeCur] of Object.entries(value)) {
-    const keyIsForUnused = keyCur === 'windowId'
+    const isActionSpecificField = keyCur === 'windowId'
       || keyCur === 'effectId'
       || keyCur === 'command';
 
     // ProseMirror keeps undefined defaults for fields of the other action type until JSON serialization.
-    const isUnusedActionField = attributeCur === undefined && keyIsForUnused;
+    const isUnusedActionField = attributeCur === undefined && isActionSpecificField;
 
     if (!fields.includes(keyCur) && !isUnusedActionField) {
       fail(`${path}.${keyCur}`, 'unknown textAction attribute');
@@ -90,9 +90,9 @@ export function assertStoryWindowAttributes(
   }
 }
 
-type Run = Omit<TextActionRun, 'hasText'>;
+type TextActionRunTarget = Omit<TextActionRun, 'hasText'>;
 
-export const assertSameTextAction = (previous: BookTextActionAttributes, run: Run) => {
+export const assertSameTextAction = (previous: BookTextActionAttributes, run: TextActionRunTarget) => {
   const { attrs, path } = run;
 
   const message = `conflicting targets for interactive phrase "${attrs.id}"`;

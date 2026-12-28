@@ -86,6 +86,43 @@ test('restores focus to Stop after keyboard playback starts', async () => {
   expect(document.activeElement).toBe(original);
 });
 
+test('ignores repeated preview activation while the first playback is starting', async () => {
+  const audio = store.getState().audioEffects.audioInstances[audioId];
+
+  if (!audio) {
+    throw new Error('The preview audio instance is missing');
+  }
+
+  const start = defer<void>();
+  const realPlay = audio.play.bind(audio);
+  const play = vi.spyOn(audio, 'play').mockImplementation(async () => {
+    await start.promise;
+    await realPlay();
+  });
+
+  await dialog().getByRole('checkbox', { name: 'Зациклить только предпрослушивание' }).click();
+  const original = button('Прослушать').element();
+
+  if (!(original instanceof HTMLButtonElement)) {
+    start.complete();
+
+    throw new Error('Expected the preview button');
+  }
+
+  try {
+    original.click();
+    original.click();
+
+    expect(play).toHaveBeenCalledTimes(1);
+  } finally {
+    start.complete();
+  }
+
+  await expect.element(button('Остановить')).toBeEnabled();
+  await button('Остановить').click();
+  await expect.element(button('Прослушать')).toBeEnabled();
+});
+
 test('returns to the source input after a preparation error and a successful retry', async () => {
   const request = await startPendingSource();
 

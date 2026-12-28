@@ -80,9 +80,9 @@ export const assignWindow = (editor: Editor, options: AssignWindow): void => {
   view.focus();
 };
 
-export type AssignAudioActionAudio = Pick<BookAudioTextAction, 'effectId' | 'command'>;
+type AssignAudioActionOptions = Pick<BookAudioTextAction, 'effectId' | 'command'>;
 
-export const assignAudioAction = (editor: Editor, audio: AssignAudioActionAudio): void => {
+export const assignAudioAction = (editor: Editor, audio: AssignAudioActionOptions): void => {
   const { state, view } = editor;
 
   const selection = readActionSelection(state);

@@ -49,10 +49,10 @@ export const createDocumentValidator = (onAudioAction?: AudioActionReference) =>
         candidate = doc.copy(content);
 
         const action = doc.type.schema.marks.textAction;
-        const hasMark = candidate.rangeHasMark(0, candidate.content.size, action);
+        const hasTextAction = action && candidate.rangeHasMark(0, candidate.content.size, action);
 
         // A pasted phrase can conflict with an action ID in an unchanged block.
-        if (action && hasMark) {
+        if (hasTextAction) {
           candidate = doc;
         }
       }

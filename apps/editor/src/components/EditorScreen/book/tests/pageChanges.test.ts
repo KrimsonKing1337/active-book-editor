@@ -5,6 +5,8 @@ import type { AuthoredEffect } from '@active-book/types';
 import { readBookDocument } from '@active-book/book-builder/book';
 import { compileBookDocument } from '@active-book/book-builder/bookPreparation';
 
+import example from '@root/tests/fixtures/text-audio-actions.json';
+
 import { extendEffectScopes, preparePageChange } from '../pageChanges';
 
 import { scopeEffect, structureBook } from './structureFixture';
@@ -275,6 +277,50 @@ test('a copy contains independent content and retains references without inherit
     pageId: 'A',
     newPageId: 'B',
   })).toBeNull();
+});
+
+test('copies text and window actions without inheriting audio actions or effect assignments', () => {
+  const book = readBookDocument(example);
+  const source = book.pages[0].document;
+  const windowMark = {
+    type: 'textAction',
+    attrs: {
+      id: 'open-note',
+      type: 'openWindow',
+      windowId: 'note',
+    },
+  };
+  const windowText = {
+    type: 'text',
+    text: 'Open note',
+    marks: [windowMark],
+  };
+
+  const windowAction = { type: 'paragraph', content: [windowText] };
+  const definition = {
+    type: 'storyWindow',
+    attrs: { id: 'note', title: 'Note' },
+    content: [{ type: 'paragraph' }],
+  };
+
+  source.content?.push(windowAction, definition);
+  const original = structuredClone(source);
+  const result = preparePageChange(book, {
+    kind: 'copy',
+    pageId: book.pages[0].id,
+    newPageId: 'copy',
+  });
+
+  expect(() => readBookDocument(result?.book)).not.toThrow();
+  const copy = result?.book.pages[1].document;
+  const firstText = copy?.content?.[0].content?.[0];
+  const originalMarks = original.content?.[0].content?.[0].marks;
+  const formatting = originalMarks?.filter(({ type }) => type !== 'textAction');
+
+  expect(firstText?.marks).toEqual(formatting);
+  expect(copy?.content?.slice(-2)).toEqual([windowAction, definition]);
+  expect(source).toEqual(original);
+  expect(result?.book.effects).toBe(book.effects);
 });
 
 test('copies the last page even when it has no following page', () => {

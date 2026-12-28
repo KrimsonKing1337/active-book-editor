@@ -1,4 +1,8 @@
-import { useEffect, useState } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 
 import { useAudioController } from '@active-book/core/hooks/effects';
 
@@ -25,6 +29,7 @@ export const AudioPreview = ({ effect, onLoadingChange }: AudioPreviewProps) => 
   const [loopPreview, setLoopPreview] = useState(false);
   const [isStarting, setIsStarting] = useState(false);
   const [playError, setPlayError] = useState('');
+  const startingAudio = useRef<typeof audio>(null);
 
   const source = effect.options.src.trim();
   const status = audioPreviewStatuses[effect.id];
@@ -33,22 +38,28 @@ export const AudioPreview = ({ effect, onLoadingChange }: AudioPreviewProps) => 
   const isLoading = isPreparing || isStarting;
 
   useEffect(() => {
+    const finishStarting = () => {
+      startingAudio.current = null;
+      setIsStarting(false);
+    };
+
+    finishStarting();
+
     if (!audio) {
       setIsPlaying(false);
-      setIsStarting(false);
 
       return;
     }
 
     const handlePlay = () => {
       setIsPlaying(true);
-      setIsStarting(false);
+      finishStarting();
       setPlayError('');
     };
 
     const handlePauseOrStop = () => {
       setIsPlaying(false);
-      setIsStarting(false);
+      finishStarting();
     };
 
     const handleEnd = () => {
@@ -58,7 +69,7 @@ export const AudioPreview = ({ effect, onLoadingChange }: AudioPreviewProps) => 
     };
 
     const handlePlayError = () => {
-      setIsStarting(false);
+      finishStarting();
       setPlayError('Не удалось запустить воспроизведение');
     };
 
@@ -103,16 +114,18 @@ export const AudioPreview = ({ effect, onLoadingChange }: AudioPreviewProps) => 
   }, [isLoading, onLoadingChange]);
 
   const handlePlay = () => {
-    if (!audio || !isReady || isStarting) {
+    if (!audio || !isReady || startingAudio.current === audio) {
       return;
     }
 
-    if (isPlaying) {
+    if (isPlaying || audio.playing()) {
       void stop();
 
       return;
     }
 
+    // React state alone does not guard two activations in the same event turn.
+    startingAudio.current = audio;
     setIsStarting(true);
     setPlayError('');
 
