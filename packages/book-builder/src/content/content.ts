@@ -225,7 +225,11 @@ const assertNode = (value: unknown, options: AssertNodeOptions): MarkedAction | 
     const hasText = typeof text === 'string' && !!text.trim();
 
     if (run?.attrs.id === action.attrs.id) {
-      if (run.attrs.windowId !== action.attrs.windowId) {
+      const previous = run.attrs;
+      const current = action.attrs;
+      const areWindowActions = previous.type === 'openWindow' && current.type === 'openWindow';
+
+      if (areWindowActions && previous.windowId !== current.windowId) {
         fail(`${action.path}.attrs.windowId`, `conflicting targets for interactive phrase "${run.attrs.id}"`);
       }
 
@@ -345,6 +349,10 @@ export function assertContentDocument(
   }
 
   for (const { attrs, path: actionPath } of actions.values()) {
+    if (attrs.type !== 'openWindow') {
+      continue;
+    }
+
     if (!windowIds.has(attrs.windowId)) {
       fail(`${actionPath}.attrs.windowId`, `unknown story window "${attrs.windowId}" on this page`);
     }

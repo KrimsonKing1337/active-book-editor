@@ -26,7 +26,7 @@ export const renderTextActions = ({
   for (let index = 0; index < content.length;) {
     const action = getAction(content[index]);
 
-    if (!action) {
+    if (action?.attrs.type !== 'openWindow') {
       result.push(children[index]);
 
       index += 1;
