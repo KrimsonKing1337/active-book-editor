@@ -1,0 +1,167 @@
+import { expect, test } from 'vitest';
+
+import type { BookParagraphNode, BookSegmentNode } from '@active-book/types';
+
+import example from '../../../../../tests/fixtures/declarative-segments/book.json';
+
+import { compileBook } from '../../bookPreparation';
+
+import { assertContentDocument } from '../content';
+
+const [
+  forest,
+  stream,
+  bird,
+] = example.effects;
+
+const paragraph: BookParagraphNode = {
+  type: 'paragraph',
+  content: [{ type: 'text', text: 'Текст сегмента.' }],
+};
+
+const segment: BookSegmentNode = {
+  type: 'segment',
+  attrs: { id: 'clearing', label: 'Поляна' },
+  content: [paragraph],
+};
+
+const windowNode = {
+  type: 'storyWindow',
+  attrs: { id: 'note', title: 'Записка' },
+  content: [paragraph],
+};
+
+const carousel = (node: unknown) => ({
+  type: 'carousel',
+  content: [{ type: 'carouselSlide', content: [node] }],
+});
+
+const validate = (content: unknown[]) => assertContentDocument({ type: 'doc', content });
+
+test('builds segments, preserves their text, and emits one shared asset', () => {
+  const built = compileBook(example);
+
+  expect(built.document.pages).toEqual(example.pages);
+  const [preset] = example.textPresets;
+
+  expect(built.document.textStyles).toEqual({ [preset.id]: preset.style });
+  expect(built.document.audioEffects.map(({ id }) => id)).toEqual([
+    forest.id,
+    stream.id,
+    bird.id,
+  ]);
+  expect([...built.assets.keys()]).toEqual(['assets/tone.wav']);
+});
+
+test('rejects invalid attributes, empty blocks, duplicate IDs and multiple initial segments', () => {
+  expect(() => validate([{ ...segment, attrs: null }])).toThrow('content[0].attrs:');
+  expect(() => validate([{ ...segment, attrs: { ...segment.attrs, id: ' clearing' } }]))
+    .toThrow('content[0].attrs.id:');
+  expect(() => validate([{ ...segment, attrs: { ...segment.attrs, label: ' ' } }]))
+    .toThrow('content[0].attrs.label:');
+  expect(() => validate([{ ...segment, attrs: { ...segment.attrs, isInitial: 'true' } }]))
+    .toThrow('content[0].attrs.isInitial:');
+  expect(() => validate([{ ...segment, attrs: { ...segment.attrs, audioEffectId: '' } }]))
+    .toThrow('content[0].attrs.audioEffectId:');
+  expect(() => validate([{ ...segment, attrs: { ...segment.attrs, initial: true } }]))
+    .toThrow('content[0].attrs.initial: unknown');
+  expect(() => validate([{ ...segment, content: [] }])).toThrow('content[0].content:');
+  expect(() => validate([segment, segment])).toThrow('content[1].attrs.id: duplicate segment');
+
+  const initial = { ...segment, attrs: { ...segment.attrs, isInitial: true } };
+  const alsoInitial = { ...segment, attrs: {
+    ...segment.attrs,
+    id: 'stream',
+    isInitial: true,
+  } };
+
+  expect(() => validate([initial, alsoInitial])).toThrow('content[1].attrs.isInitial:');
+});
+
+test('rejects segments inside lists, windows and slides, and accepts only textual segment children', () => {
+  const list = {
+    type: 'bulletList',
+    content: [{ type: 'listItem', content: [paragraph, segment] }],
+  };
+
+  expect(() => validate([list])).toThrow('content[0].content[0].content[1]:');
+  expect(() => validate([carousel(segment)])).toThrow('content[0].content[0].content[0]:');
+  expect(() => validate([paragraph, { ...windowNode, content: [segment] }]))
+    .toThrow('content[1].content[0]:');
+
+  const forbidden = [
+    segment,
+    windowNode,
+    carousel(paragraph),
+    { type: 'image' },
+    { type: 'video' },
+    { type: 'coreComponent' },
+  ];
+
+  for (const child of forbidden) {
+    expect(() => validate([{ ...segment, content: [child] }])).toThrow('content[0].content[0]:');
+  }
+});
+
+test('validates segment effect ownership and lifecycle against the existing catalog', () => {
+  const location = 'pages[1].document.content[1].attrs.audioEffectId';
+
+  expect(() => compileBook({ ...example, effects: [stream, bird] })).toThrow(`${location}: unknown effect`);
+
+  const wrongKind = {
+    ...forest,
+    kind: 'vibration',
+    options: { duration: 100 },
+  };
+  const wrongPage = { ...forest, pageIds: ['quiet'] };
+  const noSource = { ...forest, options: {} };
+  const autoplay = { ...forest, options: { ...forest.options, autoPlay: 'onPageEnter' } };
+
+  const compileWithForest = (effect: unknown) => compileBook({
+    ...example,
+    effects: [
+      effect,
+      stream,
+      bird,
+    ],
+  });
+
+  expect(() => compileWithForest(wrongKind)).toThrow(`${location}: effect "${forest.id}" is not an audio effect`);
+  expect(() => compileWithForest(wrongPage)).toThrow(`${location}: audio effect "${forest.id}" is not assigned`);
+  expect(() => compileWithForest(noSource)).toThrow(`${location}: audio effect "${forest.id}" has no audio source`);
+  expect(() => compileWithForest(autoplay)).toThrow(location);
+
+  const manual = { ...forest, options: { src: forest.options.src } };
+
+  expect(() => compileWithForest(manual)).not.toThrow();
+});
+
+test('checks presets, actions, and effect ownership across the full page', () => {
+  expect(() => compileBook({ ...example, textPresets: [] })).toThrow('.attrs.presetId:');
+
+  const action = {
+    type: 'textAction',
+    attrs: {
+      id: 'play-bird',
+      type: 'audio',
+      effectId: forest.id,
+      command: 'play',
+    },
+  };
+  const trigger = {
+    type: 'text',
+    text: 'Послушать птицу',
+    marks: [action],
+  };
+  const phrase = { type: 'paragraph', content: [trigger] };
+  const withAudio = {
+    ...segment,
+    attrs: { ...segment.attrs, audioEffectId: forest.id },
+    content: [phrase],
+  };
+  const actionLocation = 'content[1].content[0].content[0].marks[0].attrs';
+
+  expect(() => validate([paragraph, withAudio]))
+    .toThrow(`${actionLocation}.effectId: audio effect "${forest.id}" is already assigned`);
+  expect(() => validate([phrase, withAudio])).toThrow(`${actionLocation}.id: interactive phrase "play-bird"`);
+});

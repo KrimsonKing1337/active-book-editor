@@ -28,6 +28,7 @@ export type BookDocument = {
 };
 
 type AudioReference = {
+  owner: 'textAction' | 'segment';
   effectId: string;
   pageId: string;
   path: string;
@@ -130,6 +131,15 @@ export const readBookDocument = (value: unknown, visitPreset?: TextPresetReferen
       onPreset,
       onAudioAction: ({ effectId }, path) => {
         audioReferences.push({
+          owner: 'textAction',
+          effectId,
+          pageId: id,
+          path,
+        });
+      },
+      onSegmentAudio: (effectId, path) => {
+        audioReferences.push({
+          owner: 'segment',
           effectId,
           pageId: id,
           path,
@@ -155,8 +165,12 @@ export const readBookDocument = (value: unknown, visitPreset?: TextPresetReferen
 
   for (const referenceCur of audioReferences) {
     const effect = effectsById.get(referenceCur.effectId);
+    const audio = assertAudioActionTarget(effect, referenceCur);
+    const autoPlay = audio.options.autoPlay ?? 'never';
 
-    assertAudioActionTarget(effect, referenceCur);
+    if (referenceCur.owner === 'segment' && autoPlay !== 'never') {
+      throw new Error(`${referenceCur.path}: a segment requires an audio effect with autoplay disabled`);
+    }
   }
 
   return {

@@ -20,7 +20,7 @@ type AudioActionTarget = {
 export const assertAudioActionTarget = (
   effect: AuthoredEffect | undefined,
   target: AudioActionTarget,
-): void => {
+): AuthoredAudioEffect => {
   const {
     path,
     effectId,
@@ -42,4 +42,6 @@ export const assertAudioActionTarget = (
   if (!effect.options.src) {
     throw new Error(`${path}: audio effect "${effectId}" has no audio source`);
   }
+
+  return effect;
 };

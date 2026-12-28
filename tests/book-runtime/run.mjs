@@ -12,6 +12,7 @@ const testFiles = [
   'tests/book-runtime/storyWindows.browser.test.ts',
   'tests/book-runtime/storyWindowMedia.browser.test.ts',
   'tests/book-runtime/windowMediaAuthoring.browser.test.ts',
+  'tests/book-runtime/segments.browser.test.ts',
 ];
 
 const args = [

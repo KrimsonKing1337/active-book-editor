@@ -15,6 +15,7 @@ import type { BuiltBookDocument } from '@active-book/book-builder/bookPreparatio
 import { createCustomVisualDefinitions } from '@active-book/book-builder/components/custom/visual';
 
 import { BookPage, StartReading } from '@components';
+import { SegmentAudioProvider } from '@components/BookSegment';
 
 import { loadCustomComponents } from './utils/loadCustomComponents';
 
@@ -82,6 +83,10 @@ const start = async (): Promise<void> => {
   );
 
   const storyPages = document.pages.map((pageCur, index) => {
+    const initialSegment = pageCur.document.content?.find(({ type, attrs }) => {
+      return type === 'segment' && attrs?.isInitial === true;
+    });
+
     const content = (
       <BookPage
         document={pageCur.document}
@@ -97,30 +102,32 @@ const start = async (): Promise<void> => {
     return {
       id: pageCur.id,
       content,
+      initialSegmentId: initialSegment?.attrs?.id,
     };
   });
 
   reactRoot.render(
     <StoreProvider>
-      <AppWrapper
-        storyPages={storyPages}
-        config={bookConfig}
-        lottieWasmUrl={lottieWasmUrl.href}
-        tableOfContents={[]}
-        initialPageId={initialPage?.id}
-        audioDescriptions={document.audioEffects}
-        hardwareEffects={document.hardwareEffects}
-        registrations={document.visualEffects}
-        definitions={definitions}
-      >
-        <Page0
-          header="Добро пожаловать"
-          audioSrcForInit={AUDIO_UNLOCK_SRC}
-          showButton={false}
-          Footer={StartReading}
-        />
-
-      </AppWrapper>
+      <SegmentAudioProvider>
+        <AppWrapper
+          storyPages={storyPages}
+          config={bookConfig}
+          lottieWasmUrl={lottieWasmUrl.href}
+          tableOfContents={[]}
+          initialPageId={initialPage?.id}
+          audioDescriptions={document.audioEffects}
+          hardwareEffects={document.hardwareEffects}
+          registrations={document.visualEffects}
+          definitions={definitions}
+        >
+          <Page0
+            header="Добро пожаловать"
+            audioSrcForInit={AUDIO_UNLOCK_SRC}
+            showButton={false}
+            Footer={StartReading}
+          />
+        </AppWrapper>
+      </SegmentAudioProvider>
     </StoreProvider>,
   );
 };

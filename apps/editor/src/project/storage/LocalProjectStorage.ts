@@ -19,6 +19,22 @@ import {
   InvalidProjectError,
 } from '../errors';
 
+const assertEditableBook = (value: unknown) => {
+  if (!value || typeof value !== 'object' || !('pages' in value) || !Array.isArray(value.pages)) {
+    return;
+  }
+
+  const hasSegments = value.pages.some((page) => {
+    const content = page?.document?.content;
+
+    return Array.isArray(content) && content.some((node) => node?.type === 'segment');
+  });
+
+  if (hasSegments) {
+    throw new InvalidProjectError('В книге есть сегменты. Эта версия Editor пока не поддерживает их редактирование');
+  }
+};
+
 export class LocalProjectStorage implements ProjectStorage {
   public readonly name: string;
   private assetImport: Promise<unknown> = Promise.resolve();
@@ -137,6 +153,8 @@ export class LocalProjectStorage implements ProjectStorage {
       throw new InvalidProjectError(msg, { cause: error });
     }
 
+    assertEditableBook(document);
+
     try {
       return readBookDocument(document);
     } catch (error) {
@@ -153,11 +171,29 @@ export class LocalProjectStorage implements ProjectStorage {
   }
 
   private async writeBookInternal(document: BookDocument): Promise<void> {
+    assertEditableBook(document);
+
     await this.ensureAssetsDirectory();
 
     const fileHandle = await this.directoryHandle.getFileHandle(BOOK_FILE_NAME, {
       create: true,
     });
+
+    // A book that was already open can change on disk before a save.
+    const currentFile = await fileHandle.getFile();
+    const raw = await currentFile.text();
+    let current: unknown;
+
+    try {
+      current = JSON.parse(raw);
+    } catch (error) {
+      // A new empty file or malformed JSON can be replaced by the current document.
+      if (!(error instanceof SyntaxError)) {
+        throw error;
+      }
+    }
+
+    assertEditableBook(current);
 
     const documentJson = JSON.stringify(document, null, 2);
 

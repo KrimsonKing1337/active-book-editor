@@ -69,14 +69,8 @@ test.each([
   'listItem',
 ])('rejects %s inside a list item', (type) => {
   const list = { type: 'bulletList', content: [{ type: 'listItem', content: [paragraph, { type }] }] };
-  let diagnostic = `node "${type}"`;
-
-  if (type === 'segment') {
-    diagnostic = `unknown ${diagnostic}`;
-  }
-
   expect(() => compilePageDocument({ type: 'doc', content: [list] }, 'page'))
-    .toThrow(`page.content[0].content[0].content[1]: ${diagnostic}`);
+    .toThrow(`page.content[0].content[0].content[1]: node "${type}" is not allowed in listItemBlock`);
 });
 
 test('requires a leading paragraph in each item', () => {
