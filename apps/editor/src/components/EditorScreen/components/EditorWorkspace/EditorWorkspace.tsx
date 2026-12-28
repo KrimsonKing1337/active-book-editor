@@ -440,7 +440,9 @@ export const EditorWorkspace = () => {
     const key = `${session}:${activePage.id}`;
     const disabled = narrativeControlsDisabled || !showNarrative;
 
-    const audioEffects = book.effects.filter((effect) => isAudioActionTarget(effect, activePage.id));
+    const audioEffects = book.effects.filter((effectCur) => {
+      return isAudioActionTarget(effectCur, activePage.id);
+    });
 
     textFormatting = (
       <Fragment key={key}>
@@ -450,10 +452,12 @@ export const EditorWorkspace = () => {
     );
   }
 
+  const insertDisabled = isIsolated || editingWindowId !== null;
+
   const headerLibraryControls = {
     definitions: customComponentDefinitions,
     disabled: buttonIsDisabled,
-    insertDisabled: isIsolated || editingWindowId !== null,
+    insertDisabled,
     onImport: handleImportCustomComponents,
     onInsertComponent: handleInsertCustomComponent,
   };
@@ -483,18 +487,25 @@ export const EditorWorkspace = () => {
               windowId={editingWindowId}
               disabled={headerInsertControls.disabled}
             >
-              {(mediaTools, mediaError) => (
-                <Header
-                  projectStatus={headerProjectStatus}
-                  projectControls={headerProjectControls}
-                  viewControls={headerViewControls}
-                  insertControls={{ ...headerInsertControls, mediaTools }}
-                  libraryControls={headerLibraryControls}
-                  build={headerBuild}
-                  mediaError={mediaError}
-                  textFormatting={textFormatting}
-                />
-              )}
+              {(mediaTools, mediaError) => {
+                const insertControls = {
+                  ...headerInsertControls,
+                  mediaTools,
+                };
+
+                return (
+                  <Header
+                    projectStatus={headerProjectStatus}
+                    projectControls={headerProjectControls}
+                    viewControls={headerViewControls}
+                    insertControls={insertControls}
+                    libraryControls={headerLibraryControls}
+                    build={headerBuild}
+                    mediaError={mediaError}
+                    textFormatting={textFormatting}
+                  />
+                );
+              }}
             </MediaInsert>
 
             <Pages

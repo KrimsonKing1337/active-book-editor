@@ -76,6 +76,7 @@ export const readBookDocument = (value: unknown, visitPreset?: TextPresetReferen
 
   const pages: BookPage[] = [];
   const pageIds = new Set<string>();
+
   const audioReferences: AudioReference[] = [];
 
   const textPresets = readTextPresets(value.textPresets);
@@ -148,12 +149,14 @@ export const readBookDocument = (value: unknown, visitPreset?: TextPresetReferen
 
   const effects = validateAuthoredEffects(value.effects, { pages: pageIds, folders: foldersSet });
 
-  const effectsById = new Map(effects.map((effect) => [effect.id, effect]));
+  const effectsById = new Map(
+    effects.map((cur) => [cur.id, cur]),
+  );
 
-  for (const reference of audioReferences) {
-    const effect = effectsById.get(reference.effectId);
+  for (const referenceCur of audioReferences) {
+    const effect = effectsById.get(referenceCur.effectId);
 
-    assertAudioActionTarget(effect, reference);
+    assertAudioActionTarget(effect, referenceCur);
   }
 
   return {

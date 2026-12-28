@@ -80,8 +80,11 @@ export const assignWindow = (editor: Editor, options: AssignWindow): void => {
   view.focus();
 };
 
-export const assignAudioAction = (editor: Editor, audio: Pick<BookAudioTextAction, 'effectId' | 'command'>): void => {
+export type AssignAudioActionAudio = Pick<BookAudioTextAction, 'effectId' | 'command'>;
+
+export const assignAudioAction = (editor: Editor, audio: AssignAudioActionAudio): void => {
   const { state, view } = editor;
+
   const selection = readActionSelection(state);
 
   if (!editor.isEditable || !selection) {
@@ -89,6 +92,7 @@ export const assignAudioAction = (editor: Editor, audio: Pick<BookAudioTextActio
   }
 
   const current = selection.action;
+
   const isSameAction = current?.type === 'audio'
     && current.effectId === audio.effectId
     && current.command === audio.command;
@@ -97,8 +101,10 @@ export const assignAudioAction = (editor: Editor, audio: Pick<BookAudioTextActio
     return;
   }
 
+  const id = current?.id ?? crypto.randomUUID();
+
   const attrs: BookAudioTextAction = {
-    id: current?.id ?? crypto.randomUUID(),
+    id,
     type: 'audio',
     ...audio,
   };

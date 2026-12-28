@@ -77,7 +77,9 @@ const start = async (): Promise<void> => {
     }
   });
 
-  const audioEffects = new Map(document.audioEffects.map((effect) => [effect.id, effect]));
+  const audioEffects = new Map(
+    document.audioEffects.map((cur) => [cur.id, cur]),
+  );
 
   const storyPages = document.pages.map((pageCur, index) => {
     const content = (

@@ -49,9 +49,10 @@ export const createDocumentValidator = (onAudioAction?: AudioActionReference) =>
         candidate = doc.copy(content);
 
         const action = doc.type.schema.marks.textAction;
+        const hasMark = candidate.rangeHasMark(0, candidate.content.size, action);
 
         // A pasted phrase can conflict with an action ID in an unchanged block.
-        if (action && candidate.rangeHasMark(0, candidate.content.size, action)) {
+        if (action && hasMark) {
           candidate = doc;
         }
       }
@@ -59,6 +60,7 @@ export const createDocumentValidator = (onAudioAction?: AudioActionReference) =>
 
     try {
       candidate.check();
+
       assertContentDocument(candidate.toJSON(), { path: 'document', onAudioAction });
     } catch (error) {
       if (candidate === doc) {
@@ -68,6 +70,7 @@ export const createDocumentValidator = (onAudioAction?: AudioActionReference) =>
       // Fall back to the complete document for original diagnostic paths and any
       // schema constraint that needs the full sequence of top-level children.
       doc.check();
+
       assertContentDocument(doc.toJSON(), { path: 'document', onAudioAction });
     }
 

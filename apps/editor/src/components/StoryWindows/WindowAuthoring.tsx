@@ -43,7 +43,9 @@ const readWindowControls = ({ editor }: EditorStateSnapshot) => {
   const actionIdsByWindow = new Map<string, Set<string>>();
 
   if (positions.length) {
-    for (const { attrs } of readActionParts(state.doc)) {
+    const parts = readActionParts(state.doc);
+
+    for (const { attrs } of parts) {
       if (attrs.type !== 'openWindow') {
         continue;
       }
@@ -65,10 +67,13 @@ const readWindowControls = ({ editor }: EditorStateSnapshot) => {
     return { ...attrs, actionCount };
   });
 
+  const selection = readActionSelection(state);
+  const editingWindowId = windowEditingKey.getState(state)?.id;
+
   return {
     windows,
-    selection: readActionSelection(state),
-    editingWindowId: windowEditingKey.getState(state)?.id,
+    selection,
+    editingWindowId,
   };
 };
 
@@ -77,13 +82,15 @@ type WindowAuthoringProps = {
   disabled: boolean;
 };
 
+type EditWindowControlsProps = WindowAuthoringProps & {
+  window: WindowMenuItem;
+};
+
 const EditWindowControls = ({
   editor,
   disabled,
   window,
-}: WindowAuthoringProps & {
-  window: WindowMenuItem;
-}) => {
+}: EditWindowControlsProps) => {
   const handleSaveTitle = (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
 
@@ -292,6 +299,8 @@ export const WindowAuthoring = ({
   const audioKey = `audio:${JSON.stringify(audioAction ?? actionId)}`;
   const menuKey = JSON.stringify(actionId);
 
+  const audioActionControlsIsDisabled = disabled || !selection;
+
   return (
     <CommandPopover
       label="Действия"
@@ -312,7 +321,7 @@ export const WindowAuthoring = ({
         editor={editor}
         effects={audioEffects}
         action={audioAction}
-        disabled={disabled || !selection}
+        disabled={audioActionControlsIsDisabled}
       />
     </CommandPopover>
   );

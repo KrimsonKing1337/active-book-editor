@@ -259,12 +259,14 @@ export function assertContentDocument(
   value: unknown,
   options: string | AssertDocumentOptions = 'document',
 ): asserts value is BookContentDocument {
+  const resolvedOptions = typeof options === 'string' ? { path: options } : options;
+
   const {
     path,
     onPreset,
     onWindowReference,
     onAudioAction,
-  } = typeof options === 'string' ? { path: options } : options;
+  } = resolvedOptions;
 
   if (!isRecord(value) || value.type !== 'doc') {
     fail(path, 'expected a doc node');

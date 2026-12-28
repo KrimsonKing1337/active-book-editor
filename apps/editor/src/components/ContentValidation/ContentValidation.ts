@@ -105,13 +105,15 @@ export const ContentValidation = Extension.create({
 
   addProseMirrorPlugins() {
     const editor = this.editor;
-    const validateDocument = createDocumentValidator((action, path) => {
-      audioValidators.get(editor)?.(action, path);
-    });
+
+    const validateDocument = createDocumentValidator(
+      (action, path) => audioValidators.get(editor)?.(action, path),
+    );
 
     return [
       new Plugin({
         key: contentValidationKey,
+
         filterTransaction(transaction, state) {
           if (!transaction.docChanged) {
             return true;
@@ -127,6 +129,7 @@ export const ContentValidation = Extension.create({
             return false;
           }
         },
+
         props: clipboardGuards(editor),
       }),
     ];

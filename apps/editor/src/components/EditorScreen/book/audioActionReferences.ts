@@ -9,9 +9,11 @@ export const readAudioActionIds = (document: JSONContent): ReadonlySet<string> =
   const ids = new Set<string>();
 
   const visit = (node: JSONContent) => {
-    for (const mark of node.marks ?? []) {
-      if (mark.type === 'textAction' && mark.attrs?.type === 'audio') {
-        ids.add(mark.attrs.effectId);
+    const marks = node.marks ?? [];
+
+    for (const markCur of marks) {
+      if (markCur.type === 'textAction' && markCur.attrs?.type === 'audio') {
+        ids.add(markCur.attrs.effectId);
       }
     }
 
@@ -36,17 +38,25 @@ export const checkAudioActionCatalogChange = ({
   activePageId,
   historyTargets,
 }: AudioActionCatalogChange): string => {
-  const byId = new Map(effects.map((effect) => [effect.id, effect]));
+  const byId = new Map(
+    effects.map((cur) => [cur.id, cur]),
+  );
 
   const isAvailable = (id: string, pageId: string) => {
     const effect = byId.get(id);
 
-    return effect && isAudioActionTarget(effect, pageId);
+    if (!effect) {
+      return false;
+    }
+
+    return isAudioActionTarget(effect, pageId);
   };
 
   for (const [index, page] of pages.entries()) {
-    for (const id of readAudioActionIds(page.document)) {
-      if (!isAvailable(id, page.id)) {
+    const ids = readAudioActionIds(page.document);
+
+    for (const idCur of ids) {
+      if (!isAvailable(idCur, page.id)) {
         const pageNumber = index + 1;
 
         return `Аудиоэффект используется в тексте страницы ${pageNumber}. Сначала измените или удалите действие`;
@@ -55,8 +65,8 @@ export const checkAudioActionCatalogChange = ({
   }
 
   if (activePageId) {
-    for (const id of historyTargets) {
-      if (!isAvailable(id, activePageId)) {
+    for (const idCur of historyTargets) {
+      if (!isAvailable(idCur, activePageId)) {
         return 'Эффект используется в истории редактирования. Перейдите на другую страницу или откройте книгу заново';
       }
     }

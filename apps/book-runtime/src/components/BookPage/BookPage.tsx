@@ -13,7 +13,10 @@ import {
   useStoryWindowActions,
 } from '@active-book/core/components';
 
-import { type TextPresetStyles, assertContentDocument } from '@active-book/book-builder/content';
+import {
+  type TextPresetStyles,
+  assertContentDocument,
+} from '@active-book/book-builder/content';
 
 import type { PageDocument } from '@types';
 

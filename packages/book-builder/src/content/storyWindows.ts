@@ -53,13 +53,16 @@ export function assertTextActionAttributes(value: unknown, path: string): assert
       fail(`${path}.type`, 'expected the openWindow or audio action');
   }
 
-  for (const [key, attribute] of Object.entries(value)) {
-    // ProseMirror keeps undefined defaults for fields of the other action type until JSON serialization.
-    const isUnusedActionField = attribute === undefined
-      && (key === 'windowId' || key === 'effectId' || key === 'command');
+  for (const [keyCur, attributeCur] of Object.entries(value)) {
+    const keyIsForUnused = keyCur === 'windowId'
+      || keyCur === 'effectId'
+      || keyCur === 'command';
 
-    if (!fields.includes(key) && !isUnusedActionField) {
-      fail(`${path}.${key}`, 'unknown textAction attribute');
+    // ProseMirror keeps undefined defaults for fields of the other action type until JSON serialization.
+    const isUnusedActionField = attributeCur === undefined && keyIsForUnused;
+
+    if (!fields.includes(keyCur) && !isUnusedActionField) {
+      fail(`${path}.${keyCur}`, 'unknown textAction attribute');
     }
   }
 }
@@ -87,8 +90,11 @@ export function assertStoryWindowAttributes(
   }
 }
 
-export const assertSameTextAction = (previous: BookTextActionAttributes, run: Omit<TextActionRun, 'hasText'>) => {
+type Run = Omit<TextActionRun, 'hasText'>;
+
+export const assertSameTextAction = (previous: BookTextActionAttributes, run: Run) => {
   const { attrs, path } = run;
+
   const message = `conflicting targets for interactive phrase "${attrs.id}"`;
 
   if (previous.type !== attrs.type) {

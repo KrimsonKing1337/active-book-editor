@@ -35,6 +35,7 @@ const TextActionTrigger = ({
 }: TextActionTriggerProps) => {
   const isWindow = action.type === 'openWindow';
   const audioId = isWindow ? '' : action.effectId;
+
   const { audio } = useAudioController(audioId);
 
   const handleClick = () => {
@@ -45,12 +46,17 @@ const TextActionTrigger = ({
     }
 
     if (audio) {
-      void runTextAudioAction(audio, { command: action.command, effect: audioEffect });
+      void runTextAudioAction(audio, {
+        command: action.command,
+        effect: audioEffect,
+      });
     }
   };
 
+  const ariaHasPopup = isWindow ? 'dialog' : undefined;
+
   return (
-    <InteractiveText aria-haspopup={isWindow ? 'dialog' : undefined} onClick={handleClick}>
+    <InteractiveText aria-haspopup={ariaHasPopup} onClick={handleClick}>
       {children}
     </InteractiveText>
   );
@@ -95,11 +101,15 @@ export const renderTextActions = ({
       phraseEnd += 1;
     }
 
-    const audioEffect = action.attrs.type === 'audio' ? audioEffects?.get(action.attrs.effectId) : undefined;
+    const key = `action:${id}`;
+
+    const audioEffect = action.attrs.type === 'audio'
+      ? audioEffects?.get(action.attrs.effectId)
+      : undefined;
 
     result.push(
       <TextActionTrigger
-        key={`action:${id}`}
+        key={key}
         action={action.attrs}
         audioEffect={audioEffect}
         openWindow={openWindow}

@@ -34,7 +34,8 @@ export const AudioActionControls = ({
   const [effectId, setEffectId] = useState(action?.effectId ?? '');
   const [command, setCommand] = useState<BookAudioCommand>(action?.command ?? 'play');
 
-  const effect = effects.find(({ id }) => id === effectId) ?? effects.at(0);
+  const authoredEffect = effects.find(({ id }) => id === effectId);
+  const effect = authoredEffect ?? effects.at(0);
 
   const isAssigned = action?.effectId === effect?.id && action?.command === command;
   const areControlsDisabled = disabled || !effect;
@@ -58,6 +59,9 @@ export const AudioActionControls = ({
     }
   };
 
+  const selectValue = effect?.id ?? '';
+  const assignButtonIsDisabled = areControlsDisabled || isAssigned;
+
   return (
     <details open={!!action}>
       <summary>
@@ -70,18 +74,22 @@ export const AudioActionControls = ({
             Аудиоэффект страницы
           </span>
 
-          <select value={effect?.id ?? ''} disabled={areControlsDisabled} onChange={handleEffectChange}>
+          <select value={selectValue} disabled={areControlsDisabled} onChange={handleEffectChange}>
             {!effect && (
               <option value="">
                 Нет аудиоэффектов с источником
               </option>
             )}
 
-            {effects.map(({ id, name }) => (
-              <option key={id} value={id}>
-                {name || id}
-              </option>
-            ))}
+            {effects.map(({ id, name }) => {
+              const label = name || id;
+
+              return (
+                <option key={id} value={id}>
+                  {label}
+                </option>
+              );
+            })}
           </select>
         </label>
 
@@ -91,15 +99,17 @@ export const AudioActionControls = ({
           </span>
 
           <select value={command} disabled={areControlsDisabled} onChange={handleCommandChange}>
-            {Object.entries(commands).map(([id, label]) => (
-              <option key={id} value={id}>
-                {label}
-              </option>
-            ))}
+            {Object.entries(commands).map(([id, label]) => {
+              return (
+                <option key={id} value={id}>
+                  {label}
+                </option>
+              );
+            })}
           </select>
         </label>
 
-        <button type="button" disabled={areControlsDisabled || isAssigned} onClick={handleAssign}>
+        <button type="button" disabled={assignButtonIsDisabled} onClick={handleAssign}>
           {assignLabel}
         </button>
       </div>

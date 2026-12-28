@@ -110,11 +110,12 @@ export const useBookPages = ({
     }
 
     const currentAudioIds = readAudioActionIds(document);
+    const currentAudioActionIds = readAudioActionIds(active.document);
 
     // Keep an effect available when the open page's Undo/Redo can revive a removed action.
-    for (const id of readAudioActionIds(active.document)) {
-      if (!currentAudioIds.has(id)) {
-        audioHistoryTargets.current.add(id);
+    for (const idCur of currentAudioActionIds) {
+      if (!currentAudioIds.has(idCur)) {
+        audioHistoryTargets.current.add(idCur);
       }
     }
 
@@ -129,7 +130,9 @@ export const useBookPages = ({
       return pageCur;
     });
 
-    const restored = Array.from(removedPresets.current.values()).filter(({ id }) => {
+    const removedPresetsValues = Array.from(removedPresets.current.values());
+
+    const restored = removedPresetsValues.filter(({ id }) => {
       return hasPresetReference(document, id);
     });
 
@@ -351,16 +354,20 @@ export const useBookPages = ({
 
     setAudioActionValidator(editor, ({ effectId }, path) => {
       const current = bookRef.current;
+
       const effect = current.effects.find(({ id }) => id === effectId);
+      const pageId = activeIdRef.current ?? current.pages[0].id;
 
       assertAudioActionTarget(effect, {
         effectId,
-        pageId: activeIdRef.current ?? current.pages[0].id,
+        pageId,
         path,
       });
     });
 
-    return () => setAudioActionValidator(editor);
+    return () => {
+      setAudioActionValidator(editor);
+    };
   }, [editor]);
 
   const validateCatalogChange = useCallback((effects: readonly AuthoredEffect[]) => {
@@ -379,6 +386,7 @@ export const useBookPages = ({
   const bookEffects = useMemo<BookEffectsAccess>(() => {
     return {
       effects: book.effects,
+
       read: () => {
         if (sessionRef.current !== session) {
           return [];
@@ -386,6 +394,7 @@ export const useBookPages = ({
 
         return bookRef.current.effects;
       },
+
       write: (effects) => {
         if (sessionRef.current !== session) {
           return false;
@@ -420,6 +429,7 @@ export const useBookPages = ({
     effects: book.effects,
     effectFolders: book.effectFolders,
     error: catalogError,
+
     read: () => {
       if (sessionRef.current !== session) {
         return null;
@@ -434,6 +444,7 @@ export const useBookPages = ({
         pageIds: current.pages.map(({ id }) => id),
       };
     },
+
     write: (next, expectedRevision) => {
       const isCurrentSession = sessionRef.current === session;
       const isCurrentRevision = revisionRef.current === expectedRevision;
@@ -446,13 +457,15 @@ export const useBookPages = ({
 
       const hasEffectsChanged = next.effects !== current.effects;
       const hasFoldersChanged = next.effectFolders !== current.effectFolders;
+      const effectIsValid = validateCatalogChange(next.effects);
 
-      if (hasEffectsChanged && !validateCatalogChange(next.effects)) {
+      if (hasEffectsChanged && !effectIsValid) {
         return false;
       }
 
       if (hasEffectsChanged || hasFoldersChanged) {
         setCatalogError('');
+
         publish({
           ...current,
           effects: next.effects,
