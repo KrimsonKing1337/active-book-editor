@@ -55,7 +55,10 @@ export const assignWindow = (editor: Editor, options: AssignWindow): void => {
       return attrs.id === windowId;
     });
 
-    if (!windowPosition || actionSelection.action?.windowId === windowId) {
+    const action = actionSelection.action;
+    const isAssigned = action?.type === 'openWindow' && action.windowId === windowId;
+
+    if (!windowPosition || isAssigned) {
       return;
     }
   }
@@ -184,7 +187,7 @@ export const deleteStoryWindow = (editor: Editor, { id, removeActions }: DeleteW
   const actionParts = readActionParts(state.doc);
 
   const references = actionParts.filter(({ attrs }) => {
-    return attrs.windowId === id;
+    return attrs.type === 'openWindow' && attrs.windowId === id;
   });
 
   if (references.length && !removeActions) {

@@ -43,6 +43,10 @@ const readWindowControls = ({ editor }: EditorStateSnapshot) => {
 
   if (positions.length) {
     for (const { attrs } of readActionParts(state.doc)) {
+      if (attrs.type !== 'openWindow') {
+        continue;
+      }
+
       let actionIds = actionIdsByWindow.get(attrs.windowId);
 
       if (!actionIds) {
@@ -134,13 +138,14 @@ const WindowMenu = ({
   const [deleteConfirmationId, setDeleteConfirmationId] = useState<string | null>(null);
 
   const selectedAction = selection?.action;
-  const selectedWindowId = chosenWindowId ?? selectedAction?.windowId;
+  const assignedWindowId = selectedAction?.type === 'openWindow' ? selectedAction.windowId : undefined;
+  const selectedWindowId = chosenWindowId ?? assignedWindowId;
 
   const foundWindow = windows.find(({ id }) => id === selectedWindowId);
   const selectedWindow = foundWindow ?? windows.at(0);
 
   const isConfirmingDeletion = selectedWindow?.id === deleteConfirmationId;
-  const isAssignedToSelectedWindow = selectedWindow !== undefined && selectedAction?.windowId === selectedWindow.id;
+  const isAssignedToSelectedWindow = selectedWindow !== undefined && assignedWindowId === selectedWindow.id;
 
   const handleSelect = (e: ChangeEvent<HTMLSelectElement>) => {
     setChosenWindowId(e.currentTarget.value);
