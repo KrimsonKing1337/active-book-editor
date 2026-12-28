@@ -13,22 +13,54 @@ export function assertTextActionAttributes(value: unknown, path: string): assert
     fail(path, 'expected textAction attributes');
   }
 
-  for (const keyCur of Object.keys(value)) {
-    if (keyCur !== 'id' && keyCur !== 'type' && keyCur !== 'windowId') {
-      fail(`${path}.${keyCur}`, 'unknown textAction attribute');
-    }
-  }
-
   if (!isIdentifier(value.id)) {
     fail(`${path}.id`, 'expected a nonempty phrase ID without surrounding whitespace');
   }
 
-  if (value.type !== 'openWindow') {
-    fail(`${path}.type`, 'expected the openWindow action');
+  let fields: readonly string[];
+
+  switch (value.type) {
+    case 'openWindow':
+      fields = [
+        'id',
+        'type',
+        'windowId',
+      ];
+
+      if (!isIdentifier(value.windowId)) {
+        fail(`${path}.windowId`, 'expected a nonempty window ID without surrounding whitespace');
+      }
+
+      break;
+    case 'audio':
+      fields = [
+        'id',
+        'type',
+        'effectId',
+        'command',
+      ];
+
+      if (!isIdentifier(value.effectId)) {
+        fail(`${path}.effectId`, 'expected a nonempty effect ID without surrounding whitespace');
+      }
+
+      if (value.command !== 'play' && value.command !== 'pause' && value.command !== 'stop') {
+        fail(`${path}.command`, 'expected play, pause or stop');
+      }
+
+      break;
+    default:
+      fail(`${path}.type`, 'expected the openWindow or audio action');
   }
 
-  if (!isIdentifier(value.windowId)) {
-    fail(`${path}.windowId`, 'expected a nonempty window ID without surrounding whitespace');
+  for (const [key, attribute] of Object.entries(value)) {
+    // ProseMirror keeps undefined defaults for fields of the other action type until JSON serialization.
+    const isUnusedActionField = attribute === undefined
+      && (key === 'windowId' || key === 'effectId' || key === 'command');
+
+    if (!fields.includes(key) && !isUnusedActionField) {
+      fail(`${path}.${key}`, 'unknown textAction attribute');
+    }
   }
 }
 
@@ -54,6 +86,29 @@ export function assertStoryWindowAttributes(
     fail(`${path}.title`, 'expected a nonempty window title');
   }
 }
+
+export const assertSameTextAction = (previous: BookTextActionAttributes, run: Omit<TextActionRun, 'hasText'>) => {
+  const { attrs, path } = run;
+  const message = `conflicting targets for interactive phrase "${attrs.id}"`;
+
+  if (previous.type !== attrs.type) {
+    fail(`${path}.attrs.type`, message);
+  }
+
+  if (previous.type === 'openWindow' && attrs.type === 'openWindow' && previous.windowId !== attrs.windowId) {
+    fail(`${path}.attrs.windowId`, message);
+  }
+
+  if (previous.type === 'audio' && attrs.type === 'audio') {
+    if (previous.effectId !== attrs.effectId) {
+      fail(`${path}.attrs.effectId`, message);
+    }
+
+    if (previous.command !== attrs.command) {
+      fail(`${path}.attrs.command`, `conflicting commands for interactive phrase "${attrs.id}"`);
+    }
+  }
+};
 
 export type TextActionRun = {
   attrs: BookTextActionAttributes;

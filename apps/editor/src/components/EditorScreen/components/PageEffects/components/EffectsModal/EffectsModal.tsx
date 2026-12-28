@@ -455,6 +455,12 @@ export const EffectsModal = ({
           onScroll={handlePanelBodyScroll}
         />
 
+        {catalog.error && (
+          <p className={styles.SaveError} role="alert">
+            {catalog.error}
+          </p>
+        )}
+
         {styleSaveError && (
           <p className={styles.SaveError} role="alert">
             {styleSaveError}

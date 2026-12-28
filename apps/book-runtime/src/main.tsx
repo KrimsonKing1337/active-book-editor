@@ -77,6 +77,8 @@ const start = async (): Promise<void> => {
     }
   });
 
+  const audioEffects = new Map(document.audioEffects.map((effect) => [effect.id, effect]));
+
   const storyPages = document.pages.map((pageCur, index) => {
     const content = (
       <BookPage
@@ -86,6 +88,7 @@ const start = async (): Promise<void> => {
         customComponents={components}
         bookRuntime={bookRuntime}
         textStyles={document.textStyles}
+        audioEffects={audioEffects}
       />
     );
 

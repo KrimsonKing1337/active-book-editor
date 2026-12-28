@@ -1,6 +1,7 @@
 import type { ComponentType, ReactNode } from 'react';
 
 import type {
+  AudioEffect,
   BookContentDocument,
   BookRuntime,
   BookStoryWindowNode,
@@ -27,10 +28,12 @@ type BookPageProps = {
   customComponents: Record<string, ComponentType>;
   bookRuntime: BookRuntime;
   textStyles?: TextPresetStyles;
+  audioEffects?: ReadonlyMap<string, AudioEffect<number>>;
 };
 
 type RenderBlocksContext = Pick<
   BookPageProps,
+  | 'audioEffects'
   | 'bookRuntime'
   | 'customComponents'
   | 'textStyles'
@@ -123,6 +126,7 @@ export const BookPage = ({
   customComponents,
   bookRuntime,
   textStyles = {},
+  audioEffects,
 }: BookPageProps) => {
   const documentPath = `pages[${page - 1}].document`;
   const referencedWindows = new Set<string>();
@@ -150,6 +154,7 @@ export const BookPage = ({
     customComponents,
     bookRuntime,
     textStyles,
+    audioEffects,
   };
 
   let children: ReactNode;

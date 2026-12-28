@@ -1,0 +1,103 @@
+{
+  "type": "book",
+  "effectFolders": [],
+  "textPresets": [
+    {
+      "id": "ab.preset.action",
+      "name": "Триггер",
+      "style": { "color": "#65B7FF" }
+    }
+  ],
+  "effects": [
+    {
+      "id": "e3251bb3-0c8a-4589-9980-fa208f9a8ece",
+      "kind": "audio",
+      "name": "Forest sounds",
+      "pageIds": ["forest", "trail"],
+      "options": {
+        "src": "assets/tone.wav",
+        "autoPlay": "never",
+        "loop": true,
+        "relativeVolume": 75,
+        "fadeIn": true,
+        "fadeOut": true
+      }
+    }
+  ],
+  "pages": [
+    {
+      "id": "forest",
+      "document": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "paragraph",
+            "content": [
+              {
+                "type": "text",
+                "text": "Play",
+                "marks": [
+                  { "type": "bold" },
+                  { "type": "textStyle", "attrs": { "presetId": "ab.preset.action", "overrides": {} } },
+                  {
+                    "type": "textAction",
+                    "attrs": { "id": "play-forest", "type": "audio", "effectId": "e3251bb3-0c8a-4589-9980-fa208f9a8ece", "command": "play" }
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "text": " forest sounds",
+                "marks": [
+                  { "type": "italic" },
+                  {
+                    "type": "textAction",
+                    "attrs": { "id": "play-forest", "type": "audio", "effectId": "e3251bb3-0c8a-4589-9980-fa208f9a8ece", "command": "play" }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "paragraph",
+            "content": [
+              {
+                "type": "text",
+                "text": "Pause forest sounds",
+                "marks": [
+                  {
+                    "type": "textAction",
+                    "attrs": { "id": "pause-forest", "type": "audio", "effectId": "e3251bb3-0c8a-4589-9980-fa208f9a8ece", "command": "pause" }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "trail",
+      "document": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "paragraph",
+            "content": [
+              {
+                "type": "text",
+                "text": "Stop forest sounds",
+                "marks": [
+                  {
+                    "type": "textAction",
+                    "attrs": { "id": "stop-forest", "type": "audio", "effectId": "e3251bb3-0c8a-4589-9980-fa208f9a8ece", "command": "stop" }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

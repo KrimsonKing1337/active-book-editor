@@ -3,7 +3,7 @@ import type { Editor } from '@tiptap/core';
 import { closeHistory } from '@tiptap/pm/history';
 import { Selection } from '@tiptap/pm/state';
 
-import type { BookTextActionAttributes } from '@active-book/types';
+import type { BookAudioTextAction, BookTextActionAttributes } from '@active-book/types';
 
 import { readActionParts, readActionSelection } from './actionSelection';
 import { windowEditingKey } from './extensions';
@@ -77,6 +77,38 @@ export const assignWindow = (editor: Editor, options: AssignWindow): void => {
   transaction.addMark(from, to, actionMarkType.create(attrs));
 
   view.dispatch(transaction.scrollIntoView());
+  view.focus();
+};
+
+export const assignAudioAction = (editor: Editor, audio: Pick<BookAudioTextAction, 'effectId' | 'command'>): void => {
+  const { state, view } = editor;
+  const selection = readActionSelection(state);
+
+  if (!editor.isEditable || !selection) {
+    return;
+  }
+
+  const current = selection.action;
+  const isSameAction = current?.type === 'audio'
+    && current.effectId === audio.effectId
+    && current.command === audio.command;
+
+  if (isSameAction) {
+    return;
+  }
+
+  const attrs: BookAudioTextAction = {
+    id: current?.id ?? crypto.randomUUID(),
+    type: 'audio',
+    ...audio,
+  };
+
+  const mark = state.schema.marks.textAction.create(attrs);
+  const transaction = closeHistory(state.tr);
+
+  transaction.addMark(selection.range.from, selection.range.to, mark);
+
+  view.dispatch(transaction);
   view.focus();
 };
 

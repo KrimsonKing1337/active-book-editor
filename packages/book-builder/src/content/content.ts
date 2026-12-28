@@ -1,4 +1,8 @@
-import type { BookContentDocument, BookContentNode } from '@active-book/types';
+import type {
+  BookAudioTextAction,
+  BookContentDocument,
+  BookContentNode,
+} from '@active-book/types';
 
 import { isRecord } from '../effects/utils';
 
@@ -13,6 +17,7 @@ import {
 import {
   type TextActionReference,
   type TextActionRun,
+  assertSameTextAction,
   assertStoryWindowAttributes,
 } from './storyWindows';
 
@@ -225,13 +230,7 @@ const assertNode = (value: unknown, options: AssertNodeOptions): MarkedAction | 
     const hasText = typeof text === 'string' && !!text.trim();
 
     if (run?.attrs.id === action.attrs.id) {
-      const previous = run.attrs;
-      const current = action.attrs;
-      const areWindowActions = previous.type === 'openWindow' && current.type === 'openWindow';
-
-      if (areWindowActions && previous.windowId !== current.windowId) {
-        fail(`${action.path}.attrs.windowId`, `conflicting targets for interactive phrase "${run.attrs.id}"`);
-      }
+      assertSameTextAction(run.attrs, action);
 
       run.hasText ||= hasText;
     } else {
@@ -247,27 +246,25 @@ export function assertContentNode(value: unknown, path = 'node'): asserts value 
   assertNode(value, { path, location: 'any' });
 }
 
+export type AudioActionReference = (action: BookAudioTextAction, path: string) => void;
+
 type AssertDocumentOptions = {
   path: string;
   onPreset?: TextPresetReference;
   onWindowReference?: (windowId: string) => void;
+  onAudioAction?: AudioActionReference;
 };
 
 export function assertContentDocument(
   value: unknown,
   options: string | AssertDocumentOptions = 'document',
 ): asserts value is BookContentDocument {
-  let path: string;
-  let onPreset: TextPresetReference | undefined;
-  let onWindowReference: AssertDocumentOptions['onWindowReference'];
-
-  if (typeof options === 'string') {
-    path = options;
-  } else {
-    path = options.path;
-    onPreset = options.onPreset;
-    onWindowReference = options.onWindowReference;
-  }
+  const {
+    path,
+    onPreset,
+    onWindowReference,
+    onAudioAction,
+  } = typeof options === 'string' ? { path: options } : options;
 
   if (!isRecord(value) || value.type !== 'doc') {
     fail(path, 'expected a doc node');
@@ -349,7 +346,9 @@ export function assertContentDocument(
   }
 
   for (const { attrs, path: actionPath } of actions.values()) {
-    if (attrs.type !== 'openWindow') {
+    if (attrs.type === 'audio') {
+      onAudioAction?.(attrs, `${actionPath}.attrs.effectId`);
+
       continue;
     }
 

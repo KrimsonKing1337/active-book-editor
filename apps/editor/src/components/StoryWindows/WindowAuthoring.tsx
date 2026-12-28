@@ -7,7 +7,7 @@ import {
 import type { Editor } from '@tiptap/core';
 import { type EditorStateSnapshot, useEditorState } from '@tiptap/react';
 
-import type { BookStoryWindowNode } from '@active-book/types';
+import type { AuthoredAudioEffect, BookStoryWindowNode } from '@active-book/types';
 
 import { CommandPopover } from '@components/EditorScreen/components/CommandPopover';
 
@@ -26,6 +26,7 @@ import {
   renameStoryWindow,
 } from './commands';
 
+import { AudioActionControls } from './AudioActionControls';
 import { windowEditingKey } from './extensions';
 import { getWindowPositions } from './windowNodes';
 
@@ -256,7 +257,15 @@ const WindowMenu = ({
   );
 };
 
-export const WindowAuthoring = ({ editor, disabled }: WindowAuthoringProps) => {
+type StoryActionsProps = WindowAuthoringProps & {
+  audioEffects?: readonly AuthoredAudioEffect[];
+};
+
+export const WindowAuthoring = ({
+  editor,
+  disabled,
+  audioEffects = [],
+}: StoryActionsProps) => {
   const {
     windows,
     selection,
@@ -276,13 +285,17 @@ export const WindowAuthoring = ({ editor, disabled }: WindowAuthoringProps) => {
     );
   }
 
-  const actionId = selection?.action?.id ?? null;
+  const action = selection?.action;
+  const audioAction = action?.type === 'audio' ? action : undefined;
+
+  const actionId = action?.id ?? null;
+  const audioKey = `audio:${JSON.stringify(audioAction ?? actionId)}`;
   const menuKey = JSON.stringify(actionId);
 
   return (
     <CommandPopover
-      label="Окна"
-      accessibleLabel="Текстовые окна"
+      label="Действия"
+      accessibleLabel="Действия текста"
       disabled={disabled}
       keepOpenOnClick
     >
@@ -292,6 +305,14 @@ export const WindowAuthoring = ({ editor, disabled }: WindowAuthoringProps) => {
         disabled={disabled}
         windows={windows}
         selection={selection}
+      />
+
+      <AudioActionControls
+        key={audioKey}
+        editor={editor}
+        effects={audioEffects}
+        action={audioAction}
+        disabled={disabled || !selection}
       />
     </CommandPopover>
   );

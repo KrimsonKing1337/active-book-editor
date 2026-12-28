@@ -7,6 +7,7 @@ import type {
 import { Fragment } from 'react';
 
 import type {
+  AudioEffect,
   BookComponentProps,
   BookContentNode,
   BookRuntime,
@@ -33,6 +34,7 @@ type RenderNodeParams = {
   customComponents: Record<string, ComponentType>;
   bookRuntime: BookRuntime;
   textStyles?: TextPresetStyles;
+  audioEffects?: ReadonlyMap<string, AudioEffect<number>>;
   openWindow?: (id: string) => void;
   onDialogSlideSelect?: (index: number) => void;
   path?: string;
@@ -49,6 +51,7 @@ const renderValidatedNode = ({
   customComponents,
   bookRuntime,
   textStyles,
+  audioEffects,
   openWindow,
   onDialogSlideSelect,
   path,
@@ -117,6 +120,7 @@ const renderValidatedNode = ({
       customComponents,
       bookRuntime,
       textStyles,
+      audioEffects,
       openWindow,
       path: childPath,
     });
@@ -124,10 +128,11 @@ const renderValidatedNode = ({
 
   const isTextBlock = node.type === 'paragraph' || node.type === 'heading';
 
-  if (openWindow && isTextBlock && node.content) {
+  if (isTextBlock && node.content) {
     children = renderTextActions({
       content: node.content,
       children,
+      audioEffects,
       openWindow,
     });
   }

@@ -1,8 +1,8 @@
 import { type Node, Fragment } from '@tiptap/pm/model';
 
-import { assertContentDocument } from '@active-book/book-builder/content';
+import { type AudioActionReference, assertContentDocument } from '@active-book/book-builder/content';
 
-export const createDocumentValidator = () => {
+export const createDocumentValidator = (onAudioAction?: AudioActionReference) => {
   // Only accepted document identities are trusted. No node/JSON copies are cached.
   const checked = new WeakSet<Node>();
 
@@ -47,12 +47,19 @@ export const createDocumentValidator = () => {
         // This is only a validation projection of changed blocks, not a new
         // authoritative document. On errors, validate the original doc in full.
         candidate = doc.copy(content);
+
+        const action = doc.type.schema.marks.textAction;
+
+        // A pasted phrase can conflict with an action ID in an unchanged block.
+        if (action && candidate.rangeHasMark(0, candidate.content.size, action)) {
+          candidate = doc;
+        }
       }
     }
 
     try {
       candidate.check();
-      assertContentDocument(candidate.toJSON());
+      assertContentDocument(candidate.toJSON(), { path: 'document', onAudioAction });
     } catch (error) {
       if (candidate === doc) {
         throw error;
@@ -61,7 +68,7 @@ export const createDocumentValidator = () => {
       // Fall back to the complete document for original diagnostic paths and any
       // schema constraint that needs the full sequence of top-level children.
       doc.check();
-      assertContentDocument(doc.toJSON());
+      assertContentDocument(doc.toJSON(), { path: 'document', onAudioAction });
     }
 
     // Rejected transactions must never become a trusted diff base.

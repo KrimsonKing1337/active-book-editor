@@ -210,7 +210,7 @@ test('a reopened story window ignores an import from its previous editing sessio
 
   await narrative.fill('Window phrase');
   await userEvent.keyboard('{End}{Shift>}{Home}{/Shift}');
-  await button('Текстовые окна').click();
+  await button('Действия текста').click();
   await button('Новое окно по выделению').click();
 
   const startImport = async () => {
@@ -223,7 +223,7 @@ test('a reopened story window ignores an import from its previous editing sessio
     await expect.poll(() => pending.length).toBe(1);
 
     await button('К тексту страницы').click();
-    await button('Текстовые окна').click();
+    await button('Действия текста').click();
     await button('Редактировать окно').click();
 
     await startImport();

@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 const testFiles = [
   'tests/book-runtime/bookRuntime.browser.test.ts',
   'tests/book-runtime/bookAudio.browser.test.ts',
+  'tests/book-runtime/textAudioActions.browser.test.ts',
   'tests/book-runtime/readerPreview.browser.test.ts',
   'tests/book-runtime/textFormatting.browser.test.ts',
   'tests/book-runtime/blockFormatting.browser.test.ts',

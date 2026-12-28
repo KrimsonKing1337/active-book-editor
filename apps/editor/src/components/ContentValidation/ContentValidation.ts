@@ -1,7 +1,13 @@
-import type { Range, RawCommands } from '@tiptap/core';
+import type {
+  Editor,
+  Range,
+  RawCommands,
+} from '@tiptap/core';
 
 import { commands, Extension } from '@tiptap/core';
 import { Plugin, PluginKey } from '@tiptap/pm/state';
+
+import type { AudioActionReference } from '@active-book/book-builder/content';
 
 import { documentReplacement } from '@components/StoryWindows/windowNodes';
 
@@ -12,6 +18,16 @@ import {
   validateInput,
   validateRange,
 } from './utils';
+
+const audioValidators = new WeakMap<Editor, AudioActionReference>();
+
+export const setAudioActionValidator = (editor: Editor, validate?: AudioActionReference): void => {
+  if (validate) {
+    audioValidators.set(editor, validate);
+  } else {
+    audioValidators.delete(editor);
+  }
+};
 
 export const contentValidationKey = new PluginKey('contentValidation');
 
@@ -89,7 +105,9 @@ export const ContentValidation = Extension.create({
 
   addProseMirrorPlugins() {
     const editor = this.editor;
-    const validateDocument = createDocumentValidator();
+    const validateDocument = createDocumentValidator((action, path) => {
+      audioValidators.get(editor)?.(action, path);
+    });
 
     return [
       new Plugin({

@@ -6,16 +6,21 @@ import {
   vi,
 } from 'vitest';
 
-import type { BookInlineNode, BookTextActionMark } from '@active-book/types';
+import type {
+  BookInlineNode,
+  BookTextActionAttributes,
+  BookTextActionMark,
+} from '@active-book/types';
 
 import { renderTextActions } from './renderTextActions';
 
 vi.mock('@active-book/core/components', () => ({ InteractiveText: 'span' }));
+vi.mock('@active-book/core/hooks/effects', () => ({ useAudioController: vi.fn() }));
 
 const firstAction: BookTextActionMark = {
   type: 'textAction',
   attrs: {
-    id: 'first',
+    id: '0',
     type: 'openWindow',
     windowId: 'window-1',
   },
@@ -32,7 +37,7 @@ const secondAction: BookTextActionMark = {
 
 type ActionElementProps = {
   children: ReactNode[];
-  onClick: () => void;
+  action: BookTextActionAttributes;
 };
 
 test('groups only consecutive fragments of the same action and preserves ordinary text', () => {
@@ -81,11 +86,11 @@ test('groups only consecutive fragments of the same action and preserves ordinar
     throw new Error('Expected two interactive phrases');
   }
 
+  expect(first.key).toBe('action:0');
   expect(first.props.children).toEqual(['First', ' phrase']);
   expect(second.props.children).toEqual(['Second']);
-  first.props.onClick();
-  second.props.onClick();
-  expect(openWindow.mock.calls).toEqual([['window-1'], ['window-2']]);
+  expect(first.props.action).toEqual(firstAction.attrs);
+  expect(second.props.action).toEqual(secondAction.attrs);
 });
 
 test('renders a single action at the end of a block', () => {
