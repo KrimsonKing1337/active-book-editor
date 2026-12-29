@@ -23,8 +23,7 @@ import {
 
 import { type TextPresetStyles, assertContentNode } from '@active-book/book-builder/content';
 
-import { BookSegment } from '../components/BookSegment';
-import { ContentMedia } from '../components/ContentMedia';
+import { BookSegment, ContentMedia } from '@components';
 
 import { renderMarks } from './renderMarks';
 import { renderTextActions } from './renderTextActions';
@@ -140,7 +139,10 @@ const renderValidatedNode = ({
 
   if (node.type === 'segment') {
     const { attrs } = node;
-    const effect = attrs.audioEffectId ? audioEffects?.get(attrs.audioEffectId) : undefined;
+
+    const effect = attrs.audioEffectId
+      ? audioEffects?.get(attrs.audioEffectId)
+      : undefined;
 
     return (
       <BookSegment key={key} attrs={attrs} effect={effect}>

@@ -1,5 +1,7 @@
 import { type BookDocument, readBookDocument } from '@active-book/book-builder/book';
 
+import { isRecord } from '@active-book/book-builder/effects/utils';
+
 import type { ProjectBuildFile, ProjectStorage } from '../@types';
 import type { ProjectDirectoryHandle, ProjectFileHandle } from '../@types/fileSystemAccess';
 
@@ -20,18 +22,24 @@ import {
 } from '../errors';
 
 const assertEditableBook = (value: unknown) => {
-  if (!value || typeof value !== 'object' || !('pages' in value) || !Array.isArray(value.pages)) {
+  if (!isRecord(value) || !Array.isArray(value.pages)) {
     return;
   }
 
-  const hasSegments = value.pages.some((page) => {
-    const content = page?.document?.content;
+  for (const pageCur of value.pages) {
+    const content = pageCur?.document?.content;
 
-    return Array.isArray(content) && content.some((node) => node?.type === 'segment');
-  });
+    if (!Array.isArray(content)) {
+      continue;
+    }
 
-  if (hasSegments) {
-    throw new InvalidProjectError('В книге есть сегменты. Эта версия Editor пока не поддерживает их редактирование');
+    const hasSegments = content.some((nodeCur) => nodeCur?.type === 'segment');
+
+    if (hasSegments) {
+      const msg = 'В книге есть сегменты. Эта версия Editor пока не поддерживает их редактирование';
+
+      throw new InvalidProjectError(msg);
+    }
   }
 };
 
@@ -182,6 +190,7 @@ export class LocalProjectStorage implements ProjectStorage {
     // A book that was already open can change on disk before a save.
     const currentFile = await fileHandle.getFile();
     const raw = await currentFile.text();
+
     let current: unknown;
 
     try {

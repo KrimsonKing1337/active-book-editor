@@ -90,6 +90,7 @@ export const createSegmentAudio = (readPlayback: (id: string) => Playback | unde
     }
 
     const target = playing;
+
     playing = undefined;
 
     return stop(target);

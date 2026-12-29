@@ -16,9 +16,11 @@ import { createSegmentAudio } from './segmentAudio';
 const SegmentAudioContext = createContext<ReturnType<typeof createSegmentAudio> | null>(null);
 
 export const SegmentAudioProvider = ({ children }: PropsWithChildren) => {
-  const [audio] = useState(() => createSegmentAudio((id) => {
-    return store.getState().audioEffects.audioInstances[id] ?? undefined;
-  }));
+  const [audio] = useState(
+    () => createSegmentAudio((id) => {
+      return store.getState().audioEffects.audioInstances[id] ?? undefined;
+    }),
+  );
 
   return (
     <SegmentAudioContext value={audio}>

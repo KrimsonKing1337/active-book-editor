@@ -147,9 +147,9 @@ const assertNode = (value: unknown, options: AssertNodeOptions): MarkedAction | 
   }
 
   if (isSegment) {
-    for (const key of Object.keys(value)) {
-      if (key !== 'type' && key !== 'attrs' && key !== 'content') {
-        fail(`${path}.${key}`, 'unknown segment field');
+    for (const keyCur of Object.keys(value)) {
+      if (keyCur !== 'type' && keyCur !== 'attrs' && keyCur !== 'content') {
+        fail(`${path}.${keyCur}`, 'unknown segment field');
       }
     }
 

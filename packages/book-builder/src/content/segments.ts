@@ -15,9 +15,12 @@ export function assertSegmentAttributes(value: unknown, path: string): asserts v
     fail(path, 'expected segment attributes');
   }
 
-  for (const key of Object.keys(value)) {
-    if (key !== 'id' && key !== 'label' && key !== 'isInitial' && key !== 'audioEffectId') {
-      fail(`${path}.${key}`, 'unknown segment attribute');
+  for (const keyCur of Object.keys(value)) {
+    if (keyCur !== 'id'
+      && keyCur !== 'label'
+      && keyCur !== 'isInitial'
+      && keyCur !== 'audioEffectId') {
+      fail(`${path}.${keyCur}`, 'unknown segment attribute');
     }
   }
 
