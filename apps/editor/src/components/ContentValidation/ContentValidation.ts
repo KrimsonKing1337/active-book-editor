@@ -7,8 +7,6 @@ import type {
 import { commands, Extension } from '@tiptap/core';
 import { Plugin, PluginKey } from '@tiptap/pm/state';
 
-import type { AudioActionReference } from '@active-book/book-builder/content';
-
 import { documentReplacement } from '@components/StoryWindows/windowNodes';
 
 import {
@@ -16,16 +14,18 @@ import {
   createDocumentValidator,
   reportContentError,
   validateInput,
-  validateRange,
+  readInsertionContext,
 } from './utils';
 
-const audioValidators = new WeakMap<Editor, AudioActionReference>();
+import type { EffectReferenceValidators } from './utils/validateDocument';
 
-export const setAudioActionValidator = (editor: Editor, validate?: AudioActionReference): void => {
+const referenceValidators = new WeakMap<Editor, EffectReferenceValidators>();
+
+export const setEffectReferenceValidators = (editor: Editor, validate?: EffectReferenceValidators): void => {
   if (validate) {
-    audioValidators.set(editor, validate);
+    referenceValidators.set(editor, validate);
   } else {
-    audioValidators.delete(editor);
+    referenceValidators.delete(editor);
   }
 };
 
@@ -53,9 +53,9 @@ export const ContentValidation = Extension.create({
         }
 
         try {
-          const insideSlide = validateRange(props.tr.doc, range);
+          const context = readInsertionContext(props.tr.doc, range);
 
-          validateInput(content, insideSlide);
+          validateInput(content, context);
 
           const command = commands.insertContentAt(position, content, {
             ...options,
@@ -76,7 +76,7 @@ export const ContentValidation = Extension.create({
     const setContent: RawCommands['setContent'] = (content, options) => {
       return (props) => {
         try {
-          validateInput(content, false);
+          validateInput(content, { insideSlide: false, allowSegment: true });
 
           const command = commands.setContent(content, {
             ...options,
@@ -106,9 +106,10 @@ export const ContentValidation = Extension.create({
   addProseMirrorPlugins() {
     const editor = this.editor;
 
-    const validateDocument = createDocumentValidator(
-      (action, path) => audioValidators.get(editor)?.(action, path),
-    );
+    const validateDocument = createDocumentValidator({
+      onAudioAction: (action, path) => referenceValidators.get(editor)?.onAudioAction?.(action, path),
+      onSegmentEffect: (id, path) => referenceValidators.get(editor)?.onSegmentEffect?.(id, path),
+    });
 
     return [
       new Plugin({

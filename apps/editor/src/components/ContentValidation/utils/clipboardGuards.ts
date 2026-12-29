@@ -4,11 +4,11 @@ import type { Fragment, Slice } from '@tiptap/pm/model';
 
 import { reportContentError } from './errors';
 import { validateClipboardHtml, validateInput } from './validateInput';
-import { validateRange } from './validateRange';
+import { readInsertionContext } from './validateRange';
 
 const fileImportMessage = 'Для импорта файла используйте команды добавления изображения или видео';
 
-const openSlideContent = (slice: Slice): Fragment => {
+const openBlockContent = (slice: Slice): Fragment => {
   const content = slice.content;
   const first = content.firstChild;
   const open = Math.min(slice.openStart, slice.openEnd);
@@ -23,6 +23,10 @@ const openSlideContent = (slice: Slice): Fragment => {
   }
 
   if (content.childCount === 1 && first?.type.name === 'carouselSlide' && open >= 1) {
+    return first.content;
+  }
+
+  if (content.childCount === 1 && first?.type.name === 'segment' && open >= 1) {
     return first.content;
   }
 
@@ -55,9 +59,9 @@ export const clipboardGuards = (editor: Editor): EditorProps => {
         }
 
         try {
-          const insideSlide = validateRange(view.state.doc, view.state.selection);
+          const context = readInsertionContext(view.state.doc, view.state.selection);
 
-          validateClipboardHtml(html, insideSlide);
+          validateClipboardHtml(html, context);
 
           return false;
         } catch (error) {
@@ -77,11 +81,11 @@ export const clipboardGuards = (editor: Editor): EditorProps => {
       ] = args;
 
       try {
-        const insideSlide = validateRange(view.state.doc, view.state.selection);
+        const context = readInsertionContext(view.state.doc, view.state.selection);
         const html = event.clipboardData?.getData('text/html') ?? '';
 
-        validateClipboardHtml(html, insideSlide);
-        validateInput(openSlideContent(slice), insideSlide);
+        validateClipboardHtml(html, context);
+        validateInput(openBlockContent(slice), context);
 
         return false;
       } catch (error) {
@@ -108,14 +112,14 @@ export const clipboardGuards = (editor: Editor): EditorProps => {
         // External drops insert at the pointer, rather than replacing the selection.
         // Internal moves also delete their source selection; validate both ends.
         if (moved) {
-          validateRange(view.state.doc, view.state.selection);
+          readInsertionContext(view.state.doc, view.state.selection);
         }
 
-        const insideSlide = validateRange(view.state.doc, { from: target.pos, to: target.pos });
+        const context = readInsertionContext(view.state.doc, { from: target.pos, to: target.pos });
         const html = event.dataTransfer?.getData('text/html') ?? '';
 
-        validateClipboardHtml(html, insideSlide);
-        validateInput(openSlideContent(slice), insideSlide);
+        validateClipboardHtml(html, context);
+        validateInput(openBlockContent(slice), context);
 
         return false;
       } catch (error) {

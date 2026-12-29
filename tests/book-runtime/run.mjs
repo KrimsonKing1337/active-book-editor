@@ -13,6 +13,7 @@ const testFiles = [
   'tests/book-runtime/storyWindowMedia.browser.test.ts',
   'tests/book-runtime/windowMediaAuthoring.browser.test.ts',
   'tests/book-runtime/segments.browser.test.ts',
+  'tests/book-runtime/segmentAuthoring.browser.test.ts',
   'tests/book-runtime/segmentEffects.browser.test.ts',
 ];
 

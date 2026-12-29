@@ -1,2 +1,2 @@
-export { ContentValidation, setAudioActionValidator } from './ContentValidation';
+export { ContentValidation, setEffectReferenceValidators } from './ContentValidation';
 export { reportContentError } from './utils';

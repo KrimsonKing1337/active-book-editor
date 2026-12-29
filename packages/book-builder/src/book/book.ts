@@ -6,9 +6,12 @@ import type {
   EffectFolder,
 } from '@active-book/types';
 
-import { assertAudioActionTarget, validateAuthoredEffects } from '../authoredEffects';
-import { type EffectTarget, assertEffectTarget } from '../authoredEffects/effectTargets';
-import { visualNeedsAsset } from '../visualEffects';
+import {
+  assertAudioActionTarget,
+  assertSegmentEffectTarget,
+  validateAuthoredEffects,
+} from '../authoredEffects';
+import type { EffectTarget } from '../authoredEffects/effectTargets';
 import { isRecord } from '../effects/utils';
 
 import type { TextPresetReference } from '../content/marks';
@@ -171,21 +174,7 @@ export const readBookDocument = (value: unknown, visitPreset?: TextPresetReferen
       continue;
     }
 
-    const effect = target?.kind === 'audio'
-      ? assertAudioActionTarget(target, referenceCur)
-      : assertEffectTarget(target, referenceCur);
-
-    const autoPlay = effect.options.autoPlay ?? 'never';
-
-    const { path } = referenceCur;
-
-    if (autoPlay !== 'never') {
-      throw new Error(`${path}: a segment requires an effect with autoplay disabled`);
-    }
-
-    if (effect.kind === 'visual' && visualNeedsAsset(effect.options)) {
-      throw new Error(`${path}: visual effect "${effect.id}" has no visual source`);
-    }
+    assertSegmentEffectTarget(target, referenceCur);
   }
 
   return {

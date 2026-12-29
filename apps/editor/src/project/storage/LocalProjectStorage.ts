@@ -1,7 +1,5 @@
 import { type BookDocument, readBookDocument } from '@active-book/book-builder/book';
 
-import { isRecord } from '@active-book/book-builder/effects/utils';
-
 import type { ProjectBuildFile, ProjectStorage } from '../@types';
 import type { ProjectDirectoryHandle, ProjectFileHandle } from '../@types/fileSystemAccess';
 
@@ -20,28 +18,6 @@ import {
   ExistingProjectError,
   InvalidProjectError,
 } from '../errors';
-
-const assertEditableBook = (value: unknown) => {
-  if (!isRecord(value) || !Array.isArray(value.pages)) {
-    return;
-  }
-
-  for (const pageCur of value.pages) {
-    const content = pageCur?.document?.content;
-
-    if (!Array.isArray(content)) {
-      continue;
-    }
-
-    const hasSegments = content.some((nodeCur) => nodeCur?.type === 'segment');
-
-    if (hasSegments) {
-      const msg = 'В книге есть сегменты. Эта версия Editor пока не поддерживает их редактирование';
-
-      throw new InvalidProjectError(msg);
-    }
-  }
-};
 
 export class LocalProjectStorage implements ProjectStorage {
   public readonly name: string;
@@ -161,8 +137,6 @@ export class LocalProjectStorage implements ProjectStorage {
       throw new InvalidProjectError(msg, { cause: error });
     }
 
-    assertEditableBook(document);
-
     try {
       return readBookDocument(document);
     } catch (error) {
@@ -179,30 +153,13 @@ export class LocalProjectStorage implements ProjectStorage {
   }
 
   private async writeBookInternal(document: BookDocument): Promise<void> {
-    assertEditableBook(document);
+    readBookDocument(document);
 
     await this.ensureAssetsDirectory();
 
     const fileHandle = await this.directoryHandle.getFileHandle(BOOK_FILE_NAME, {
       create: true,
     });
-
-    // A book that was already open can change on disk before a save.
-    const currentFile = await fileHandle.getFile();
-    const raw = await currentFile.text();
-
-    let current: unknown;
-
-    try {
-      current = JSON.parse(raw);
-    } catch (error) {
-      // A new empty file or malformed JSON can be replaced by the current document.
-      if (!(error instanceof SyntaxError)) {
-        throw error;
-      }
-    }
-
-    assertEditableBook(current);
 
     const documentJson = JSON.stringify(document, null, 2);
 
