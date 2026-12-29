@@ -23,7 +23,9 @@ import {
 
 import { type TextPresetStyles, assertContentNode } from '@active-book/book-builder/content';
 
-import { BookSegment, ContentMedia } from '@components';
+// BookPage re-export would create a cycle; the Editor also consumes this renderer with its own aliases.
+import { BookSegment } from '../components/BookSegment';
+import { ContentMedia } from '../components/ContentMedia';
 
 import { renderMarks } from './renderMarks';
 import { renderTextActions } from './renderTextActions';

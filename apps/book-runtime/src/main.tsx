@@ -14,8 +14,11 @@ import { createBookRuntime } from '@active-book/book-builder/components/custom/r
 import type { BuiltBookDocument } from '@active-book/book-builder/bookPreparation/compileBookDocument';
 import { createCustomVisualDefinitions } from '@active-book/book-builder/components/custom/visual';
 
-import { BookPage, StartReading } from '@components';
-import { SegmentAudioProvider } from '@components/BookSegment';
+import {
+  BookPage,
+  SegmentAudioProvider,
+  StartReading,
+} from '@components';
 
 import { loadCustomComponents } from './utils/loadCustomComponents';
 
