@@ -16,9 +16,16 @@ type SegmentPlayback = {
   targets: AudioTarget[];
 };
 
-export const createSegmentAudio = (readPlayback: (id: string) => Playback | undefined) => {
+export const createSegmentAudio = (
+  audioEffects: readonly AudioEffect<number>[],
+  readPlayback: (id: string) => Playback | undefined,
+) => {
+  const catalog = new Map(audioEffects.map((effectCur) => [effectCur.id, effectCur]));
+
   let stopping: Promise<void> | undefined;
   let playing: SegmentPlayback | undefined;
+
+  const hasEffect = (id: string) => catalog.has(id);
 
   const halt = async ({ playback, effect }: AudioTarget) => {
     // When leaving an effect's range, BookAudio can already own the retirement fade.
@@ -64,10 +71,10 @@ export const createSegmentAudio = (readPlayback: (id: string) => Playback | unde
     return operation;
   };
 
-  const enter = async (activity: SegmentActivity, effects: readonly AudioEffect<number>[]) => {
+  const enter = async (activity: SegmentActivity, effectIds: readonly string[]) => {
     const { signal } = activity;
 
-    if (!effects.length) {
+    if (!effectIds.length) {
       return;
     }
 
@@ -81,11 +88,17 @@ export const createSegmentAudio = (readPlayback: (id: string) => Playback | unde
 
     const targets: AudioTarget[] = [];
 
-    for (const effectCur of effects) {
-      const playback = readPlayback(effectCur.id);
+    for (const idCur of effectIds) {
+      const effect = catalog.get(idCur);
+
+      if (!effect) {
+        continue;
+      }
+
+      const playback = readPlayback(idCur);
 
       if (playback) {
-        targets.push({ playback, effect: effectCur });
+        targets.push({ playback, effect });
       }
     }
 
@@ -123,5 +136,9 @@ export const createSegmentAudio = (readPlayback: (id: string) => Playback | unde
     return stop(targets);
   };
 
-  return { enter, exit };
+  return {
+    hasEffect,
+    enter,
+    exit,
+  };
 };

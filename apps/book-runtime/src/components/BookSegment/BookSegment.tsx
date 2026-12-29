@@ -4,7 +4,7 @@ import {
   useRef,
 } from 'react';
 
-import type { AudioEffect, BookSegmentAttributes } from '@active-book/types';
+import type { BookSegmentAttributes } from '@active-book/types';
 
 import { useHardwarePlaybackLookup } from '@active-book/core/hooks/effects';
 
@@ -12,7 +12,7 @@ import { type SegmentActivity, Segment } from '@active-book/core/components/Segm
 
 import { useVisualEffects } from '@active-book/core/controllers/visualEffects';
 
-import { SegmentEffectsContext } from './SegmentEffectsReader';
+import { SegmentEffectsContext } from './hooks';
 
 type BookSegmentProps = PropsWithChildren & {
   attrs: BookSegmentAttributes;
@@ -36,7 +36,7 @@ export const BookSegment = ({ attrs, children }: BookSegmentProps) => {
       return;
     }
 
-    const audio: AudioEffect<number>[] = [];
+    const audioIds: string[] = [];
     const visible = new Set<string>();
     const stops: (() => void)[] = [];
     const pending: Promise<void>[] = [];
@@ -48,10 +48,8 @@ export const BookSegment = ({ attrs, children }: BookSegmentProps) => {
         break;
       }
 
-      const audioEffect = effects.audioEffects.get(idCur);
-
-      if (audioEffect) {
-        audio.push(audioEffect);
+      if (effects.audio.hasEffect(idCur)) {
+        audioIds.push(idCur);
 
         continue;
       }
@@ -81,7 +79,7 @@ export const BookSegment = ({ attrs, children }: BookSegmentProps) => {
         stops.push(effects.showVisuals(activity, visible));
       }
 
-      pending.push(effects.audio.enter(activity, audio));
+      pending.push(effects.audio.enter(activity, audioIds));
     }
 
     await Promise.all(pending);
