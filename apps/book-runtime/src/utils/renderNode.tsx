@@ -140,14 +140,8 @@ const renderValidatedNode = ({
   }
 
   if (node.type === 'segment') {
-    const { attrs } = node;
-
-    const effect = attrs.audioEffectId
-      ? audioEffects?.get(attrs.audioEffectId)
-      : undefined;
-
     return (
-      <BookSegment key={key} attrs={attrs} effect={effect}>
+      <BookSegment key={key} attrs={node.attrs}>
         {children}
       </BookSegment>
     );

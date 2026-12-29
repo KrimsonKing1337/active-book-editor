@@ -45,14 +45,14 @@ test('waits for the old stop, skips the intermediate effect and replays the shar
   const b = createActivity('b');
   const c = createActivity('c');
 
-  await player.enter(a.activity, effect);
+  await player.enter(a.activity, [effect]);
   audio.stop.mockReturnValueOnce(fade.promise);
 
   a.abort();
   const exit = player.exit(a.activity);
-  const enterB = player.enter(b.activity, otherEffect);
+  const enterB = player.enter(b.activity, [otherEffect]);
   b.abort();
-  const enterC = player.enter(c.activity, effect);
+  const enterC = player.enter(c.activity, [effect]);
 
   await Promise.resolve();
   expect(audio.play).toHaveBeenCalledExactlyOnceWith(true);
@@ -87,7 +87,7 @@ test('awaits the retired instance and ignores cleanup from the preceding visit o
   const leaving = createActivity('leaving');
   const entering = createActivity('entering');
 
-  await player.enter(leaving.activity, effect);
+  await player.enter(leaving.activity, [effect]);
   current = replacement;
   leaving.abort();
 
@@ -95,7 +95,7 @@ test('awaits the retired instance and ignores cleanup from the preceding visit o
   previous.pendingFadeOut = fade.promise.then(() => true);
 
   const exit = player.exit(leaving.activity);
-  const enter = player.enter(entering.activity, effect);
+  const enter = player.enter(entering.activity, [effect]);
 
   expect(previous.stop).toHaveBeenCalledExactlyOnceWith(true);
   expect(replacement.play).not.toHaveBeenCalled();
@@ -114,7 +114,7 @@ test('cancels the pending start when a visit ends during the initial stop', asyn
   const player = createSegmentAudio(() => audio);
   const leaving = createActivity('leaving');
 
-  const enter = player.enter(leaving.activity, effect);
+  const enter = player.enter(leaving.activity, [effect]);
 
   leaving.abort();
   await player.exit(leaving.activity);
@@ -140,14 +140,14 @@ test('waits for a Core fade that takes over the outgoing stop', async () => {
   const leaving = createActivity('leaving');
   const entering = createActivity('entering');
 
-  await player.enter(leaving.activity, effect);
+  await player.enter(leaving.activity, [effect]);
   previous.stop.mockImplementationOnce(async () => {
     pendingFadeOut = fade.promise.then(() => true);
   });
 
   leaving.abort();
   const exit = player.exit(leaving.activity);
-  const enter = player.enter(entering.activity, nextEffect);
+  const enter = player.enter(entering.activity, [nextEffect]);
 
   await Promise.resolve();
   expect(next.play).not.toHaveBeenCalled();
@@ -165,17 +165,56 @@ test('stops the outgoing instance while its play operation is still pending', as
   const player = createSegmentAudio((id) => id === effect.id ? previous : next);
   const leaving = createActivity('leaving');
   const entering = createActivity('entering');
-  const enterPrevious = player.enter(leaving.activity, effect);
+  const enterPrevious = player.enter(leaving.activity, [effect]);
 
   await vi.waitFor(() => expect(previous.play).toHaveBeenCalledExactlyOnceWith(true));
   leaving.abort();
 
   const exit = player.exit(leaving.activity);
-  await player.enter(entering.activity, nextEffect);
+  await player.enter(entering.activity, [nextEffect]);
 
   expect(previous.stop).toHaveBeenCalledTimes(2);
   expect(next.play).toHaveBeenCalledExactlyOnceWith(true);
 
   started.finish();
   await Promise.all([exit, enterPrevious]);
+});
+
+test('waits for all outgoing fades before starting the next batch of audio effects', async () => {
+  const lastFade = deferredStop();
+  const rain = { ...effect, id: 'rain' };
+  const leaves = { ...effect, id: 'leaves' };
+  const forestPlayer = { play: vi.fn(), stop: vi.fn() };
+  const rainPlayer = { play: vi.fn(), stop: vi.fn() };
+  const leavesPlayer = { play: vi.fn(), stop: vi.fn() };
+  const catalog = new Map([
+    [effect.id, forestPlayer],
+    [rain.id, rainPlayer],
+    [leaves.id, leavesPlayer],
+  ]);
+
+  const player = createSegmentAudio((id) => catalog.get(id));
+  const first = createActivity('first');
+  const next = createActivity('next');
+
+  await player.enter(first.activity, [effect, rain]);
+
+  expect(forestPlayer.play).toHaveBeenCalledExactlyOnceWith(true);
+  expect(rainPlayer.play).toHaveBeenCalledExactlyOnceWith(true);
+  rainPlayer.stop.mockReturnValueOnce(lastFade.promise);
+
+  first.abort();
+  const exit = player.exit(first.activity);
+  const enter = player.enter(next.activity, [leaves, effect]);
+
+  expect(forestPlayer.stop).toHaveBeenCalledTimes(2);
+  expect(rainPlayer.stop).toHaveBeenCalledTimes(2);
+  expect(leavesPlayer.play).not.toHaveBeenCalled();
+
+  lastFade.finish();
+  await Promise.all([exit, enter]);
+
+  expect(leavesPlayer.play).toHaveBeenCalledExactlyOnceWith(true);
+  expect(forestPlayer.play).toHaveBeenCalledTimes(2);
+  expect(rainPlayer.play).toHaveBeenCalledTimes(1);
 });

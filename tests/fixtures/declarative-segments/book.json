@@ -94,7 +94,7 @@
               "id": "clearing",
               "label": "Выбрать поляну",
               "isInitial": true,
-              "audioEffectId": "e3251bb3-0c8a-4589-9980-fa208f9a8ece"
+              "effectIds": ["e3251bb3-0c8a-4589-9980-fa208f9a8ece"]
             },
             "content": [
               {
@@ -204,7 +204,7 @@
             "attrs": {
               "id": "stream",
               "label": "Выбрать ручей",
-              "audioEffectId": "b611ec57-94dc-4b3e-9207-0b2c0c779d1a"
+              "effectIds": ["b611ec57-94dc-4b3e-9207-0b2c0c779d1a"]
             },
             "content": [
               {
@@ -250,7 +250,7 @@
             "attrs": {
               "id": "grove",
               "label": "Выбрать рощу",
-              "audioEffectId": "e3251bb3-0c8a-4589-9980-fa208f9a8ece"
+              "effectIds": ["e3251bb3-0c8a-4589-9980-fa208f9a8ece"]
             },
             "content": [
               {

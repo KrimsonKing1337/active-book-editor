@@ -4,8 +4,6 @@ import { Page0 } from '@active-book/core/pages/Page0';
 
 import { StoreProvider } from '@active-book/core/store';
 
-import { AppWrapper } from '@active-book/core/components';
-
 import { missingVisualDefinitions } from '@active-book/book-builder/visualEffects';
 import { assertTextPresetStyles } from '@active-book/book-builder/content';
 
@@ -16,7 +14,7 @@ import { createCustomVisualDefinitions } from '@active-book/book-builder/compone
 
 import {
   BookPage,
-  SegmentAudioProvider,
+  SegmentEffectsReader,
   StartReading,
 } from '@components';
 
@@ -111,26 +109,22 @@ const start = async (): Promise<void> => {
 
   reactRoot.render(
     <StoreProvider>
-      <SegmentAudioProvider>
-        <AppWrapper
-          storyPages={storyPages}
-          config={bookConfig}
-          lottieWasmUrl={lottieWasmUrl.href}
-          tableOfContents={[]}
-          initialPageId={initialPage?.id}
-          audioDescriptions={document.audioEffects}
-          hardwareEffects={document.hardwareEffects}
-          registrations={document.visualEffects}
-          definitions={definitions}
-        >
-          <Page0
-            header="Добро пожаловать"
-            audioSrcForInit={AUDIO_UNLOCK_SRC}
-            showButton={false}
-            Footer={StartReading}
-          />
-        </AppWrapper>
-      </SegmentAudioProvider>
+      <SegmentEffectsReader
+        document={document}
+        storyPages={storyPages}
+        config={bookConfig}
+        lottieWasmUrl={lottieWasmUrl.href}
+        tableOfContents={[]}
+        initialPageId={initialPage?.id}
+        definitions={definitions}
+      >
+        <Page0
+          header="Добро пожаловать"
+          audioSrcForInit={AUDIO_UNLOCK_SRC}
+          showButton={false}
+          Footer={StartReading}
+        />
+      </SegmentEffectsReader>
     </StoreProvider>,
   );
 };

@@ -1,5 +1,7 @@
 import type { AuthoredAudioEffect, AuthoredEffect } from '@active-book/types';
 
+import { type EffectTarget, assertEffectTarget } from './effectTargets';
+
 export const isAudioActionTarget = (
   effect: AuthoredEffect,
   pageId: string,
@@ -11,37 +13,21 @@ export const isAudioActionTarget = (
   return effect.pageIds.includes(pageId);
 };
 
-type AudioActionTarget = {
-  effectId: string;
-  pageId: string;
-  path: string;
-};
-
 export const assertAudioActionTarget = (
   effect: AuthoredEffect | undefined,
-  target: AudioActionTarget,
+  target: EffectTarget,
 ): AuthoredAudioEffect => {
-  const {
-    path,
-    effectId,
-    pageId,
-  } = target;
+  const { path, effectId } = target;
 
-  if (!effect) {
-    throw new Error(`${path}: unknown effect "${effectId}"`);
-  }
-
-  if (effect.kind !== 'audio') {
+  if (effect && effect.kind !== 'audio') {
     throw new Error(`${path}: effect "${effectId}" is not an audio effect`);
   }
 
-  if (!effect.pageIds.includes(pageId)) {
-    throw new Error(`${path}: audio effect "${effectId}" is not assigned to page "${pageId}"`);
-  }
+  const audio = assertEffectTarget(effect, target);
 
-  if (!effect.options.src) {
+  if (!audio.options.src) {
     throw new Error(`${path}: audio effect "${effectId}" has no audio source`);
   }
 
-  return effect;
+  return audio;
 };

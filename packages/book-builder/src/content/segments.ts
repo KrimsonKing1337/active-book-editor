@@ -19,7 +19,7 @@ export function assertSegmentAttributes(value: unknown, path: string): asserts v
     if (keyCur !== 'id'
       && keyCur !== 'label'
       && keyCur !== 'isInitial'
-      && keyCur !== 'audioEffectId') {
+      && keyCur !== 'effectIds') {
       fail(`${path}.${keyCur}`, 'unknown segment attribute');
     }
   }
@@ -28,7 +28,7 @@ export function assertSegmentAttributes(value: unknown, path: string): asserts v
     id,
     label,
     isInitial,
-    audioEffectId,
+    effectIds,
   } = value;
 
   if (!isIdentifier(id)) {
@@ -43,7 +43,27 @@ export function assertSegmentAttributes(value: unknown, path: string): asserts v
     fail(`${path}.isInitial`, 'expected a boolean');
   }
 
-  if (Object.hasOwn(value, 'audioEffectId') && !isIdentifier(audioEffectId)) {
-    fail(`${path}.audioEffectId`, 'expected a nonempty effect ID without surrounding whitespace');
+  if (!Object.hasOwn(value, 'effectIds')) {
+    return;
+  }
+
+  if (!Array.isArray(effectIds)) {
+    fail(`${path}.effectIds`, 'expected an array of effect IDs');
+  }
+
+  const seen = new Set<string>();
+
+  for (const [index, effectId] of effectIds.entries()) {
+    const address = `${path}.effectIds[${index}]`;
+
+    if (!isIdentifier(effectId)) {
+      fail(address, 'expected a nonempty effect ID without surrounding whitespace');
+    }
+
+    if (seen.has(effectId)) {
+      fail(address, `duplicate effect ID "${effectId}" in this segment`);
+    }
+
+    seen.add(effectId);
   }
 }
