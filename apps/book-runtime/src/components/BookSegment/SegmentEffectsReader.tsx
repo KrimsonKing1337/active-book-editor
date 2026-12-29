@@ -24,7 +24,9 @@ type SegmentEffectsContextValue = {
   showVisuals: (activity: SegmentActivity, ids: ReadonlySet<string>) => () => void;
 };
 
-export const SegmentEffectsContext = createContext<SegmentEffectsContextValue | null>(null);
+type Context = SegmentEffectsContextValue | null;
+
+export const SegmentEffectsContext = createContext<Context>(null);
 
 type SessionProps = Omit<
   AppWrapperProps,
@@ -43,7 +45,10 @@ type VisualActivity = {
   ids: ReadonlySet<string>;
 };
 
-const collectVisualReferences = (document: BuiltBookDocument, visualIds: ReadonlySet<string>) => {
+const collectVisualReferences = (
+  document: BuiltBookDocument,
+  visualIds: ReadonlySet<string>,
+) => {
   const visualIdsByPage = new Map<string, Set<string>>();
   const controlledVisualIds = new Set<string>();
 
