@@ -40,9 +40,11 @@ declare global {
   }
 }
 
-const mockEffects = (page: Page) => page.addInitScript({
-  path: fileURLToPath(new URL('./segmentEffects.browserSetup.js', import.meta.url)),
-});
+const mockEffects = async (page: Page) => {
+  const script = fileURLToPath(new URL('./segmentEffects.browserSetup.js', import.meta.url));
+
+  await page.addInitScript({ path: script });
+};
 
 const prepareBook = async (directory: string) => {
   await mkdir(path.join(directory, 'assets'));
