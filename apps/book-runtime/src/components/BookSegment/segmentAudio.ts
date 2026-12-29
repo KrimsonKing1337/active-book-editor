@@ -96,14 +96,19 @@ export const createSegmentAudio = (readPlayback: (id: string) => Playback | unde
       return;
     }
 
-    const current = targets.filter(({ playback, effect }) => readPlayback(effect.id) === playback);
+    const current = targets.filter(({ playback, effect }) => {
+      return readPlayback(effect.id) === playback;
+    });
 
     playing = { targets: current, activity };
-    await Promise.all(current.map(async ({ playback, effect }) => {
+
+    const fadingPromises = current.map(async ({ playback, effect }) => {
       if (!signal.aborted) {
         await playback.play(effect.fadeIn);
       }
-    }));
+    });
+
+    await Promise.all(fadingPromises);
   };
 
   const exit = (activity: SegmentActivity) => {

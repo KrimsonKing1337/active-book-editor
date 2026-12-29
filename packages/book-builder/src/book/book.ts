@@ -174,7 +174,9 @@ export const readBookDocument = (value: unknown, visitPreset?: TextPresetReferen
     const effect = target?.kind === 'audio'
       ? assertAudioActionTarget(target, referenceCur)
       : assertEffectTarget(target, referenceCur);
+
     const autoPlay = effect.options.autoPlay ?? 'never';
+
     const { path } = referenceCur;
 
     if (autoPlay !== 'never') {

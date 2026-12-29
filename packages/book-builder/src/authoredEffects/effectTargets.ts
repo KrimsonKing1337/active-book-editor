@@ -8,12 +8,14 @@ export type EffectTarget = {
 
 export const assertEffectTarget = <Effect extends AuthoredEffect>(
   effect: Effect | undefined,
-  {
+  effectTarget: EffectTarget,
+): Effect => {
+  const {
     effectId,
     pageId,
     path,
-  }: EffectTarget,
-): Effect => {
+  } = effectTarget;
+
   if (!effect) {
     throw new Error(`${path}: unknown effect "${effectId}"`);
   }

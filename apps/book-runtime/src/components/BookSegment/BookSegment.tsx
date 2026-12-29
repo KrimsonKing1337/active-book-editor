@@ -28,6 +28,7 @@ export const BookSegment = ({ attrs, children }: BookSegmentProps) => {
 
   const visuals = useVisualEffects();
   const readHardware = useHardwarePlaybackLookup();
+
   const current = useRef<SegmentPlayback | null>(null);
 
   const handleEnter = async (activity: SegmentActivity) => {

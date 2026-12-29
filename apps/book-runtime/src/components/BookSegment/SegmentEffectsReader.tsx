@@ -28,7 +28,10 @@ export const SegmentEffectsContext = createContext<SegmentEffectsContextValue | 
 
 type SessionProps = Omit<
   AppWrapperProps,
-  'audioDescriptions' | 'hardwareEffects' | 'registrations' | 'hiddenVisualEffects'
+  | 'audioDescriptions'
+  | 'hardwareEffects'
+  | 'registrations'
+  | 'hiddenVisualEffects'
 >;
 
 type SegmentEffectsReaderProps = PropsWithChildren<SessionProps> & {
@@ -49,7 +52,9 @@ const collectVisualReferences = (document: BuiltBookDocument, visualIds: Readonl
   }
 
   for (const pageCur of document.pages) {
-    const hasSegment = pageCur.document.content?.some(({ type }) => type === 'segment');
+    const hasSegment = pageCur.document.content?.some(({ type }) => {
+      return type === 'segment';
+    });
 
     if (!hasSegment) {
       continue;
@@ -82,25 +87,53 @@ const collectVisualReferences = (document: BuiltBookDocument, visualIds: Readonl
 
 export const SegmentEffectsReader = ({ document, ...props }: SegmentEffectsReaderProps) => {
   const store = useStore();
+
   const page = useSelector(mainSelectors.page);
   const pageId = useSelector(mainSelectors.pageId);
+
   const [visible, setVisible] = useState<VisualActivity | null>(null);
 
-  const [context] = useState<SegmentEffectsContextValue>(() => ({
-    audio: createSegmentAudio((id) => store.getState().audioEffects.audioInstances[id] ?? undefined),
-    audioEffects: new Map(document.audioEffects.map((effectCur) => [effectCur.id, effectCur])),
-    visualIds: new Set(document.visualEffects.map(({ effect }) => effect.id)),
-    showVisuals: (activity, ids) => {
+  const [context] = useState<SegmentEffectsContextValue>(() => {
+    const getAudioInstances = (id :string) => {
+      return store.getState().audioEffects.audioInstances[id] ?? undefined;
+    };
+
+    const audio = createSegmentAudio(getAudioInstances);
+
+    const audioEffects = new Map(
+      document.audioEffects.map((effectCur) => {
+        return [effectCur.id, effectCur];
+      }),
+    );
+
+    const visualIds = new Set(
+      document.visualEffects.map(({ effect }) => effect.id),
+    );
+
+    const showVisuals = (activity: SegmentActivity, ids: ReadonlySet<string>) => {
       setVisible({ activity, ids });
 
       return () => {
-        setVisible((current) => current?.activity === activity ? null : current);
+        setVisible((current) => {
+          return current?.activity === activity ? null : current;
+        });
       };
-    },
-  }));
+    };
 
-  const [references] = useState(() => collectVisualReferences(document, context.visualIds));
+    return {
+      audio,
+      audioEffects,
+      visualIds,
+      showVisuals,
+    };
+  });
+
+  const [references] = useState(() => {
+    return collectVisualReferences(document, context.visualIds);
+  });
+
   const owned = pageId === null ? undefined : references.visualIdsByPage.get(pageId);
+
   const hiddenVisualEffects: string[] = [];
 
   for (const registrationCur of document.visualEffects) {
