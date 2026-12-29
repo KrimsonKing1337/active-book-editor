@@ -278,7 +278,7 @@ type AssertDocumentOptions = {
   onPreset?: TextPresetReference;
   onWindowReference?: (windowId: string) => void;
   onAudioAction?: AudioActionReference;
-  onSegmentAudio?: (effectId: string, path: string) => void;
+  onSegmentEffect?: (effectId: string, path: string) => void;
 };
 
 export function assertContentDocument(
@@ -292,7 +292,7 @@ export function assertContentDocument(
     onPreset,
     onWindowReference,
     onAudioAction,
-    onSegmentAudio,
+    onSegmentEffect,
   } = resolvedOptions;
 
   if (!isRecord(value) || value.type !== 'doc') {
@@ -310,7 +310,7 @@ export function assertContentDocument(
   const windowIds = new Set<string>();
   const actions = new Map<string, TextActionRun>();
   const segmentIds = new Set<string>();
-  const segmentAudioIds = new Set<string>();
+  const segmentEffectIds = new Set<string>();
 
   let hasInitialSegment = false;
 
@@ -318,7 +318,7 @@ export function assertContentDocument(
     const {
       id,
       isInitial,
-      audioEffectId,
+      effectIds = [],
     } = attrs;
 
     if (segmentIds.has(id)) {
@@ -335,9 +335,9 @@ export function assertContentDocument(
       hasInitialSegment = true;
     }
 
-    if (audioEffectId) {
-      segmentAudioIds.add(audioEffectId);
-      onSegmentAudio?.(audioEffectId, `${path}.audioEffectId`);
+    for (const [index, effectId] of effectIds.entries()) {
+      segmentEffectIds.add(effectId);
+      onSegmentEffect?.(effectId, `${path}.effectIds[${index}]`);
     }
   };
 
@@ -408,7 +408,7 @@ export function assertContentDocument(
 
   for (const { attrs, path: actionPath } of actions.values()) {
     if (attrs.type === 'audio') {
-      if (segmentAudioIds.has(attrs.effectId)) {
+      if (segmentEffectIds.has(attrs.effectId)) {
         const address = `${actionPath}.attrs.effectId`;
         const reason = `audio effect "${attrs.effectId}" is already assigned to a segment on this page`;
 

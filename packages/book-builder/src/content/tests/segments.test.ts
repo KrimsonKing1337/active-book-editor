@@ -3,6 +3,7 @@ import { expect, test } from 'vitest';
 import type { BookParagraphNode, BookSegmentNode } from '@active-book/types';
 
 import example from '../../../../../tests/fixtures/declarative-segments/book.json';
+import mixedEffects from '../../../../../tests/fixtures/segment-effects/book.json';
 
 import { compileBook } from '../../bookPreparation';
 
@@ -61,8 +62,14 @@ test('rejects invalid attributes, empty blocks, duplicate IDs and multiple initi
     .toThrow('content[0].attrs.label:');
   expect(() => validate([{ ...segment, attrs: { ...segment.attrs, isInitial: 'true' } }]))
     .toThrow('content[0].attrs.isInitial:');
-  expect(() => validate([{ ...segment, attrs: { ...segment.attrs, audioEffectId: '' } }]))
-    .toThrow('content[0].attrs.audioEffectId:');
+  expect(() => validate([{ ...segment, attrs: { ...segment.attrs, effectIds: 'forest' } }]))
+    .toThrow('content[0].attrs.effectIds: expected an array');
+  expect(() => validate([{ ...segment, attrs: { ...segment.attrs, effectIds: [''] } }]))
+    .toThrow('content[0].attrs.effectIds[0]:');
+  expect(() => validate([{ ...segment, attrs: { ...segment.attrs, effectIds: ['forest', 'forest'] } }]))
+    .toThrow('content[0].attrs.effectIds[1]: duplicate effect ID');
+  expect(() => validate([{ ...segment, attrs: { ...segment.attrs, audioEffectId: forest.id } }]))
+    .toThrow('content[0].attrs.audioEffectId: unknown');
   expect(() => validate([{ ...segment, attrs: { ...segment.attrs, initial: true } }]))
     .toThrow('content[0].attrs.initial: unknown');
   expect(() => validate([{ ...segment, content: [] }])).toThrow('content[0].content:');
@@ -104,15 +111,10 @@ test('rejects segments inside lists, windows and slides, and accepts only textua
 });
 
 test('validates segment effect ownership and lifecycle against the existing catalog', () => {
-  const location = 'pages[1].document.content[1].attrs.audioEffectId';
+  const location = 'pages[1].document.content[1].attrs.effectIds[0]';
 
   expect(() => compileBook({ ...example, effects: [stream, bird] })).toThrow(`${location}: unknown effect`);
 
-  const wrongKind = {
-    ...forest,
-    kind: 'vibration',
-    options: { duration: 100 },
-  };
   const wrongPage = { ...forest, pageIds: ['quiet'] };
   const noSource = { ...forest, options: {} };
   const autoplay = { ...forest, options: { ...forest.options, autoPlay: 'onPageEnter' } };
@@ -126,7 +128,7 @@ test('validates segment effect ownership and lifecycle against the existing cata
     ],
   });
 
-  expect(() => compileWithForest(wrongKind)).toThrow(`${location}: effect "${forest.id}" is not an audio effect`);
+
   expect(() => compileWithForest(wrongPage)).toThrow(`${location}: audio effect "${forest.id}" is not assigned`);
   expect(() => compileWithForest(noSource)).toThrow(`${location}: audio effect "${forest.id}" has no audio source`);
   expect(() => compileWithForest(autoplay)).toThrow(location);
@@ -156,7 +158,7 @@ test('checks presets, actions, and effect ownership across the full page', () =>
   const phrase = { type: 'paragraph', content: [trigger] };
   const withAudio = {
     ...segment,
-    attrs: { ...segment.attrs, audioEffectId: forest.id },
+    attrs: { ...segment.attrs, effectIds: [forest.id] },
     content: [phrase],
   };
   const actionLocation = 'content[1].content[0].content[0].marks[0].attrs';
@@ -164,4 +166,52 @@ test('checks presets, actions, and effect ownership across the full page', () =>
   expect(() => validate([paragraph, withAudio]))
     .toThrow(`${actionLocation}.effectId: audio effect "${forest.id}" is already assigned`);
   expect(() => validate([phrase, withAudio])).toThrow(`${actionLocation}.id: interactive phrase "play-bird"`);
+});
+
+test('compiles mixed segment references through the existing visual, audio and hardware catalogs', () => {
+  const built = compileBook(mixedEffects);
+  const {
+    audioEffects,
+    visualEffects,
+    hardwareEffects,
+  } = built.document;
+
+  expect(audioEffects).toHaveLength(4);
+  expect(visualEffects).toHaveLength(4);
+  expect(hardwareEffects).toHaveLength(3);
+  expect([...built.assets.keys()]).toEqual(['assets/tone.wav']);
+  expect(built.definitions).toEqual([expect.objectContaining({ definitionId: 'custom.frame/fixture-parts/Native' })]);
+  expect(built.document.pages).toEqual(mixedEffects.pages);
+});
+
+test('rejects visual and hardware references outside scope or with autoplay at the reference path', () => {
+  const visual = mixedEffects.effects.find(({ name }) => name === 'Зелёный фон');
+  const motor = mixedEffects.effects.find(({ name }) => name === 'Первый импульс');
+
+  if (!visual || !motor) {
+    throw new Error('Expected the visual and motor effects in the fixture');
+  }
+
+  const replaceEffect = (replacement: Record<string, unknown>) => compileBook({
+    ...mixedEffects,
+    effects: mixedEffects.effects.map((effectCur) => {
+      return effectCur.id === replacement.id ? replacement : effectCur;
+    }),
+  });
+  const base = 'pages[0].document.content[1].attrs.effectIds';
+  const unavailable = { ...visual, pageIds: ['quiet'] };
+  const automatic = { ...motor, options: { ...motor.options, autoPlay: 'onRangeEnter' } };
+
+  expect(() => replaceEffect(unavailable)).toThrow(`${base}[2]: visual effect "${visual.id}" is not assigned`);
+  expect(() => replaceEffect(automatic)).toThrow(`${base}[4]: a segment requires an effect with autoplay disabled`);
+
+  const noMedia = {
+    ...visual,
+    options: {
+      ...visual.options,
+      params: { kind: 'image' },
+    },
+  };
+
+  expect(() => replaceEffect(noMedia)).toThrow(`${base}[2]: visual effect "${visual.id}" has no visual source`);
 });

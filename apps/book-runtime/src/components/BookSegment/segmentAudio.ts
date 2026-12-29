@@ -11,8 +11,9 @@ type AudioTarget = {
   effect: AudioEffect<number>;
 };
 
-type SegmentPlayback = AudioTarget & {
+type SegmentPlayback = {
   activity: SegmentActivity;
+  targets: AudioTarget[];
 };
 
 export const createSegmentAudio = (readPlayback: (id: string) => Playback | undefined) => {
@@ -37,8 +38,18 @@ export const createSegmentAudio = (readPlayback: (id: string) => Playback | unde
     await playback.pendingFadeOut;
   };
 
-  const stop = (target: AudioTarget) => {
-    const operation = halt(target);
+  const haltAll = async (targets: AudioTarget[]) => {
+    const results = await Promise.allSettled(targets.map(halt));
+
+    for (const resultCur of results) {
+      if (resultCur.status === 'rejected') {
+        throw resultCur.reason;
+      }
+    }
+  };
+
+  const stop = (targets: AudioTarget[]) => {
+    const operation = haltAll(targets);
 
     stopping = operation;
 
@@ -53,8 +64,12 @@ export const createSegmentAudio = (readPlayback: (id: string) => Playback | unde
     return operation;
   };
 
-  const enter = async (activity: SegmentActivity, effect: AudioEffect<number>) => {
+  const enter = async (activity: SegmentActivity, effects: readonly AudioEffect<number>[]) => {
     const { signal } = activity;
+
+    if (!effects.length) {
+      return;
+    }
 
     while (stopping && !signal.aborted) {
       await stopping;
@@ -64,24 +79,36 @@ export const createSegmentAudio = (readPlayback: (id: string) => Playback | unde
       return;
     }
 
-    const playback = readPlayback(effect.id);
+    const targets: AudioTarget[] = [];
 
-    if (!playback) {
+    for (const effectCur of effects) {
+      const playback = readPlayback(effectCur.id);
+
+      if (playback) {
+        targets.push({ playback, effect: effectCur });
+      }
+    }
+
+    // A catalog instance may retain its position or a voice from a previous page.
+    await stop(targets);
+
+    if (signal.aborted) {
       return;
     }
 
-    const target = { playback, effect };
+    const current = targets.filter(({ playback, effect }) => {
+      return readPlayback(effect.id) === playback;
+    });
 
-    // The catalog instance may retain its position or a voice from a previous page.
-    await stop(target);
+    playing = { targets: current, activity };
 
-    if (signal.aborted || readPlayback(effect.id) !== playback) {
-      return;
-    }
+    const fadingPromises = current.map(async ({ playback, effect }) => {
+      if (!signal.aborted) {
+        await playback.play(effect.fadeIn);
+      }
+    });
 
-    playing = { ...target, activity };
-
-    await playback.play(effect.fadeIn);
+    await Promise.all(fadingPromises);
   };
 
   const exit = (activity: SegmentActivity) => {
@@ -89,11 +116,11 @@ export const createSegmentAudio = (readPlayback: (id: string) => Playback | unde
       return;
     }
 
-    const target = playing;
+    const { targets } = playing;
 
     playing = undefined;
 
-    return stop(target);
+    return stop(targets);
   };
 
   return { enter, exit };
