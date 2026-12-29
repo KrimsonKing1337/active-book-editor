@@ -57,11 +57,12 @@ export const BookSegment = ({ attrs, children }: BookSegmentProps) => {
 
       if (effects.visualIds.has(idCur)) {
         visible.add(idCur);
+        visuals.playWhileActive(idCur, activity.signal);
+
+        continue;
       }
 
-      const playback = effects.hardwareIds.has(idCur)
-        ? readHardware(idCur)
-        : visuals.getController(idCur)?.playback;
+      const playback = readHardware(idCur);
 
       if (playback) {
         stops.push(() => playback.stop());

@@ -20,7 +20,6 @@ import { createSegmentAudio } from './segmentAudio';
 type SegmentEffectsContextValue = {
   audio: ReturnType<typeof createSegmentAudio>;
   audioEffects: ReadonlyMap<string, BuiltBookDocument['audioEffects'][number]>;
-  hardwareIds: ReadonlySet<string>;
   visualIds: ReadonlySet<string>;
   showVisuals: (activity: SegmentActivity, ids: ReadonlySet<string>) => () => void;
 };
@@ -90,7 +89,6 @@ export const SegmentEffectsReader = ({ document, ...props }: SegmentEffectsReade
   const [context] = useState<SegmentEffectsContextValue>(() => ({
     audio: createSegmentAudio((id) => store.getState().audioEffects.audioInstances[id] ?? undefined),
     audioEffects: new Map(document.audioEffects.map((effectCur) => [effectCur.id, effectCur])),
-    hardwareIds: new Set(document.hardwareEffects.map(({ id }) => id)),
     visualIds: new Set(document.visualEffects.map(({ effect }) => effect.id)),
     showVisuals: (activity, ids) => {
       setVisible({ activity, ids });
