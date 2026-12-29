@@ -4,8 +4,6 @@ import { Page0 } from '@active-book/core/pages/Page0';
 
 import { StoreProvider } from '@active-book/core/store';
 
-import { AppWrapper } from '@active-book/core/components';
-
 import { missingVisualDefinitions } from '@active-book/book-builder/visualEffects';
 import { assertTextPresetStyles } from '@active-book/book-builder/content';
 
@@ -14,7 +12,11 @@ import { createBookRuntime } from '@active-book/book-builder/components/custom/r
 import type { BuiltBookDocument } from '@active-book/book-builder/bookPreparation/compileBookDocument';
 import { createCustomVisualDefinitions } from '@active-book/book-builder/components/custom/visual';
 
-import { BookPage, StartReading } from '@components';
+import {
+  BookPage,
+  SegmentEffectsReader,
+  StartReading,
+} from '@components';
 
 import { loadCustomComponents } from './utils/loadCustomComponents';
 
@@ -82,6 +84,10 @@ const start = async (): Promise<void> => {
   );
 
   const storyPages = document.pages.map((pageCur, index) => {
+    const initialSegment = pageCur.document.content?.find(({ type, attrs }) => {
+      return type === 'segment' && attrs?.isInitial === true;
+    });
+
     const content = (
       <BookPage
         document={pageCur.document}
@@ -97,20 +103,19 @@ const start = async (): Promise<void> => {
     return {
       id: pageCur.id,
       content,
+      initialSegmentId: initialSegment?.attrs?.id,
     };
   });
 
   reactRoot.render(
     <StoreProvider>
-      <AppWrapper
+      <SegmentEffectsReader
+        document={document}
         storyPages={storyPages}
         config={bookConfig}
         lottieWasmUrl={lottieWasmUrl.href}
         tableOfContents={[]}
         initialPageId={initialPage?.id}
-        audioDescriptions={document.audioEffects}
-        hardwareEffects={document.hardwareEffects}
-        registrations={document.visualEffects}
         definitions={definitions}
       >
         <Page0
@@ -119,8 +124,7 @@ const start = async (): Promise<void> => {
           showButton={false}
           Footer={StartReading}
         />
-
-      </AppWrapper>
+      </SegmentEffectsReader>
     </StoreProvider>,
   );
 };

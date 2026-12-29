@@ -156,6 +156,48 @@ test('open failures and picker cancellation preserve the book until a repaired p
   expect(editor.getJSON()).toEqual(repaired.pages[0].document);
 });
 
+test('rejects a project with segments and preserves it when saving a previously open copy', async () => {
+  project = await createProject();
+  render(<EditorScreen />);
+  const open = page.getByRole('button', { name: 'Открыть проект', exact: true });
+  const save = page.getByRole('button', { name: 'Сохранить', exact: true });
+  const notice = page.getByRole('region', { name: 'Ошибка открытия' });
+
+  await expect.element(open).toBeEnabled();
+  await open.click();
+  await expect.element(save).toBeEnabled();
+  const editor = workspaceEditor();
+  const original = editor.getJSON();
+  const book = structureBook(['Обычная страница', 'Страница с сегментом']);
+  const document = book.pages[1].document;
+
+  document.content = [
+    {
+      type: 'segment',
+      attrs: { id: 'later', label: 'Выбрать сегмент' },
+      content: [{ type: 'paragraph' }],
+    },
+  ];
+
+  await writeBookFixture(project.directory, book);
+  const handle = await project.directory.getFileHandle('book.json');
+  const source = await handle.getFile();
+  const originalBytes = await source.text();
+  const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+  await open.click();
+  await expect.element(notice).toHaveTextContent('В книге есть сегменты');
+  expect(workspaceEditor()).toBe(editor);
+  expect(editor.getJSON()).toEqual(original);
+
+  await save.click();
+  await expect.element(save).toBeEnabled();
+  expect(errors).toHaveBeenLastCalledWith('[project] Save failed.', expect.any(Error));
+  const saved = await handle.getFile();
+
+  expect(await saved.text()).toBe(originalBytes);
+});
+
 test('serializes opening and saving while a directory read is pending', async () => {
   project = await createProject();
   const data = await project.readDocument();

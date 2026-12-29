@@ -1,0 +1,404 @@
+{
+  "type": "book",
+  "effectFolders": [],
+  "textPresets": [
+    {
+      "id": "ab.preset.action",
+      "name": "Триггер",
+      "style": {
+        "color": "#65B7FF"
+      }
+    }
+  ],
+  "effects": [
+    {
+      "id": "e3251bb3-0c8a-4589-9980-fa208f9a8ece",
+      "kind": "audio",
+      "name": "Лес",
+      "pageIds": [
+        "forest"
+      ],
+      "options": {
+        "src": "assets/tone.wav",
+        "autoPlay": "never",
+        "loop": true,
+        "relativeVolume": 75,
+        "fadeIn": true,
+        "fadeOut": true
+      }
+    },
+    {
+      "id": "ff301341-d739-4e8d-aeb7-75ecb5427d17",
+      "kind": "audio",
+      "name": "Второй слой звука",
+      "pageIds": [
+        "forest"
+      ],
+      "options": {
+        "src": "assets/tone.wav",
+        "autoPlay": "never",
+        "loop": true,
+        "relativeVolume": 75,
+        "fadeIn": true,
+        "fadeOut": true
+      }
+    },
+    {
+      "id": "b611ec57-94dc-4b3e-9207-0b2c0c779d1a",
+      "kind": "audio",
+      "name": "Ручей",
+      "pageIds": [
+        "forest"
+      ],
+      "options": {
+        "src": "assets/tone.wav",
+        "autoPlay": "never",
+        "loop": true,
+        "relativeVolume": 75,
+        "fadeIn": true,
+        "fadeOut": true
+      }
+    },
+    {
+      "id": "5de24cbd-af14-4815-9795-a2bdd64cbc91",
+      "kind": "audio",
+      "name": "Птица",
+      "pageIds": [
+        "forest"
+      ],
+      "options": {
+        "src": "assets/tone.wav",
+        "relativeVolume": 50
+      }
+    },
+    {
+      "id": "62d45b74-09cf-4ba7-8bee-c9b4cbe6bb50",
+      "name": "Зелёный фон",
+      "kind": "visual",
+      "pageIds": [
+        "forest"
+      ],
+      "options": {
+        "definitionId": "builtin.background",
+        "params": {
+          "kind": "background",
+          "style": {
+            "backgroundColor": "#164533"
+          }
+        },
+        "placement": {
+          "region": "storyViewport"
+        },
+        "depth": {
+          "plane": "background",
+          "order": 1
+        }
+      }
+    },
+    {
+      "id": "ac2d6c6d-2344-45ee-a94c-8fd2ba2b6ab1",
+      "name": "Осенний фон",
+      "kind": "visual",
+      "pageIds": [
+        "forest"
+      ],
+      "options": {
+        "definitionId": "builtin.background",
+        "params": {
+          "kind": "background",
+          "style": {
+            "backgroundColor": "#563c2e"
+          }
+        },
+        "placement": {
+          "region": "storyViewport"
+        },
+        "depth": {
+          "plane": "background",
+          "order": 2
+        }
+      }
+    },
+    {
+      "id": "c99bdf61-5074-4c28-9a7a-f542fd1a700c",
+      "name": "Фон страницы",
+      "kind": "visual",
+      "pageIds": [
+        "forest",
+        "quiet"
+      ],
+      "options": {
+        "definitionId": "builtin.background",
+        "params": {
+          "kind": "background",
+          "style": {
+            "backgroundColor": "#28283d"
+          }
+        },
+        "placement": {
+          "region": "storyViewport"
+        },
+        "depth": {
+          "plane": "background",
+          "order": 0
+        }
+      }
+    },
+    {
+      "id": "2e10843a-6d94-5c62-9a74-ad0cbfc3d836",
+      "name": "TGZ range",
+      "pageIds": [
+        "forest",
+        "quiet"
+      ],
+      "kind": "visual",
+      "options": {
+        "definitionId": "custom.frame/fixture-parts/Native",
+        "params": {
+          "custom": {
+            "color": "#aa00ff"
+          },
+          "componentKey": "initial",
+          "style": {
+            "pointerEvents": "none"
+          },
+          "kind": "component"
+        },
+        "placement": {
+          "anchor": "top-left",
+          "origin": "top-left",
+          "offset": {
+            "x": {
+              "value": 0,
+              "unit": "px"
+            },
+            "y": {
+              "value": 0,
+              "unit": "px"
+            }
+          },
+          "size": {
+            "width": {
+              "value": 100,
+              "unit": "%"
+            },
+            "height": {
+              "value": 100,
+              "unit": "%"
+            }
+          },
+          "region": "narrativeFrame"
+        },
+        "visibility": {},
+        "depth": {
+          "plane": "aboveNarrative",
+          "order": 0
+        }
+      }
+    },
+    {
+      "id": "1ce53589-24ad-4bfc-a5a2-f48bb81bbdde",
+      "name": "Первый импульс",
+      "kind": "vibration",
+      "pageIds": [
+        "forest"
+      ],
+      "options": {
+        "duration": 18001
+      }
+    },
+    {
+      "id": "9af85fe9-a8f5-4eae-a6db-d3d04911ed47",
+      "name": "Второй импульс",
+      "kind": "vibration",
+      "pageIds": [
+        "forest"
+      ],
+      "options": {
+        "duration": 18002
+      }
+    },
+    {
+      "id": "17bc5449-4ad3-4fbd-8443-9dbb1756d443",
+      "name": "Фонарик",
+      "kind": "flashlight",
+      "pageIds": [
+        "forest"
+      ],
+      "options": {
+        "duration": 18003
+      }
+    }
+  ],
+  "pages": [
+    {
+      "id": "forest",
+      "document": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "paragraph",
+            "content": [
+              {
+                "type": "text",
+                "text": "Лес с эффектами."
+              }
+            ]
+          },
+          {
+            "type": "segment",
+            "attrs": {
+              "id": "clearing",
+              "label": "Поляна",
+              "isInitial": true,
+              "effectIds": [
+                "e3251bb3-0c8a-4589-9980-fa208f9a8ece",
+                "ff301341-d739-4e8d-aeb7-75ecb5427d17",
+                "62d45b74-09cf-4ba7-8bee-c9b4cbe6bb50",
+                "2e10843a-6d94-5c62-9a74-ad0cbfc3d836",
+                "1ce53589-24ad-4bfc-a5a2-f48bb81bbdde",
+                "9af85fe9-a8f5-4eae-a6db-d3d04911ed47"
+              ]
+            },
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Поляна."
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "segment",
+            "attrs": {
+              "id": "stream",
+              "label": "Ручей",
+              "effectIds": [
+                "b611ec57-94dc-4b3e-9207-0b2c0c779d1a",
+                "17bc5449-4ad3-4fbd-8443-9dbb1756d443"
+              ]
+            },
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Ручей."
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "segment",
+            "attrs": {
+              "id": "grove",
+              "label": "Роща",
+              "effectIds": [
+                "ac2d6c6d-2344-45ee-a94c-8fd2ba2b6ab1",
+                "e3251bb3-0c8a-4589-9980-fa208f9a8ece"
+              ]
+            },
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Роща."
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "segment",
+            "attrs": {
+              "id": "silence",
+              "label": "Тишина",
+              "effectIds": []
+            },
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Тишина."
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "paragraph",
+            "content": [
+              {
+                "type": "text",
+                "text": "Послушать птицу",
+                "marks": [
+                  {
+                    "type": "textStyle",
+                    "attrs": {
+                      "presetId": "ab.preset.action",
+                      "overrides": {}
+                    }
+                  },
+                  {
+                    "type": "textAction",
+                    "attrs": {
+                      "id": "play-bird",
+                      "type": "audio",
+                      "effectId": "5de24cbd-af14-4815-9795-a2bdd64cbc91",
+                      "command": "play"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "quiet",
+      "document": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "paragraph",
+            "content": [
+              {
+                "type": "text",
+                "text": "Тихая страница."
+              }
+            ]
+          },
+          {
+            "type": "segment",
+            "attrs": {
+              "id": "quiet",
+              "label": "Тихий сегмент"
+            },
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Тихий сегмент."
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

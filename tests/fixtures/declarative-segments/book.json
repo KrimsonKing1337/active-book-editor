@@ -1,0 +1,342 @@
+{
+  "type": "book",
+  "effectFolders": [],
+  "textPresets": [
+    {
+      "id": "ab.preset.action",
+      "name": "Триггер",
+      "style": {
+        "color": "#65B7FF"
+      }
+    }
+  ],
+  "effects": [
+    {
+      "id": "e3251bb3-0c8a-4589-9980-fa208f9a8ece",
+      "kind": "audio",
+      "name": "Лес",
+      "pageIds": [
+        "forest"
+      ],
+      "options": {
+        "src": "assets/tone.wav",
+        "autoPlay": "never",
+        "loop": true,
+        "relativeVolume": 75,
+        "fadeIn": true,
+        "fadeOut": true
+      }
+    },
+    {
+      "id": "b611ec57-94dc-4b3e-9207-0b2c0c779d1a",
+      "kind": "audio",
+      "name": "Ручей",
+      "pageIds": [
+        "forest"
+      ],
+      "options": {
+        "src": "assets/tone.wav",
+        "autoPlay": "never",
+        "loop": true,
+        "relativeVolume": 75,
+        "fadeIn": true,
+        "fadeOut": true
+      }
+    },
+    {
+      "id": "5de24cbd-af14-4815-9795-a2bdd64cbc91",
+      "kind": "audio",
+      "name": "Птица",
+      "pageIds": [
+        "forest"
+      ],
+      "options": {
+        "src": "assets/tone.wav",
+        "relativeVolume": 50
+      }
+    }
+  ],
+  "pages": [
+    {
+      "id": "intro",
+      "document": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "paragraph",
+            "content": [
+              {
+                "type": "text",
+                "text": "Начало прогулки."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "forest",
+      "document": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "paragraph",
+            "content": [
+              {
+                "type": "text",
+                "text": "Лесная тропа."
+              }
+            ]
+          },
+          {
+            "type": "segment",
+            "attrs": {
+              "id": "clearing",
+              "label": "Выбрать поляну",
+              "isInitial": true,
+              "effectIds": ["e3251bb3-0c8a-4589-9980-fa208f9a8ece"]
+            },
+            "content": [
+              {
+                "type": "heading",
+                "attrs": {
+                  "level": 2
+                },
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Поляна"
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "На поляне "
+                  },
+                  {
+                    "type": "text",
+                    "text": "тихо",
+                    "marks": [
+                      {
+                        "type": "bold"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "."
+                  }
+                ]
+              },
+              {
+                "type": "bulletList",
+                "content": [
+                  {
+                    "type": "listItem",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "Заметка о лесе",
+                            "marks": [
+                              {
+                                "type": "link",
+                                "attrs": {
+                                  "href": "https://example.org/forest"
+                                }
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Открыть",
+                    "marks": [
+                      {
+                        "type": "bold"
+                      },
+                      {
+                        "type": "textAction",
+                        "attrs": {
+                          "id": "open-clearing-note",
+                          "type": "openWindow",
+                          "windowId": "clearing-note"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " записку",
+                    "marks": [
+                      {
+                        "type": "italic"
+                      },
+                      {
+                        "type": "textAction",
+                        "attrs": {
+                          "id": "open-clearing-note",
+                          "type": "openWindow",
+                          "windowId": "clearing-note"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "segment",
+            "attrs": {
+              "id": "stream",
+              "label": "Выбрать ручей",
+              "effectIds": ["b611ec57-94dc-4b3e-9207-0b2c0c779d1a"]
+            },
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Возле ручья слышны птицы."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Послушать птицу",
+                    "marks": [
+                      {
+                        "type": "textStyle",
+                        "attrs": {
+                          "presetId": "ab.preset.action",
+                          "overrides": {}
+                        }
+                      },
+                      {
+                        "type": "textAction",
+                        "attrs": {
+                          "id": "play-bird",
+                          "type": "audio",
+                          "effectId": "5de24cbd-af14-4815-9795-a2bdd64cbc91",
+                          "command": "play"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "segment",
+            "attrs": {
+              "id": "grove",
+              "label": "Выбрать рощу",
+              "effectIds": ["e3251bb3-0c8a-4589-9980-fa208f9a8ece"]
+            },
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "В роще слышен тот же лес."
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "storyWindow",
+            "attrs": {
+              "id": "clearing-note",
+              "title": "Записка"
+            },
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "В книге есть лес и ручей."
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "quiet",
+      "document": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "paragraph",
+            "content": [
+              {
+                "type": "text",
+                "text": "Тихая тропа."
+              }
+            ]
+          },
+          {
+            "type": "segment",
+            "attrs": {
+              "id": "clearing",
+              "label": "Выбрать камень"
+            },
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Камень лежит у дороги."
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "segment",
+            "attrs": {
+              "id": "path",
+              "label": "Выбрать дорожку"
+            },
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Дорожка уходит за поворот."
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

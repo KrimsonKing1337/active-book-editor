@@ -98,13 +98,18 @@ export const serveMediaBook = async (context: TestContext, directory: string) =>
 
 type MediaReaderOptions = {
   origin: string;
+  hasTouch?: boolean;
   configurePage?: (page: Page) => Promise<void>;
 };
 
-export const openMediaReader = async (context: TestContext, { origin, configurePage }: MediaReaderOptions) => {
+export const openMediaReader = async (context: TestContext, {
+  origin,
+  hasTouch,
+  configurePage,
+}: MediaReaderOptions) => {
   const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH });
   context.after(() => browser.close());
-  const page = await browser.newPage({ viewport: { width: 1000, height: 800 } });
+  const page = await browser.newPage({ viewport: { width: 1000, height: 800 }, hasTouch });
   const errors: string[] = [];
   const missingResources: string[] = [];
   page.on('response', (response) => {

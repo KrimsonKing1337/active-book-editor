@@ -21,13 +21,13 @@ import {
   assertStoryWindowAttributes,
 } from './storyWindows';
 
+import { type SegmentReference, assertSegmentAttributes } from './segments';
 import { assertTextBlockAttributes } from './textBlocks';
 import { fail } from './utils';
 
 export { isContentLinkAllowed } from './marks';
 
-type NodeLocation =
-  | 'block'
+type NodeLocation = 'block'
   | 'inline'
   | 'slide'
   | 'slideBlock'
@@ -35,6 +35,7 @@ type NodeLocation =
   | 'listParagraph'
   | 'listItemBlock'
   | 'windowBlock'
+  | 'segmentBlock'
   | 'any';
 
 type AssertNodeOptions = {
@@ -43,6 +44,7 @@ type AssertNodeOptions = {
   insideWindow?: boolean;
   onPreset?: TextPresetReference;
   onAction?: TextActionReference;
+  onSegment?: SegmentReference;
 };
 
 const assertNode = (value: unknown, options: AssertNodeOptions): MarkedAction | undefined => {
@@ -52,6 +54,7 @@ const assertNode = (value: unknown, options: AssertNodeOptions): MarkedAction | 
     insideWindow,
     onPreset,
     onAction,
+    onSegment,
   } = options;
 
   if (!isRecord(value) || typeof value.type !== 'string') {
@@ -67,7 +70,8 @@ const assertNode = (value: unknown, options: AssertNodeOptions): MarkedAction | 
   const isListItem = type === 'listItem';
   const isRestrictedBlock = isTextBlock || isList;
   const isOrdinaryBlock = isRestrictedBlock || type === 'coreComponent' || isMedia;
-  const isBlock = isOrdinaryBlock || type === 'carousel';
+  const isSegment = type === 'segment';
+  const isBlock = isOrdinaryBlock || type === 'carousel' || isSegment;
   const isSlide = type === 'carouselSlide';
 
   if (type === 'storyWindow') {
@@ -89,10 +93,18 @@ const assertNode = (value: unknown, options: AssertNodeOptions): MarkedAction | 
   const wrongListItem = location === 'listItem' && !isListItem;
   const wrongListParagraph = location === 'listParagraph' && type !== 'paragraph';
   const wrongListItemBlock = location === 'listItemBlock' && !isRestrictedBlock;
-  const wrongWindowBlock = location === 'windowBlock' && !isBlock;
+  const wrongWindowBlock = location === 'windowBlock' && (!isBlock || isSegment);
+  const wrongSegmentBlock = location === 'segmentBlock' && !isRestrictedBlock;
 
-  const isWrongLocation = wrongInline || wrongBlock || wrongSlide || wrongSlideBlock ||
-    wrongListItem || wrongListParagraph || wrongListItemBlock || wrongWindowBlock;
+  const isWrongLocation = wrongInline
+    || wrongBlock
+    || wrongSlide
+    || wrongSlideBlock
+    || wrongListItem
+    || wrongListParagraph
+    || wrongListItemBlock
+    || wrongWindowBlock
+    || wrongSegmentBlock;
 
   if (isWrongLocation) {
     fail(path, `node "${type}" is not allowed in ${location} content`);
@@ -134,7 +146,18 @@ const assertNode = (value: unknown, options: AssertNodeOptions): MarkedAction | 
     assertTextBlockAttributes(value.attrs, { type, path: `${path}.attrs` });
   }
 
-  if (type === 'carousel' || isSlide || isList || isListItem) {
+  if (isSegment) {
+    for (const keyCur of Object.keys(value)) {
+      if (keyCur !== 'type' && keyCur !== 'attrs' && keyCur !== 'content') {
+        fail(`${path}.${keyCur}`, 'unknown segment field');
+      }
+    }
+
+    assertSegmentAttributes(value.attrs, `${path}.attrs`);
+    onSegment?.(value.attrs, `${path}.attrs`);
+  }
+
+  if (type === 'carousel' || isSlide || isList || isListItem || isSegment) {
     if (!Array.isArray(value.content) || value.content.length === 0) {
       fail(`${path}.content`, `node "${type}" requires nonempty content`);
     }
@@ -145,6 +168,8 @@ const assertNode = (value: unknown, options: AssertNodeOptions): MarkedAction | 
 
       if (type === 'carousel') {
         childLocation = 'slide';
+      } else if (isSegment) {
+        childLocation = 'segmentBlock';
       } else if (isList) {
         childLocation = 'listItem';
       } else if (isListItem) {
@@ -253,6 +278,7 @@ type AssertDocumentOptions = {
   onPreset?: TextPresetReference;
   onWindowReference?: (windowId: string) => void;
   onAudioAction?: AudioActionReference;
+  onSegmentEffect?: (effectId: string, path: string) => void;
 };
 
 export function assertContentDocument(
@@ -266,6 +292,7 @@ export function assertContentDocument(
     onPreset,
     onWindowReference,
     onAudioAction,
+    onSegmentEffect,
   } = resolvedOptions;
 
   if (!isRecord(value) || value.type !== 'doc') {
@@ -282,6 +309,37 @@ export function assertContentDocument(
 
   const windowIds = new Set<string>();
   const actions = new Map<string, TextActionRun>();
+  const segmentIds = new Set<string>();
+  const segmentEffectIds = new Set<string>();
+
+  let hasInitialSegment = false;
+
+  const onSegment: SegmentReference = (attrs, path) => {
+    const {
+      id,
+      isInitial,
+      effectIds = [],
+    } = attrs;
+
+    if (segmentIds.has(id)) {
+      fail(`${path}.id`, `duplicate segment "${id}" on this page`);
+    }
+
+    segmentIds.add(id);
+
+    if (isInitial) {
+      if (hasInitialSegment) {
+        fail(`${path}.isInitial`, 'a page allows at most one initial segment');
+      }
+
+      hasInitialSegment = true;
+    }
+
+    for (const [index, effectId] of effectIds.entries()) {
+      segmentEffectIds.add(effectId);
+      onSegmentEffect?.(effectId, `${path}.effectIds[${index}]`);
+    }
+  };
 
   const onAction: TextActionReference = (run) => {
     const { id } = run.attrs;
@@ -344,11 +402,19 @@ export function assertContentDocument(
       location: 'block',
       onPreset,
       onAction,
+      onSegment,
     });
   }
 
   for (const { attrs, path: actionPath } of actions.values()) {
     if (attrs.type === 'audio') {
+      if (segmentEffectIds.has(attrs.effectId)) {
+        const address = `${actionPath}.attrs.effectId`;
+        const reason = `audio effect "${attrs.effectId}" is already assigned to a segment on this page`;
+
+        fail(address, reason);
+      }
+
       onAudioAction?.(attrs, `${actionPath}.attrs.effectId`);
 
       continue;

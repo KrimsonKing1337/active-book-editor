@@ -23,6 +23,8 @@ import {
 
 import { type TextPresetStyles, assertContentNode } from '@active-book/book-builder/content';
 
+// BookPage re-export would create a cycle; the Editor also consumes this renderer with its own aliases.
+import { BookSegment } from '../components/BookSegment';
 import { ContentMedia } from '../components/ContentMedia';
 
 import { renderMarks } from './renderMarks';
@@ -135,6 +137,14 @@ const renderValidatedNode = ({
       audioEffects,
       openWindow,
     });
+  }
+
+  if (node.type === 'segment') {
+    return (
+      <BookSegment key={key} attrs={node.attrs}>
+        {children}
+      </BookSegment>
+    );
   }
 
   if (node.type === 'carousel') {

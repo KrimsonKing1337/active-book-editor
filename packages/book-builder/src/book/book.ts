@@ -7,6 +7,8 @@ import type {
 } from '@active-book/types';
 
 import { assertAudioActionTarget, validateAuthoredEffects } from '../authoredEffects';
+import { type EffectTarget, assertEffectTarget } from '../authoredEffects/effectTargets';
+import { visualNeedsAsset } from '../visualEffects';
 import { isRecord } from '../effects/utils';
 
 import type { TextPresetReference } from '../content/marks';
@@ -27,10 +29,8 @@ export type BookDocument = {
   textPresets: BookTextPreset[];
 };
 
-type AudioReference = {
-  effectId: string;
-  pageId: string;
-  path: string;
+type EffectReference = EffectTarget & {
+  owner: 'textAction' | 'segment';
 };
 
 const pageEffectsKeys = [
@@ -77,7 +77,7 @@ export const readBookDocument = (value: unknown, visitPreset?: TextPresetReferen
   const pages: BookPage[] = [];
   const pageIds = new Set<string>();
 
-  const audioReferences: AudioReference[] = [];
+  const effectReferences: EffectReference[] = [];
 
   const textPresets = readTextPresets(value.textPresets);
   const presetIds = new Set(textPresets.map(({ id }) => id));
@@ -129,7 +129,16 @@ export const readBookDocument = (value: unknown, visitPreset?: TextPresetReferen
       path: `${path}.document`,
       onPreset,
       onAudioAction: ({ effectId }, path) => {
-        audioReferences.push({
+        effectReferences.push({
+          owner: 'textAction',
+          effectId,
+          pageId: id,
+          path,
+        });
+      },
+      onSegmentEffect: (effectId, path) => {
+        effectReferences.push({
+          owner: 'segment',
           effectId,
           pageId: id,
           path,
@@ -153,10 +162,30 @@ export const readBookDocument = (value: unknown, visitPreset?: TextPresetReferen
     effects.map((cur) => [cur.id, cur]),
   );
 
-  for (const referenceCur of audioReferences) {
-    const effect = effectsById.get(referenceCur.effectId);
+  for (const referenceCur of effectReferences) {
+    const target = effectsById.get(referenceCur.effectId);
 
-    assertAudioActionTarget(effect, referenceCur);
+    if (referenceCur.owner === 'textAction') {
+      assertAudioActionTarget(target, referenceCur);
+
+      continue;
+    }
+
+    const effect = target?.kind === 'audio'
+      ? assertAudioActionTarget(target, referenceCur)
+      : assertEffectTarget(target, referenceCur);
+
+    const autoPlay = effect.options.autoPlay ?? 'never';
+
+    const { path } = referenceCur;
+
+    if (autoPlay !== 'never') {
+      throw new Error(`${path}: a segment requires an effect with autoplay disabled`);
+    }
+
+    if (effect.kind === 'visual' && visualNeedsAsset(effect.options)) {
+      throw new Error(`${path}: visual effect "${effect.id}" has no visual source`);
+    }
   }
 
   return {
