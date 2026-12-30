@@ -29,8 +29,12 @@ import type { BookProject, PendingLocalProject } from '@project/@types';
 import { ContentError } from '@components/ContentError';
 import { MediaInsert } from '@components/MediaInsert';
 
+import { SegmentAuthoring } from '@components/SegmentNode/SegmentAuthoring';
+
 import { WindowAuthoring } from '@components/StoryWindows/WindowAuthoring';
 import { windowEditingKey } from '@components/StoryWindows/extensions';
+
+import { readEffectReferences } from '../../book/effectReferences';
 
 import { Pages, PageChangeDialog } from '../Pages';
 import { PreviewSample, VisualBookPreview } from '../VisualBookPreview';
@@ -440,14 +444,25 @@ export const EditorWorkspace = () => {
     const key = `${session}:${activePage.id}`;
     const disabled = narrativeControlsDisabled || !showNarrative;
 
-    const audioEffects = book.effects.filter((effectCur) => {
-      return isAudioActionTarget(effectCur, activePage.id);
-    });
+    const segmentEffects = readEffectReferences(activePage.document).segment;
+
+    const audioEffects = book.effects
+      .filter((cur) => isAudioActionTarget(cur, activePage.id))
+      .filter((cur) => !segmentEffects.has(cur.id));
+
+    const segmentIsDisabled = disabled || editingWindowId !== null;
 
     textFormatting = (
       <Fragment key={key}>
         <TextFormatting editor={editor} disabled={disabled} catalog={textPresetCatalog} />
         <WindowAuthoring editor={editor} disabled={disabled} audioEffects={audioEffects} />
+
+        <SegmentAuthoring
+          editor={editor}
+          pageId={activePage.id}
+          effects={book.effects}
+          disabled={segmentIsDisabled}
+        />
       </Fragment>
     );
   }

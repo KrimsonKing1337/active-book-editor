@@ -22,6 +22,7 @@ import { ComponentNode } from '@components/ComponentNode';
 import { CarouselNode, CarouselSlide } from '@components/CarouselNode';
 import { ContentValidation } from '@components/ContentValidation';
 import { ImageNode, VideoNode } from '@components/MediaNode';
+import { SegmentNode } from '@components/SegmentNode/SegmentNode';
 
 import {
   StoryWindow,
@@ -46,6 +47,7 @@ export const contentNodes = [
   ComponentNode.extend({ group: 'block slideBlock' }),
   CarouselNode,
   CarouselSlide,
+  SegmentNode,
 ];
 
 // The paragraph comes first so Enter and required empty blocks use the standard text node.
@@ -151,8 +153,8 @@ export const getProjectErrorMessage = (error: unknown): string => {
   }
 
   if (error instanceof ExistingProjectError) {
-    return 'В выбранной папке уже есть book.json. ' +
-      'Откройте этот проект через «Открыть проект», чтобы не перезаписать его';
+    return 'В выбранной папке уже есть book.json. '
+      + 'Откройте этот проект через «Открыть проект», чтобы не перезаписать его';
   }
 
   if (error instanceof InvalidProjectError) {

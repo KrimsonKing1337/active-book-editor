@@ -1,19 +1,35 @@
 import { type Node, Fragment } from '@tiptap/pm/model';
 
-import { type AudioActionReference, assertContentDocument } from '@active-book/book-builder/content';
+import { assertContentDocument } from '@active-book/book-builder/content';
 
-export const createDocumentValidator = (onAudioAction?: AudioActionReference) => {
+type DocumentOptions = Exclude<Parameters<typeof assertContentDocument>[1], string | undefined>;
+
+export type EffectReferenceValidators = Pick<DocumentOptions, 'onAudioAction' | 'onSegmentEffect'>;
+
+const hasPageWideBindings = (doc: Node) => {
+  if (doc.lastChild?.type.name === 'storyWindow') {
+    return true;
+  }
+
+  return doc.content.content.some((nodeCur) => {
+    return nodeCur.type.name === 'segment';
+  });
+};
+
+export const createDocumentValidator = (validators?: EffectReferenceValidators) => {
   // Only accepted document identities are trusted. No node/JSON copies are cached.
   const checked = new WeakSet<Node>();
 
   return (doc: Node, previous?: Node): void => {
     let candidate = doc;
 
-    const hasWindowDefinitions =
-      previous?.lastChild?.type.name === 'storyWindow'
-      || doc.lastChild?.type.name === 'storyWindow';
+    const isPreviousChecked = previous !== undefined && checked.has(previous);
 
-    if (!hasWindowDefinitions && previous && checked.has(previous)) {
+    const canValidateIncrementally = isPreviousChecked
+      && !hasPageWideBindings(previous)
+      && !hasPageWideBindings(doc);
+
+    if (canValidateIncrementally) {
       const start = previous.content.findDiffStart(doc.content);
       const changed: Node[] = [];
 
@@ -49,7 +65,8 @@ export const createDocumentValidator = (onAudioAction?: AudioActionReference) =>
         candidate = doc.copy(content);
 
         const action = doc.type.schema.marks.textAction;
-        const hasTextAction = action && candidate.rangeHasMark(0, candidate.content.size, action);
+        const hasTextAction = action !== undefined
+          && candidate.rangeHasMark(0, candidate.content.size, action);
 
         // A pasted phrase can conflict with an action ID in an unchanged block.
         if (hasTextAction) {
@@ -61,7 +78,10 @@ export const createDocumentValidator = (onAudioAction?: AudioActionReference) =>
     try {
       candidate.check();
 
-      assertContentDocument(candidate.toJSON(), { path: 'document', onAudioAction });
+      assertContentDocument(candidate.toJSON(), {
+        path: 'document',
+        ...validators,
+      });
     } catch (error) {
       if (candidate === doc) {
         throw error;
@@ -71,7 +91,10 @@ export const createDocumentValidator = (onAudioAction?: AudioActionReference) =>
       // schema constraint that needs the full sequence of top-level children.
       doc.check();
 
-      assertContentDocument(doc.toJSON(), { path: 'document', onAudioAction });
+      assertContentDocument(doc.toJSON(), {
+        path: 'document',
+        ...validators,
+      });
     }
 
     // Rejected transactions must never become a trusted diff base.

@@ -20,18 +20,18 @@ import { mainActions, mainSelectors } from '@active-book/core/store/main';
 
 import { useGoToPage } from '@active-book/core/hooks/control';
 
-import { assertAudioActionTarget } from '@active-book/book-builder/authoredEffects';
+import { assertAudioActionTarget, assertSegmentEffectTarget } from '@active-book/book-builder/authoredEffects';
 import type { BookDocument } from '@active-book/book-builder/book';
 import { readTextPresets } from '@active-book/book-builder/content';
 
-import { setAudioActionValidator } from '@components/ContentValidation';
+import { setEffectReferenceValidators } from '@components/ContentValidation';
 
 import { setEditorPresetStyles } from '../components/TextFormatting/utils/textStyleDecorations';
 
 import type { PreparedPageChange } from './pageChanges';
 import type { CatalogAccess } from './effectCatalog';
 
-import { checkAudioActionCatalogChange, readAudioActionIds } from './audioActionReferences';
+import { checkEffectCatalogChange, createEffectHistory } from './effectReferences';
 import { createEmptyBook, replaceEditorDocument } from './documents';
 import { usePageStructure } from './usePageStructure';
 
@@ -62,13 +62,13 @@ export const useBookPages = ({
   const [revision, setRevision] = useState(0);
   const [session, setSession] = useState(0);
   const [catalogError, setCatalogError] = useState('');
+  const [effectHistory] = useState(createEffectHistory);
 
   const bookRef = useRef(book);
   const sessionRef = useRef(0);
   const revisionRef = useRef(0);
   const activeIdRef = useRef<string | null>(null);
   const removedPresets = useRef(new Map<string, BookTextPreset>());
-  const audioHistoryTargets = useRef(new Set<string>());
 
   const position = useSelector(mainSelectors.page);
 
@@ -109,15 +109,7 @@ export const useBookPages = ({
       return;
     }
 
-    const nextAudioIds = readAudioActionIds(document);
-    const previousAudioIds = readAudioActionIds(active.document);
-
-    // Keep an effect available when the open page's Undo/Redo can revive a removed action.
-    for (const idCur of previousAudioIds) {
-      if (!nextAudioIds.has(idCur)) {
-        audioHistoryTargets.current.add(idCur);
-      }
-    }
+    effectHistory.capture(active.document, document);
 
     const pages = previous.pages.map((pageCur) => {
       if (pageCur.id === activeIdRef.current) {
@@ -152,7 +144,11 @@ export const useBookPages = ({
       pages,
       textPresets,
     });
-  }, [editor, publish]);
+  }, [
+    editor,
+    effectHistory,
+    publish,
+  ]);
 
   const getSnapshot = useCallback(() => {
     if (!flushStyles()) {
@@ -219,7 +215,7 @@ export const useBookPages = ({
 
     sessionRef.current += 1;
     removedPresets.current.clear();
-    audioHistoryTargets.current.clear();
+    effectHistory.clear();
 
     setCatalogError('');
     cancelPageChange();
@@ -255,6 +251,7 @@ export const useBookPages = ({
     editor,
     flushStyles,
     cancelPageChange,
+    effectHistory,
     dispatch,
     publish,
   ]);
@@ -352,36 +349,51 @@ export const useBookPages = ({
       return;
     }
 
-    setAudioActionValidator(editor, ({ effectId }, path) => {
+    const getTarget = (effectId: string, path: string) => {
       const current = bookRef.current;
-
       const effect = current.effects.find(({ id }) => id === effectId);
       const pageId = activeIdRef.current ?? current.pages[0].id;
 
-      assertAudioActionTarget(effect, {
-        effectId,
-        pageId,
-        path,
-      });
+      return {
+        effect,
+        target: {
+          effectId,
+          pageId,
+          path,
+        },
+      };
+    };
+
+    setEffectReferenceValidators(editor, {
+      onAudioAction: ({ effectId }, path) => {
+        const { effect, target } = getTarget(effectId, path);
+
+        assertAudioActionTarget(effect, target);
+      },
+      onSegmentEffect: (effectId, path) => {
+        const { effect, target } = getTarget(effectId, path);
+
+        assertSegmentEffectTarget(effect, target);
+      },
     });
 
     return () => {
-      setAudioActionValidator(editor);
+      setEffectReferenceValidators(editor);
     };
   }, [editor]);
 
   const validateCatalogChange = useCallback((effects: readonly AuthoredEffect[]) => {
-    const error = checkAudioActionCatalogChange({
+    const error = checkEffectCatalogChange({
       effects,
       pages: bookRef.current.pages,
       activePageId: activeIdRef.current,
-      historyTargets: audioHistoryTargets.current,
+      historyTargets: effectHistory.targets,
     });
 
     setCatalogError(error);
 
     return !error;
-  }, []);
+  }, [effectHistory]);
 
   const bookEffects = useMemo<BookEffectsAccess>(() => {
     return {
@@ -502,7 +514,7 @@ export const useBookPages = ({
         captureCurrentPage();
 
         removedPresets.current.clear();
-        audioHistoryTargets.current.clear();
+        effectHistory.clear();
         setCatalogError('');
         activeIdRef.current = targetId;
 
@@ -525,6 +537,7 @@ export const useBookPages = ({
     editor,
     activePage.id,
     activePosition,
+    effectHistory,
     position,
     book.pages.length,
     flushStyles,

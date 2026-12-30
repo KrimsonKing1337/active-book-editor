@@ -1,0 +1,33 @@
+.Segment {
+  min-width: 0;
+  margin-block: 0.75rem;
+
+  padding: 0.5rem 0.75rem;
+
+  border: 1px solid currentColor;
+  border-radius: 0.375rem;
+
+  &:before {
+    content: attr(data-segment-label);
+
+    display: block;
+    margin-bottom: 0.25rem;
+
+    font-size: 0.8em;
+    font-weight: 600;
+  }
+
+  &[data-segment-initial='true'] {
+    border-inline-start-width: 0.25rem;
+  }
+}
+
+.Options {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+
+  input[name='label'] {
+    width: 100%;
+  }
+}

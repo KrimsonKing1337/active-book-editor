@@ -2,6 +2,8 @@ import { Fragment, Node } from '@tiptap/pm/model';
 
 import { assertContentDocument, assertContentNode } from '@active-book/book-builder/content';
 
+import { readSegmentHtmlAttributes } from '@components/SegmentNode/attributes';
+
 import { validateMediaHtml } from '@components/MediaNode/utils';
 
 import { validateListHtml } from './validateListHtml';
@@ -11,6 +13,15 @@ const selectors = {
   segment: '[data-type="segment"]',
   carouselSlide: '[data-type="carouselSlide"]',
 };
+
+const mediaAndComponentSelectors = [
+  'img',
+  'video',
+  'active-book-component',
+  '[data-type="coreComponent"]',
+];
+
+const mediaAndComponentsSelector = mediaAndComponentSelectors.join(', ');
 
 const sourceTypes = new Set([
   'doc',
@@ -29,12 +40,28 @@ const sourceTypes = new Set([
   'video',
 ]);
 
-type HtmlContext = {
+const unsupportedSegmentNodeTypes = new Set([
+  'carousel',
+  'image',
+  'video',
+  'coreComponent',
+]);
+
+type InsertionContext = {
   insideSlide: boolean;
+  insideSegment?: boolean;
+  allowSegment?: boolean;
   allowOpenSlice?: boolean;
 };
 
-const assertHtml = (html: string, context: HtmlContext): void => {
+const isOpenClipboardContainer = (element: Element): boolean => {
+  const marker = element.getAttribute('data-pm-slice') ?? '';
+  const match = /^(\d+) (\d+)(?: |$)/u.exec(marker);
+
+  return !!match && Number(match[1]) > 0 && Number(match[2]) > 0;
+};
+
+const assertHtml = (html: string, context: InsertionContext): void => {
   const dom = new DOMParser().parseFromString(html, 'text/html');
 
   validateMediaHtml(dom);
@@ -48,7 +75,37 @@ const assertHtml = (html: string, context: HtmlContext): void => {
     }
   }
 
-  const containers = dom.querySelectorAll(`${selectors.carousel}, ${selectors.segment}`);
+  const segments = dom.querySelectorAll(selectors.segment);
+  const containers = dom.querySelectorAll(selectors.carousel);
+
+  for (const segmentCur of segments) {
+    const sourceNested = segmentCur.parentElement !== dom.body;
+    const isClipboardContext = context.allowOpenSlice && isOpenClipboardContainer(segmentCur);
+
+    if (sourceNested || (!context.allowSegment && !isClipboardContext)) {
+      throw new Error('Сегмент можно вставить только в основной поток страницы');
+    }
+
+    if (!segmentCur.matches('section') || !segmentCur.children.length) {
+      throw new Error('Сегмент должен содержать текстовые блоки');
+    }
+
+    readSegmentHtmlAttributes(segmentCur);
+
+    for (const blockCur of segmentCur.children) {
+      if (!blockCur.matches('p, h1, h2, ul, ol')) {
+        throw new Error('Сегмент должен содержать только абзацы, заголовки и списки');
+      }
+    }
+
+    if (segmentCur.querySelector(`section[data-type], ${mediaAndComponentsSelector}`)) {
+      throw new Error('Внутри сегмента разрешены только текстовые блоки');
+    }
+  }
+
+  if (context.insideSegment && dom.querySelector(mediaAndComponentsSelector)) {
+    throw new Error('Внутри сегмента разрешены только текстовые блоки');
+  }
 
   for (const slideCur of dom.querySelectorAll(selectors.carouselSlide)) {
     const parent = slideCur.parentElement;
@@ -57,67 +114,80 @@ const assertHtml = (html: string, context: HtmlContext): void => {
       continue;
     }
 
-    if (!context.allowOpenSlice || parent !== dom.body) {
-      throw new Error('Слайд должен находиться внутри карусели');
-    }
-
-    const slice = slideCur.getAttribute('data-pm-slice') ?? '';
-    const match = /^(\d+) (\d+)(?: |$)/u.exec(slice);
-
-    if (!match || Number(match[1]) <= 0 || Number(match[2]) <= 0) {
+    if (!context.allowOpenSlice || parent !== dom.body || !isOpenClipboardContainer(slideCur)) {
       throw new Error('Слайд должен находиться внутри карусели');
     }
   }
 
   for (const containerCur of containers) {
-    const ancestor = containerCur.parentElement
-      ?.closest(`${selectors.carousel}, ${selectors.carouselSlide}`);
+    const closestSelectors = `${selectors.carousel}, ${selectors.carouselSlide}, ${selectors.segment}`;
+    const ancestor = containerCur.parentElement?.closest(closestSelectors);
 
     if (context.insideSlide || ancestor) {
-      throw new Error('Карусель и segment нельзя вставить внутрь слайда');
+      throw new Error('Карусель нельзя вставить внутрь слайда или другого контейнера');
     }
 
-    if (containerCur.getAttribute('data-type') === 'segment') {
-      throw new Error('Узел segment пока не поддерживается');
+    if (context.insideSegment) {
+      throw new Error('Карусель нельзя вставить внутрь сегмента');
     }
 
     if (!containerCur.children.length) {
       throw new Error('Карусель должна содержать хотя бы один слайд');
     }
 
-    for (const slide of containerCur.children) {
-      if (!slide.matches(`section${selectors.carouselSlide}`) || !slide.children.length) {
+    for (const slideCur of containerCur.children) {
+      const slideSelectors = `section${selectors.carouselSlide}`;
+
+      if (!slideCur.matches(slideSelectors) || !slideCur.children.length) {
         throw new Error('Карусель должна содержать слайды с блочным содержимым');
       }
     }
   }
 };
 
-export const validateClipboardHtml = (html: string, insideSlide: boolean): void => {
-  assertHtml(html, { insideSlide, allowOpenSlice: true });
+export const validateClipboardHtml = (html: string, context: InsertionContext): void => {
+  assertHtml(html, { ...context, allowOpenSlice: true });
 };
 
-export const validateInput = (content: unknown, insideSlide: boolean): void => {
+const assertLocation = (type: string, context: InsertionContext) => {
+  if (type === 'segment' && !context.allowSegment) {
+    throw new Error('Сегмент можно вставить только в основной поток страницы');
+  }
+
+  if (type === 'carouselSlide') {
+    throw new Error('Слайд должен находиться внутри карусели');
+  }
+
+  if (context.insideSlide && type === 'carousel') {
+    throw new Error('Карусель нельзя вставить внутрь другого слайда');
+  }
+
+  if (context.insideSegment && unsupportedSegmentNodeTypes.has(type)) {
+    throw new Error('Внутри сегмента разрешены только текстовые блоки');
+  }
+};
+
+export const validateInput = (content: unknown, context: InsertionContext): void => {
   // TipTap accepts null (and an empty Fragment) as the clear-content input.
   if (content === null) {
     return;
   }
 
   if (typeof content === 'string') {
-    assertHtml(content, { insideSlide });
+    assertHtml(content, context);
 
     return;
   }
 
   if (content instanceof Node || content instanceof Fragment) {
-    validateInput(content.toJSON(), insideSlide);
+    validateInput(content.toJSON(), context);
 
     return;
   }
 
   if (Array.isArray(content)) {
     for (const childCur of content) {
-      validateInput(childCur, insideSlide);
+      validateInput(childCur, context);
     }
 
     return;
@@ -126,24 +196,13 @@ export const validateInput = (content: unknown, insideSlide: boolean): void => {
   if (typeof content === 'object' && 'type' in content && content.type === 'doc') {
     assertContentDocument(content);
 
-    const hasCarousel = content.content.some((childCur) => {
-      return childCur.type === 'carousel';
-    });
-
-    if (insideSlide && hasCarousel) {
-      throw new Error('Карусель нельзя вставить внутрь слайда');
+    for (const nodeCur of content.content) {
+      assertLocation(nodeCur.type, context);
     }
 
     return;
   }
 
   assertContentNode(content);
-
-  if (content.type === 'carouselSlide') {
-    throw new Error('Слайд должен находиться внутри карусели');
-  }
-
-  if (insideSlide && content.type === 'carousel') {
-    throw new Error('Карусель нельзя вставить внутрь другого слайда');
-  }
+  assertLocation(content.type, context);
 };

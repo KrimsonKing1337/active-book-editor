@@ -156,46 +156,52 @@ test('open failures and picker cancellation preserve the book until a repaired p
   expect(editor.getJSON()).toEqual(repaired.pages[0].document);
 });
 
-test('rejects a project with segments and preserves it when saving a previously open copy', async () => {
+test('opens a project with a segment on a later page and saves its changes', async () => {
   project = await createProject();
-  render(<EditorScreen />);
-  const open = page.getByRole('button', { name: 'Открыть проект', exact: true });
-  const save = page.getByRole('button', { name: 'Сохранить', exact: true });
-  const notice = page.getByRole('region', { name: 'Ошибка открытия' });
-
-  await expect.element(open).toBeEnabled();
-  await open.click();
-  await expect.element(save).toBeEnabled();
-  const editor = workspaceEditor();
-  const original = editor.getJSON();
   const book = structureBook(['Обычная страница', 'Страница с сегментом']);
   const document = book.pages[1].document;
 
   document.content = [
     {
       type: 'segment',
-      attrs: { id: 'later', label: 'Выбрать сегмент' },
+      attrs: {
+        id: 'later-page',
+        label: 'Выбрать сегмент',
+        isInitial: true,
+      },
       content: [{ type: 'paragraph' }],
     },
   ];
 
   await writeBookFixture(project.directory, book);
-  const handle = await project.directory.getFileHandle('book.json');
-  const source = await handle.getFile();
-  const originalBytes = await source.text();
-  const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+  render(<EditorScreen />);
+  const open = page.getByRole('button', { name: 'Открыть проект', exact: true });
+  const save = page.getByRole('button', { name: 'Сохранить', exact: true });
 
+  await expect.element(open).toBeEnabled();
   await open.click();
-  await expect.element(notice).toHaveTextContent('В книге есть сегменты');
-  expect(workspaceEditor()).toBe(editor);
-  expect(editor.getJSON()).toEqual(original);
+  await expect.element(page.getByText('Проект открыт', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Страница 2', exact: true }).click();
 
+  const editor = workspaceEditor();
+
+  await expect.poll(() => editor.getJSON().content?.[0]?.attrs?.id).toBe('later-page');
+
+  editor.commands.insertContent('Содержимое сегмента');
   await save.click();
-  await expect.element(save).toBeEnabled();
-  expect(errors).toHaveBeenLastCalledWith('[project] Save failed.', expect.any(Error));
-  const saved = await handle.getFile();
+  await expect.element(page.getByText('Сохранено', { exact: true })).toBeVisible();
 
-  expect(await saved.text()).toBe(originalBytes);
+  const saved = await project.readDocument();
+
+  expect(saved.pages[1].document.content?.[0]).toMatchObject({
+    type: 'segment',
+    attrs: {
+      id: 'later-page',
+      label: 'Выбрать сегмент',
+      isInitial: true,
+    },
+  });
+  expect(JSON.stringify(saved.pages[1].document)).toContain('Содержимое сегмента');
 });
 
 test('serializes opening and saving while a directory read is pending', async () => {

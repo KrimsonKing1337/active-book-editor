@@ -89,3 +89,37 @@ test('preserves createWritable failure without writing, closing or aborting', as
   expect(file.close).not.toHaveBeenCalled();
   expect(file.abort).not.toHaveBeenCalled();
 });
+
+test('rejects invalid segment assignments before opening the book writer', async () => {
+  const {
+    root,
+    storage,
+    streams,
+  } = createStorage();
+  const invalidBook = {
+    ...book,
+    pages: [
+      {
+        id: 'page',
+        document: {
+          type: 'doc',
+          content: [
+            {
+              type: 'segment',
+              attrs: {
+                id: 'segment',
+                label: 'Сегмент',
+                effectIds: ['missing-effect'],
+              },
+              content: [{ type: 'paragraph' }],
+            },
+          ],
+        },
+      },
+    ],
+  };
+
+  await expect(storage.writeBook(invalidBook)).rejects.toThrow('unknown effect "missing-effect"');
+  expect(root.files.has('book.json')).toBe(false);
+  expect(streams).toHaveLength(0);
+});

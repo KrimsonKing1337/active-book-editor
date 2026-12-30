@@ -1,11 +1,12 @@
 import type { BookDocument, BookPage } from '@active-book/book-builder/book';
 
-import { copyDocumentWithoutAudioActions } from './audioActionReferences';
+import { copyDocumentWithoutEffectReferences } from './effectReferences';
 import { createEmptyDocument } from './documents';
 
 import { type EffectScopeConsequence, getEffectScopeConsequences } from './effectScopeConsequences';
 
-export const copyWithoutEffectsNotice = 'Копия не наследует назначенные исходной странице эффекты и аудиодействия';
+export const copyWithoutEffectsNotice = 'Копия не наследует назначенные исходной странице эффекты,'
+  + ' аудиодействия и назначения эффектов сегментам';
 
 type PageAddition = {
   kind: 'append';
@@ -81,7 +82,7 @@ const prepareAddition = (
       const sourcePage = book.pages[index];
 
       title = `Копировать страницу ${index + 1}`;
-      document = copyDocumentWithoutAudioActions(sourcePage.document);
+      document = copyDocumentWithoutEffectReferences(sourcePage.document);
 
       index += 1;
 

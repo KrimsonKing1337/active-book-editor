@@ -14,7 +14,7 @@ export const book: BookDocument = {
   type: 'book',
   textPresets: [],
   effectFolders: [],
-  pages: [{ id: 'page', document: { type: 'doc', content: [] } }],
+  pages: [{ id: 'page', document: { type: 'doc', content: [{ type: 'paragraph' }] } }],
   effects: [],
 };
 

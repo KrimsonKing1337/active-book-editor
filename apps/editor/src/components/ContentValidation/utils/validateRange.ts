@@ -31,3 +31,28 @@ export const validateRange = (doc: Node, range: Range): boolean => {
 
   throw new Error('Выделение пересекает границу слайда. Выберите содержимое одного слайда или карусель целиком');
 };
+
+const canInsertRootBlock = (position: ResolvedPos): boolean => {
+  return position.depth === 0 || (position.depth === 1 && position.parent.isTextblock);
+};
+
+export const readInsertionContext = (doc: Node, range: Range) => {
+  const insideSlide = validateRange(doc, range);
+  const from = doc.resolve(range.from);
+  const to = doc.resolve(range.to);
+  const fromSegment = containerPosition(from, 'segment');
+  const toSegment = containerPosition(to, 'segment');
+
+  if (fromSegment !== toSegment) {
+    throw new Error('Выделение пересекает границу сегмента. Выберите текст внутри сегмента или сегмент целиком');
+  }
+
+  const insideSegment = fromSegment !== undefined;
+  const allowSegment = canInsertRootBlock(from) && canInsertRootBlock(to);
+
+  return {
+    insideSlide,
+    insideSegment,
+    allowSegment,
+  };
+};
