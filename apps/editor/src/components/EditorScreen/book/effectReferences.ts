@@ -135,7 +135,7 @@ export const checkEffectCatalogChange = ({
     effects.map((cur) => [cur.id, cur]),
   );
 
-  const unavailableAudio = (ids: ReadonlySet<string>, pageId: string) => {
+  const hasUnavailableAudio = (ids: ReadonlySet<string>, pageId: string) => {
     for (const idCur of ids) {
       const effect = byId.get(idCur);
 
@@ -147,12 +147,12 @@ export const checkEffectCatalogChange = ({
     return false;
   };
 
-  const unavailableSegmentEffect = (ids: ReadonlySet<string>, pageId: string) => {
+  const hasUnavailableSegmentEffect = (ids: ReadonlySet<string>, pageId: string) => {
     for (const idCur of ids) {
       const effect = byId.get(idCur);
-      const hasIssue = getSegmentEffectIssue(effect, pageId);
+      const issue = getSegmentEffectIssue(effect, pageId);
 
-      if (hasIssue) {
+      if (issue) {
         return true;
       }
     }
@@ -164,22 +164,20 @@ export const checkEffectCatalogChange = ({
     const references = readEffectReferences(page.document);
     const pageNumber = index + 1;
 
-    if (unavailableAudio(references.audio, page.id)) {
+    if (hasUnavailableAudio(references.audio, page.id)) {
       return `Аудиоэффект используется в тексте страницы ${pageNumber}. Сначала измените или удалите действие`;
     }
 
-    if (unavailableSegmentEffect(references.segment, page.id)) {
+    if (hasUnavailableSegmentEffect(references.segment, page.id)) {
       return `Эффект назначен сегменту страницы ${pageNumber}. Сначала снимите назначение в настройках сегмента`;
     }
   }
 
   if (activePageId) {
-    const hasUnavailableAudio = unavailableAudio(historyTargets.audio, activePageId);
-    const hasUnavailableSegmentEffect = unavailableSegmentEffect(historyTargets.segment, activePageId);
+    const hasUnavailableHistoryReferences = hasUnavailableAudio(historyTargets.audio, activePageId)
+      || hasUnavailableSegmentEffect(historyTargets.segment, activePageId);
 
-    const unavailableHistory = hasUnavailableAudio || hasUnavailableSegmentEffect;
-
-    if (unavailableHistory) {
+    if (hasUnavailableHistoryReferences) {
       return 'Эффект используется в истории редактирования. Перейдите на другую страницу или откройте книгу заново';
     }
   }

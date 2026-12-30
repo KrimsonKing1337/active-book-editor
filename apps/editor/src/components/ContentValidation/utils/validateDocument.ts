@@ -7,11 +7,13 @@ type DocumentOptions = Exclude<Parameters<typeof assertContentDocument>[1], stri
 export type EffectReferenceValidators = Pick<DocumentOptions, 'onAudioAction' | 'onSegmentEffect'>;
 
 const hasPageWideBindings = (doc: Node) => {
-  const hasSegment = doc.content.content.some((nodeCur) => {
+  if (doc.lastChild?.type.name === 'storyWindow') {
+    return true;
+  }
+
+  return doc.content.content.some((nodeCur) => {
     return nodeCur.type.name === 'segment';
   });
-
-  return doc.lastChild?.type.name === 'storyWindow' || hasSegment;
 };
 
 export const createDocumentValidator = (validators?: EffectReferenceValidators) => {
@@ -63,8 +65,8 @@ export const createDocumentValidator = (validators?: EffectReferenceValidators) 
         candidate = doc.copy(content);
 
         const action = doc.type.schema.marks.textAction;
-        const hasMark = candidate.rangeHasMark(0, candidate.content.size, action);
-        const hasTextAction = action && hasMark;
+        const hasTextAction = action !== undefined
+          && candidate.rangeHasMark(0, candidate.content.size, action);
 
         // A pasted phrase can conflict with an action ID in an unchanged block.
         if (hasTextAction) {

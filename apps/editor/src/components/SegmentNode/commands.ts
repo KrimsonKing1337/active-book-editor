@@ -48,15 +48,22 @@ export const readSelectedSegmentId = ({ selection }: EditorState): string | unde
     return selection.node.attrs.id;
   }
 
-  const depthIsEqual = $from.depth && $to.depth;
-  const rangeIsEqual = $from.before(1) === $to.before(1);
+  const hasTopLevelNodes = $from.depth >= 1 && $to.depth >= 1;
 
-  if (depthIsEqual && rangeIsEqual) {
-    const rootBlock = $from.node(1);
+  if (!hasTopLevelNodes) {
+    return;
+  }
 
-    if (rootBlock.type.name === 'segment') {
-      return rootBlock.attrs.id;
-    }
+  const isSameTopLevelNode = $from.before(1) === $to.before(1);
+
+  if (!isSameTopLevelNode) {
+    return;
+  }
+
+  const rootBlock = $from.node(1);
+
+  if (rootBlock.type.name === 'segment') {
+    return rootBlock.attrs.id;
   }
 };
 
@@ -89,10 +96,16 @@ export const canWrapSegment = (state: EditorState) => {
 const readInsertionPosition = ({ selection, doc }: EditorState) => {
   const { $from, $to } = selection;
 
-  for (const pointCur of [$from, $to]) {
-    const typeName = pointCur.node(1).type.name;
+  const endpoints = [$from, $to];
 
-    if (pointCur.depth && !segmentTextTypes.has(typeName)) {
+  for (const endpointCur of endpoints) {
+    if (endpointCur.depth === 0) {
+      continue;
+    }
+
+    const typeName = endpointCur.node(1).type.name;
+
+    if (!segmentTextTypes.has(typeName)) {
       return;
     }
   }

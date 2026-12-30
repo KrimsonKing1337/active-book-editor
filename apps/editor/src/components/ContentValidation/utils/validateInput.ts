@@ -14,14 +14,14 @@ const selectors = {
   carouselSlide: '[data-type="carouselSlide"]',
 };
 
-const mediaAndComponents = [
+const mediaAndComponentSelectors = [
   'img',
   'video',
   'active-book-component',
   '[data-type="coreComponent"]',
 ];
 
-const mediaAndComponentsSelector = mediaAndComponents.join(', ');
+const mediaAndComponentsSelector = mediaAndComponentSelectors.join(', ');
 
 const sourceTypes = new Set([
   'doc',
@@ -40,12 +40,12 @@ const sourceTypes = new Set([
   'video',
 ]);
 
-const segmentContentWrongSelectors = [
+const unsupportedSegmentNodeTypes = new Set([
   'carousel',
   'image',
   'video',
   'coreComponent',
-];
+]);
 
 type InsertionContext = {
   insideSlide: boolean;
@@ -162,7 +162,7 @@ const assertLocation = (type: string, context: InsertionContext) => {
     throw new Error('Карусель нельзя вставить внутрь другого слайда');
   }
 
-  if (context.insideSegment && segmentContentWrongSelectors.includes(type)) {
+  if (context.insideSegment && unsupportedSegmentNodeTypes.has(type)) {
     throw new Error('Внутри сегмента разрешены только текстовые блоки');
   }
 };

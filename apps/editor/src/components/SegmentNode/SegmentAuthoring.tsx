@@ -66,10 +66,10 @@ const readControls = ({ editor }: EditorStateSnapshot<Editor>) => {
     }
   }
 
-  const segmentControl = segment ? segment.attrs : null;
+  const segmentAttrs = segment?.attrs ?? null;
 
   return {
-    segment: segmentControl,
+    segment: segmentAttrs,
     canInsert: canInsertSegment(state),
     canWrap: canWrapSegment(state),
     actionIds,
@@ -150,15 +150,18 @@ const SegmentSettings = ({
   };
 
   const handleToggleEffect = (effectId: string, checked: boolean) => {
-    const effects = [...effectIds, effectId];
-    const filteredEffects = effectIds.filter((cur) => cur !== effectId);
+    let nextIds: string[];
 
-    const nextIds = checked ? effects : filteredEffects;
+    if (checked) {
+      nextIds = [...effectIds, effectId];
+    } else {
+      nextIds = effectIds.filter((idCur) => idCur !== effectId);
+    }
 
     updateSegment(editor, { id, changes: { effectIds: nextIds } });
   };
 
-  const handleCheckboxChange = (e: ChangeEvent<HTMLInputElement>) => {
+  const handleInitialChange = (e: ChangeEvent<HTMLInputElement>) => {
     updateSegment(editor, { id, changes: { isInitial: e.target.checked } });
   };
 
@@ -189,7 +192,7 @@ const SegmentSettings = ({
           type="checkbox"
           checked={isInitial}
           disabled={disabled}
-          onChange={handleCheckboxChange}
+          onChange={handleInitialChange}
         />
 
         <span>
