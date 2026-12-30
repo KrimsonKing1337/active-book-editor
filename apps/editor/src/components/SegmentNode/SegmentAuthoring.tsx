@@ -344,7 +344,7 @@ export const SegmentAuthoring = (props: SegmentAuthoringProps) => {
         data-close-command-popover
         onClick={() => wrapSegment(editor)}
       >
-        Обернуть текстовые блоки
+        Обернуть блоки в сегмент
       </button>
 
       {segment ? (

@@ -180,7 +180,7 @@ test('copies formatted text inside a segment and rejects pasting its full node i
   expect(errors).toHaveBeenCalledOnce();
 });
 
-test('rejects custom component clipboard HTML inside a segment before fitting the slice', () => {
+test('pastes an existing component inside a segment and rejects a segment inside its carousel', () => {
   editor.commands.setContent({
     type: 'doc',
     content: [
@@ -191,11 +191,28 @@ test('rejects custom component clipboard HTML inside a segment before fitting th
       },
     ],
   });
-  const before = editor.getJSON();
   const clipboardData = new DataTransfer();
 
-  clipboardData.setData('text/html', '<active-book-component name="widget" package="test"></active-book-component>');
+  clipboardData.setData('text/html', '<active-book-component name="Counter"></active-book-component>');
   editor.commands.setTextSelection(2);
+  editor.view.dom.dispatchEvent(new ClipboardEvent('paste', {
+    clipboardData,
+    bubbles: true,
+    cancelable: true,
+  }));
+
+  const segment = editor.state.doc.firstChild;
+
+  expect(segment?.type.name).toBe('segment');
+  expect(segment?.firstChild?.type.name).toBe('coreComponent');
+  expect(errors).not.toHaveBeenCalled();
+
+  const before = editor.getJSON();
+  const nested = '<section data-type="carousel"><section data-type="carouselSlide">'
+    + '<section data-type="segment" data-segment-id="inner" data-segment-label="Nested"><p>Text</p></section>'
+    + '</section></section>';
+
+  clipboardData.setData('text/html', nested);
   editor.view.dom.dispatchEvent(new ClipboardEvent('paste', {
     clipboardData,
     bubbles: true,
@@ -203,4 +220,35 @@ test('rejects custom component clipboard HTML inside a segment before fitting th
   }));
   expect(editor.getJSON()).toEqual(before);
   expect(errors).toHaveBeenCalledOnce();
+});
+
+test('rejects JSON insertion and document replacement with a segment inside a nested carousel', () => {
+  const segment = {
+    type: 'segment',
+    attrs: { id: 'a', label: 'Outer' },
+    content: [{ type: 'paragraph' }],
+  };
+  const nested = {
+    type: 'carousel',
+    content: [{ type: 'carouselSlide', content: [{ ...segment, attrs: { id: 'b', label: 'Inner' } }] }],
+  };
+  const valid = {
+    ...nested,
+    content: [{ type: 'carouselSlide', content: [{ type: 'paragraph' }] }],
+  };
+
+  expect(editor.commands.setContent({
+    type: 'doc',
+    content: [{ ...segment, content: [valid] }],
+  })).toBe(true);
+  editor.commands.setTextSelection(4);
+
+  const before = editor.getJSON();
+  expect(editor.commands.insertContent(segment)).toBe(false);
+  expect(editor.commands.setContent({
+    type: 'doc',
+    content: [{ ...segment, content: [nested] }],
+  })).toBe(false);
+  expect(editor.getJSON()).toEqual(before);
+  expect(errors).toHaveBeenCalledTimes(2);
 });

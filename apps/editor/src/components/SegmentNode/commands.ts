@@ -11,8 +11,6 @@ import type { BookSegmentAttributes } from '@active-book/types';
 
 import { assertSegmentAttributes } from '@active-book/book-builder/content/segments';
 
-import { segmentTextTypes } from './attributes';
-
 type SegmentPosition = {
   node: Node;
   pos: number;
@@ -78,12 +76,10 @@ const readWrapping = (state: EditorState) => {
     return;
   }
 
-  for (let index = range.startIndex; index < range.endIndex; index += 1) {
-    const typeName = state.doc.child(index).type.name;
+  const blocks = state.doc.content.cut(range.start, range.end);
 
-    if (!segmentTextTypes.has(typeName)) {
-      return;
-    }
+  if (!state.schema.nodes.segment.validContent(blocks)) {
+    return;
   }
 
   return range;
@@ -96,6 +92,7 @@ export const canWrapSegment = (state: EditorState) => {
 const readInsertionPosition = ({ selection, doc }: EditorState) => {
   const { $from, $to } = selection;
 
+  const segmentType = doc.type.schema.nodes.segment;
   const endpoints = [$from, $to];
 
   for (const endpointCur of endpoints) {
@@ -103,9 +100,10 @@ const readInsertionPosition = ({ selection, doc }: EditorState) => {
       continue;
     }
 
-    const typeName = endpointCur.node(1).type.name;
+    const type = endpointCur.node(1).type;
+    const matchesSegmentContent = segmentType.contentMatch.matchType(type);
 
-    if (!segmentTextTypes.has(typeName)) {
+    if (!matchesSegmentContent || type.name === 'carousel') {
       return;
     }
   }

@@ -13,7 +13,7 @@ export function* contentMediaNodes(nodes: readonly MediaContainerChild[]): Gener
 
     if (type === 'image' || type === 'video') {
       yield nodeCur;
-    } else if (type === 'carousel' || type === 'carouselSlide' || type === 'storyWindow') {
+    } else if (type === 'carousel' || type === 'carouselSlide' || type === 'storyWindow' || type === 'segment') {
       yield* contentMediaNodes(nodeCur.content);
     }
   }

@@ -5,7 +5,7 @@ import type { BookParagraphNode, BookSegmentNode } from '@active-book/types';
 import example from '../../../../../tests/fixtures/declarative-segments/book.json';
 import mixedEffects from '../../../../../tests/fixtures/segment-effects/book.json';
 
-import { compileBook } from '../../bookPreparation';
+import { compileBook, contentAssetPaths } from '../../bookPreparation';
 
 import { assertContentDocument } from '../content';
 
@@ -85,7 +85,7 @@ test('rejects invalid attributes, empty blocks, duplicate IDs and multiple initi
   expect(() => validate([initial, alsoInitial])).toThrow('content[1].attrs.isInitial:');
 });
 
-test('rejects segments inside lists, windows and slides, and accepts only textual segment children', () => {
+test('rejects nested segments and window definitions at every depth', () => {
   const list = {
     type: 'bulletList',
     content: [{ type: 'listItem', content: [paragraph, segment] }],
@@ -96,18 +96,47 @@ test('rejects segments inside lists, windows and slides, and accepts only textua
   expect(() => validate([paragraph, { ...windowNode, content: [segment] }]))
     .toThrow('content[1].content[0]:');
 
-  const forbidden = [
-    segment,
-    windowNode,
-    carousel(paragraph),
-    { type: 'image' },
-    { type: 'video' },
-    { type: 'coreComponent' },
-  ];
+  const forbidden = [segment, windowNode];
 
   for (const child of forbidden) {
     expect(() => validate([{ ...segment, content: [child] }])).toThrow('content[0].content[0]:');
   }
+  expect(() => validate([{ ...segment, content: [carousel(segment)] }]))
+    .toThrow('content[0].content[0].content[0].content[0]: node "segment" is not allowed inside carouselSlide');
+});
+
+test('compiles segment media, slide posters and custom components without changing their attributes', () => {
+  const component = { type: 'coreComponent', attrs: { name: 'Badge', package: 'fixture-parts' } };
+  const slideVideo = {
+    type: 'video',
+    attrs: {
+      src: 'assets/slide.webm',
+      poster: 'assets/poster.svg',
+      controls: true,
+    },
+  };
+  const body = [
+    segment.content[0],
+    { type: 'image', attrs: { src: 'assets/image.svg', alt: 'Photo' } },
+    { type: 'video', attrs: { src: 'assets/movie.webm' } },
+    component,
+    carousel(slideVideo),
+  ];
+  const document = { type: 'doc', content: [{ ...segment, content: body }] };
+  const pages = [{ id: 'media', document }];
+  const built = compileBook({
+    ...example,
+    pages,
+    effects: [],
+  });
+
+  expect(built.document.pages).toEqual(pages);
+  expect(contentAssetPaths(built.document)).toEqual([
+    'assets/image.svg',
+    'assets/movie.webm',
+    'assets/slide.webm',
+    'assets/poster.svg',
+  ]);
 });
 
 test('validates segment effect ownership and lifecycle against the existing catalog', () => {

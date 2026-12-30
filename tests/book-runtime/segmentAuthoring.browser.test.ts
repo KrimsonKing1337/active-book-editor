@@ -14,6 +14,7 @@ import {
   openMediaAuthor,
   readMediaAuthor,
   saveMediaAuthor,
+  selectEditorMedia,
 } from '../media/mediaEditorFixture';
 
 const effectId = 'c056600e-acfa-4692-8eae-300327685fff';
@@ -68,6 +69,26 @@ test('authors a segment, restores the project and activates its effect in the bu
   await author.keyboard.insertText('Содержимое окна');
   await button('К тексту страницы').click();
   await canvas.getByText('Текст в сегменте', { exact: true }).click();
+  await author.keyboard.press('End');
+  await button('Вставить').click();
+  await button('Добавить изображение').click();
+  const image = canvas.locator('[data-editor-media="image"] img');
+
+  await selectEditorMedia(author, image);
+  await author.getByLabel('Альтернативное описание').fill('Изображение сегмента');
+  await author.getByLabel('Высота (пиксели)').fill('160');
+  await canvas.getByText('Текст в сегменте', { exact: true }).click();
+  await author.keyboard.press('End');
+  await button('Вставить').click();
+  await button('Добавить карусель').click();
+  await button('Слайд 2').click();
+  await button('Вставить').click();
+  await button('Добавить видео').click();
+  const video = canvas.locator('[data-editor-media="video"] video');
+
+  await selectEditorMedia(author, video);
+  await author.getByLabel('Повторять').check();
+  await canvas.getByText('Текст в сегменте', { exact: true }).click();
   await button('Сегменты').click();
   await menu.getByRole('textbox', { name: 'Название сегмента' }).fill('Лесная тропа');
   await button('Сохранить название').click();
@@ -85,14 +106,25 @@ test('authors a segment, restores the project and activates its effect in the bu
   assert.equal(segment.attrs.label, 'Лесная тропа');
   assert.equal(segment.attrs.isInitial, true);
   assert.deepEqual(segment.attrs.effectIds, [effectId]);
-  assert.equal(segment.content[0].type, 'paragraph');
-  const text = segment.content[0].content?.[0];
+  const paragraph = segment.content.find((node) => node.type === 'paragraph');
+  const savedImage = segment.content.find((node) => node.type === 'image');
+  const carousel = segment.content.find((node) => node.type === 'carousel');
+  const savedVideo = carousel?.content[1].content.find((node) => node.type === 'video');
+
+  assert(paragraph);
+  const text = paragraph.content?.[0];
 
   assert.equal(text?.type, 'text');
   assert.deepEqual(text.marks, [{ type: 'bold' }]);
+  assert.equal(savedImage?.attrs.alt, 'Изображение сегмента');
+  assert.equal(savedImage.attrs.height?.value, 160);
+  assert.equal(savedVideo?.attrs.loop, true);
 
   await button('Открыть проект').click();
-  await canvas.getByRole('region', { name: 'Лесная тропа' }).getByText('Текст в сегменте').waitFor();
+  const region = canvas.getByRole('region', { name: 'Лесная тропа' });
+
+  await region.getByText('Текст в сегменте').waitFor();
+  await region.getByRole('img', { name: 'Изображение сегмента' }).waitFor();
   assert.deepEqual(await readMediaAuthor(author), saved);
   await button('Собрать книгу').click();
   await author.getByText('Готово: результат в dist-book/', { exact: true }).waitFor();
@@ -104,6 +136,8 @@ test('authors a segment, restores the project and activates its effect in the bu
   await reader.locator(`[data-visual-surface="${effectId}"]`).waitFor();
   assert.equal(await toggle.getAttribute('aria-pressed'), 'true');
   await reader.locator('#narrative strong').getByText('Текст в сегменте', { exact: true }).waitFor();
+  await reader.locator('[data-book-segment] [data-book-carousel]').waitFor();
+  await reader.getByRole('img', { name: 'Изображение сегмента', exact: true }).waitFor();
   await reader.getByRole('button', { name: 'Открыть текстовое окно', exact: true }).click();
   const dialog = reader.getByRole('dialog', { name: 'Окно из сегмента' });
 

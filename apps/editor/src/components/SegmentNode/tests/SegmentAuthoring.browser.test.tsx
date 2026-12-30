@@ -63,6 +63,24 @@ afterEach(async () => {
 test('wraps whole formatted blocks and unwraps them through page-local history', async () => {
   const editor = await openBook(readBookDocument(segmentEffectsFixture));
 
+  const image = {
+    type: 'image',
+    attrs: {
+      src: 'assets/picture.svg',
+      width: { value: 55, unit: '%' },
+      fit: 'cover',
+    },
+  };
+  const video = {
+    type: 'video',
+    attrs: {
+      src: 'assets/movie.webm',
+      poster: 'assets/picture.svg',
+      loop: true,
+    },
+  };
+  const component = { type: 'coreComponent', attrs: { name: 'Counter' } };
+
   act(() => {
     editor.commands.setContent({
       type: 'doc',
@@ -111,6 +129,20 @@ test('wraps whole formatted blocks and unwraps them through page-local history',
             },
           ],
         },
+        image,
+        video,
+        {
+          type: 'carousel',
+          content: [
+            { type: 'carouselSlide', content: [image, component] },
+            { type: 'carouselSlide', content: [video] },
+          ],
+        },
+        component,
+        {
+          type: 'paragraph',
+          content: [{ type: 'text', text: 'Конец выделения' }],
+        },
         {
           type: 'paragraph',
           content: [{ type: 'text', text: 'После' }],
@@ -120,17 +152,22 @@ test('wraps whole formatted blocks and unwraps them through page-local history',
   });
   const original = editor.getJSON();
   const { doc } = editor.state;
-  const listStart = doc.child(0).nodeSize + doc.child(1).nodeSize;
+  const { lastChild } = doc;
+  if (!lastChild) {
+    throw new Error('В тестовой книге нет завершающего абзаца');
+  }
 
-  act(() => editor.commands.setTextSelection({ from: 3, to: listStart + 5 }));
+  const lastBlockStart = doc.content.size - lastChild.nodeSize;
+
+  act(() => editor.commands.setTextSelection({ from: 3, to: lastBlockStart - 2 }));
   await button('Сегменты').click();
-  await button('Обернуть текстовые блоки').click();
+  await button('Обернуть блоки в сегмент').click();
 
   const wrapped = editor.getJSON();
 
   expect(wrapped.content?.[0]?.type).toBe('segment');
-  expect(wrapped.content?.[0]?.content).toEqual(original.content?.slice(0, 3));
-  expect(wrapped.content?.[1]).toEqual(original.content?.[3]);
+  expect(wrapped.content?.[0]?.content).toEqual(original.content?.slice(0, -1));
+  expect(wrapped.content?.[1]).toEqual(original.content?.at(-1));
 
   act(() => editor.commands.undo());
   expect(editor.getJSON()).toEqual(original);
@@ -187,7 +224,7 @@ test('switches the initial segment atomically and confirms deletion', async () =
   act(() => editor.commands.insertContent('Удаляемый текст'));
   await button('Сегменты').click();
   await expect.element(button('Вставить сегмент')).toBeDisabled();
-  await expect.element(button('Обернуть текстовые блоки')).toBeDisabled();
+  await expect.element(button('Обернуть блоки в сегмент')).toBeDisabled();
   await checkbox('Начальный сегмент').click();
   expect(initialIds()).toEqual([second]);
 
