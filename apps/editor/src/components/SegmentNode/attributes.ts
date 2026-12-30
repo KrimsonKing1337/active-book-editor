@@ -2,13 +2,6 @@ import type { BookSegmentAttributes } from '@active-book/types';
 
 import { assertSegmentAttributes } from '@active-book/book-builder/content/segments';
 
-export const segmentTextTypes = new Set([
-  'paragraph',
-  'heading',
-  'bulletList',
-  'orderedList',
-]);
-
 export const readSegmentHtmlAttributes = (element: Element): BookSegmentAttributes => {
   const ids = element.getAttribute('data-segment-effects');
   const initial = element.getAttribute('data-segment-initial');

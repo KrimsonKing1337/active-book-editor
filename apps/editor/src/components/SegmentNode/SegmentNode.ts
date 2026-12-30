@@ -7,7 +7,7 @@ import styles from './SegmentNode.module.scss';
 export const SegmentNode = Node.create({
   name: 'segment',
   group: 'block',
-  content: '(paragraph | heading | bulletList | orderedList)+',
+  content: '(slideBlock | carousel)+',
   defining: true,
   isolating: true,
 

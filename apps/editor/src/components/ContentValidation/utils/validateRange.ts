@@ -47,12 +47,10 @@ export const readInsertionContext = (doc: Node, range: Range) => {
     throw new Error('Выделение пересекает границу сегмента. Выберите текст внутри сегмента или сегмент целиком');
   }
 
-  const insideSegment = fromSegment !== undefined;
   const allowSegment = canInsertRootBlock(from) && canInsertRootBlock(to);
 
   return {
     insideSlide,
-    insideSegment,
     allowSegment,
   };
 };

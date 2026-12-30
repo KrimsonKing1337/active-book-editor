@@ -71,7 +71,8 @@ const assertNode = (value: unknown, options: AssertNodeOptions): MarkedAction | 
   const isRestrictedBlock = isTextBlock || isList;
   const isOrdinaryBlock = isRestrictedBlock || type === 'coreComponent' || isMedia;
   const isSegment = type === 'segment';
-  const isBlock = isOrdinaryBlock || type === 'carousel' || isSegment;
+  const isNarrativeBlock = isOrdinaryBlock || type === 'carousel';
+  const isBlock = isNarrativeBlock || isSegment;
   const isSlide = type === 'carouselSlide';
 
   if (type === 'storyWindow') {
@@ -93,8 +94,8 @@ const assertNode = (value: unknown, options: AssertNodeOptions): MarkedAction | 
   const wrongListItem = location === 'listItem' && !isListItem;
   const wrongListParagraph = location === 'listParagraph' && type !== 'paragraph';
   const wrongListItemBlock = location === 'listItemBlock' && !isRestrictedBlock;
-  const wrongWindowBlock = location === 'windowBlock' && (!isBlock || isSegment);
-  const wrongSegmentBlock = location === 'segmentBlock' && !isRestrictedBlock;
+  const wrongWindowBlock = location === 'windowBlock' && !isNarrativeBlock;
+  const wrongSegmentBlock = location === 'segmentBlock' && !isNarrativeBlock;
 
   const isWrongLocation = wrongInline
     || wrongBlock
