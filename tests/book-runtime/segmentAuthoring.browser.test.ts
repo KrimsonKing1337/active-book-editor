@@ -106,19 +106,16 @@ test('authors a segment, restores the project and activates its effect in the bu
   assert.equal(segment.attrs.label, 'Лесная тропа');
   assert.equal(segment.attrs.isInitial, true);
   assert.deepEqual(segment.attrs.effectIds, [effectId]);
-  const paragraph = segment.content.find(({ type }) => {
-    return type === 'paragraph';
-  });
+  const paragraph = segment.content.find((node) => node.type === 'paragraph');
+  const savedImage = segment.content.find((node) => node.type === 'image');
+  const carousel = segment.content.find((node) => node.type === 'carousel');
+  const savedVideo = carousel?.content[1].content.find((node) => node.type === 'video');
 
-  assert(paragraph?.type === 'paragraph');
+  assert(paragraph);
   const text = paragraph.content?.[0];
 
   assert.equal(text?.type, 'text');
   assert.deepEqual(text.marks, [{ type: 'bold' }]);
-  const savedImage = segment.content.find(({ type }) => type === 'image');
-  const carousel = segment.content.find(({ type }) => type === 'carousel');
-  const savedVideo = carousel?.content[1].content.find(({ type }) => type === 'video');
-
   assert.equal(savedImage?.attrs.alt, 'Изображение сегмента');
   assert.equal(savedImage.attrs.height?.value, 160);
   assert.equal(savedVideo?.attrs.loop, true);
