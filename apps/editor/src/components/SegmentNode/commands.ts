@@ -22,17 +22,17 @@ type SegmentPosition = {
 export const readSegments = (doc: Node): SegmentPosition[] => {
   const segments: SegmentPosition[] = [];
 
-  doc.forEach((node, pos) => {
-    if (node.type.name !== 'segment') {
+  doc.forEach((nodeCur, pos) => {
+    if (nodeCur.type.name !== 'segment') {
       return;
     }
 
-    const attrs = node.attrs;
+    const attrs = nodeCur.attrs;
 
     assertSegmentAttributes(attrs, 'segment.attrs');
 
     segments.push({
-      node,
+      node: nodeCur,
       pos,
       attrs,
     });
@@ -48,7 +48,10 @@ export const readSelectedSegmentId = ({ selection }: EditorState): string | unde
     return selection.node.attrs.id;
   }
 
-  if ($from.depth && $to.depth && $from.before(1) === $to.before(1)) {
+  const depthIsEqual = $from.depth && $to.depth;
+  const rangeIsEqual = $from.before(1) === $to.before(1);
+
+  if (depthIsEqual && rangeIsEqual) {
     const rootBlock = $from.node(1);
 
     if (rootBlock.type.name === 'segment') {
@@ -69,7 +72,9 @@ const readWrapping = (state: EditorState) => {
   }
 
   for (let index = range.startIndex; index < range.endIndex; index += 1) {
-    if (!segmentTextTypes.has(state.doc.child(index).type.name)) {
+    const typeName = state.doc.child(index).type.name;
+
+    if (!segmentTextTypes.has(typeName)) {
       return;
     }
   }
@@ -77,13 +82,17 @@ const readWrapping = (state: EditorState) => {
   return range;
 };
 
-export const canWrapSegment = (state: EditorState) => !!readWrapping(state);
+export const canWrapSegment = (state: EditorState) => {
+  return !!readWrapping(state);
+};
 
 const readInsertionPosition = ({ selection, doc }: EditorState) => {
   const { $from, $to } = selection;
 
   for (const pointCur of [$from, $to]) {
-    if (pointCur.depth && !segmentTextTypes.has(pointCur.node(1).type.name)) {
+    const typeName = pointCur.node(1).type.name;
+
+    if (pointCur.depth && !segmentTextTypes.has(typeName)) {
       return;
     }
   }
@@ -98,7 +107,9 @@ const readInsertionPosition = ({ selection, doc }: EditorState) => {
   return position;
 };
 
-export const canInsertSegment = (state: EditorState) => readInsertionPosition(state) !== undefined;
+export const canInsertSegment = (state: EditorState) => {
+  return readInsertionPosition(state) !== undefined;
+};
 
 const createSegmentAttributes = (): BookSegmentAttributes => ({
   id: crypto.randomUUID(),
@@ -121,7 +132,9 @@ export const insertSegment = ({
   const segment = state.schema.nodes.segment.createChecked(attrs, paragraph);
   const transaction = closeHistory(state.tr).insert(position, segment);
 
-  transaction.setSelection(Selection.near(transaction.doc.resolve(position + 1), 1));
+  const selection = Selection.near(transaction.doc.resolve(position + 1), 1);
+  transaction.setSelection(selection);
+
   view.dispatch(transaction.scrollIntoView());
   view.focus();
 };
@@ -163,7 +176,10 @@ export const updateSegment = (editor: Editor, { id, changes }: SegmentUpdate) =>
     return;
   }
 
-  const attrs = { ...selected.attrs, ...changes };
+  const attrs = {
+    ...selected.attrs,
+    ...changes,
+  };
 
   assertSegmentAttributes(attrs, 'segment.attrs');
 
@@ -182,12 +198,16 @@ export const updateSegment = (editor: Editor, { id, changes }: SegmentUpdate) =>
   }
 
   transaction.setNodeMarkup(selected.pos, undefined, attrs, selected.node.marks);
+
   view.dispatch(transaction);
 };
 
 export const unwrapSegment = (editor: Editor, id: string): void => {
   const { state, view } = editor;
-  const segment = readSegments(state.doc).find(({ attrs }) => attrs.id === id);
+
+  const segment = readSegments(state.doc).find(({ attrs }) => {
+    return attrs.id === id;
+  });
 
   if (!editor.isEditable || !segment) {
     return;
@@ -195,6 +215,7 @@ export const unwrapSegment = (editor: Editor, id: string): void => {
 
   const open = state.doc.resolve(segment.pos + 1);
   const close = state.doc.resolve(segment.pos + segment.node.nodeSize - 1);
+
   const range = new NodeRange(open, close, 1);
   const index = open.index(0);
 
@@ -209,7 +230,10 @@ export const unwrapSegment = (editor: Editor, id: string): void => {
 
 export const deleteSegment = (editor: Editor, id: string): void => {
   const { state, view } = editor;
-  const segment = readSegments(state.doc).find(({ attrs }) => attrs.id === id);
+
+  const segment = readSegments(state.doc).find(({ attrs }) => {
+    return attrs.id === id;
+  });
 
   if (!editor.isEditable || !segment) {
     return;
@@ -229,6 +253,7 @@ export const deleteSegment = (editor: Editor, id: string): void => {
   }
 
   transaction.setSelection(Selection.near(transaction.doc.resolve(segment.pos), -1));
+
   view.dispatch(transaction.scrollIntoView());
   view.focus();
 };

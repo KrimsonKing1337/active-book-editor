@@ -7,8 +7,11 @@ type DocumentOptions = Exclude<Parameters<typeof assertContentDocument>[1], stri
 export type EffectReferenceValidators = Pick<DocumentOptions, 'onAudioAction' | 'onSegmentEffect'>;
 
 const hasPageWideBindings = (doc: Node) => {
-  return doc.lastChild?.type.name === 'storyWindow'
-    || doc.content.content.some((node) => node.type.name === 'segment');
+  const hasSegment = doc.content.content.some((nodeCur) => {
+    return nodeCur.type.name === 'segment';
+  });
+
+  return doc.lastChild?.type.name === 'storyWindow' || hasSegment;
 };
 
 export const createDocumentValidator = (validators?: EffectReferenceValidators) => {
@@ -18,7 +21,13 @@ export const createDocumentValidator = (validators?: EffectReferenceValidators) 
   return (doc: Node, previous?: Node): void => {
     let candidate = doc;
 
-    if (previous && checked.has(previous) && !hasPageWideBindings(previous) && !hasPageWideBindings(doc)) {
+    const isPreviousChecked = previous !== undefined && checked.has(previous);
+
+    const canValidateIncrementally = isPreviousChecked
+      && !hasPageWideBindings(previous)
+      && !hasPageWideBindings(doc);
+
+    if (canValidateIncrementally) {
       const start = previous.content.findDiffStart(doc.content);
       const changed: Node[] = [];
 
@@ -54,7 +63,8 @@ export const createDocumentValidator = (validators?: EffectReferenceValidators) 
         candidate = doc.copy(content);
 
         const action = doc.type.schema.marks.textAction;
-        const hasTextAction = action && candidate.rangeHasMark(0, candidate.content.size, action);
+        const hasMark = candidate.rangeHasMark(0, candidate.content.size, action);
+        const hasTextAction = action && hasMark;
 
         // A pasted phrase can conflict with an action ID in an unchanged block.
         if (hasTextAction) {
@@ -66,7 +76,10 @@ export const createDocumentValidator = (validators?: EffectReferenceValidators) 
     try {
       candidate.check();
 
-      assertContentDocument(candidate.toJSON(), { path: 'document', ...validators });
+      assertContentDocument(candidate.toJSON(), {
+        path: 'document',
+        ...validators,
+      });
     } catch (error) {
       if (candidate === doc) {
         throw error;
@@ -76,7 +89,10 @@ export const createDocumentValidator = (validators?: EffectReferenceValidators) 
       // schema constraint that needs the full sequence of top-level children.
       doc.check();
 
-      assertContentDocument(doc.toJSON(), { path: 'document', ...validators });
+      assertContentDocument(doc.toJSON(), {
+        path: 'document',
+        ...validators,
+      });
     }
 
     // Rejected transactions must never become a trusted diff base.

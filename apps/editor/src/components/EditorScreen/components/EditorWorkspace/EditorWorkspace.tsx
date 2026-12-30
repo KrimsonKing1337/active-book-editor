@@ -445,9 +445,12 @@ export const EditorWorkspace = () => {
     const disabled = narrativeControlsDisabled || !showNarrative;
 
     const segmentEffects = readEffectReferences(activePage.document).segment;
+
     const audioEffects = book.effects
-      .filter((effectCur) => isAudioActionTarget(effectCur, activePage.id))
-      .filter((effectCur) => !segmentEffects.has(effectCur.id));
+      .filter((cur) => isAudioActionTarget(cur, activePage.id))
+      .filter((cur) => !segmentEffects.has(cur.id));
+
+    const segmentIsDisabled = disabled || editingWindowId !== null;
 
     textFormatting = (
       <Fragment key={key}>
@@ -458,7 +461,7 @@ export const EditorWorkspace = () => {
           editor={editor}
           pageId={activePage.id}
           effects={book.effects}
-          disabled={disabled || editingWindowId !== null}
+          disabled={segmentIsDisabled}
         />
       </Fragment>
     );

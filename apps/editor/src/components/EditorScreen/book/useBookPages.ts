@@ -62,13 +62,13 @@ export const useBookPages = ({
   const [revision, setRevision] = useState(0);
   const [session, setSession] = useState(0);
   const [catalogError, setCatalogError] = useState('');
+  const [effectHistory] = useState(createEffectHistory);
 
   const bookRef = useRef(book);
   const sessionRef = useRef(0);
   const revisionRef = useRef(0);
   const activeIdRef = useRef<string | null>(null);
   const removedPresets = useRef(new Map<string, BookTextPreset>());
-  const [effectHistory] = useState(createEffectHistory);
 
   const position = useSelector(mainSelectors.page);
 

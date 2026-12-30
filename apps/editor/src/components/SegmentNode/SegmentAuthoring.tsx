@@ -1,5 +1,6 @@
 import {
   type SubmitEvent,
+  type ChangeEvent,
   useId,
   useState,
 } from 'react';
@@ -46,8 +47,15 @@ const issueMessages = {
 
 const readControls = ({ editor }: EditorStateSnapshot<Editor>) => {
   const { state } = editor;
+
   const id = readSelectedSegmentId(state);
-  const segment = id && readSegments(state.doc).find(({ attrs }) => attrs.id === id);
+
+  let segment;
+
+  if (id) {
+    segment = readSegments(state.doc).find(({ attrs }) => attrs.id === id);
+  }
+
   const actionIds: string[] = [];
 
   if (segment) {
@@ -58,8 +66,10 @@ const readControls = ({ editor }: EditorStateSnapshot<Editor>) => {
     }
   }
 
+  const segmentControl = segment ? segment.attrs : null;
+
   return {
-    segment: segment ? segment.attrs : null,
+    segment: segmentControl,
     canInsert: canInsertSegment(state),
     canWrap: canWrapSegment(state),
     actionIds,
@@ -91,6 +101,7 @@ const SegmentSettings = ({
   onConfirmingChange,
 }: SegmentSettingsProps) => {
   const descriptionPrefix = useId();
+
   const {
     id,
     label,
@@ -104,6 +115,7 @@ const SegmentSettings = ({
       kind,
       name,
     } = effectCur;
+
     const selected = effectIds.includes(effectId);
     const issue = getSegmentEffectIssue(effectCur, pageId);
 
@@ -113,19 +125,22 @@ const SegmentSettings = ({
       reason = 'Эффект используется текстовым действием на этой странице';
     }
 
+    const title = `${effectKinds[kind]} — ${name || effectId}`;
+    const descriptionId = reason ? `${descriptionPrefix}-${effectId}` : undefined;
+
     return {
       effectId,
       selected,
       reason,
-      title: `${effectKinds[kind]} — ${name || effectId}`,
-      descriptionId: reason ? `${descriptionPrefix}-${effectId}` : undefined,
+      title,
+      descriptionId,
     };
   });
 
-  const handleRename = (event: SubmitEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  const handleRename = (e: SubmitEvent<HTMLFormElement>) => {
+    e.preventDefault();
 
-    const form = new FormData(event.currentTarget);
+    const form = new FormData(e.currentTarget);
     const value = form.get('label');
     const nextLabel = typeof value === 'string' ? value.trim() : '';
 
@@ -135,9 +150,16 @@ const SegmentSettings = ({
   };
 
   const handleToggleEffect = (effectId: string, checked: boolean) => {
-    const nextIds = checked ? [...effectIds, effectId] : effectIds.filter((cur) => cur !== effectId);
+    const effects = [...effectIds, effectId];
+    const filteredEffects = effectIds.filter((cur) => cur !== effectId);
+
+    const nextIds = checked ? effects : filteredEffects;
 
     updateSegment(editor, { id, changes: { effectIds: nextIds } });
+  };
+
+  const handleCheckboxChange = (e: ChangeEvent<HTMLInputElement>) => {
+    updateSegment(editor, { id, changes: { isInitial: e.target.checked } });
   };
 
   return (
@@ -167,9 +189,12 @@ const SegmentSettings = ({
           type="checkbox"
           checked={isInitial}
           disabled={disabled}
-          onChange={(event) => updateSegment(editor, { id, changes: { isInitial: event.target.checked } })}
+          onChange={handleCheckboxChange}
         />
-        Начальный сегмент
+
+        <span>
+          Начальный сегмент
+        </span>
       </label>
 
       <fieldset className={styles.Options} disabled={disabled}>
@@ -183,33 +208,43 @@ const SegmentSettings = ({
           </small>
         )}
 
-        {effectOptions.map(({
-          effectId,
-          selected,
-          reason,
-          title,
-          descriptionId,
-        }) => (
-          <div key={effectId} className={styles.Options}>
-            <label>
-              <input
-                type="checkbox"
-                checked={selected}
-                disabled={!!reason && !selected}
-                aria-describedby={descriptionId}
-                onChange={(event) => handleToggleEffect(effectId, event.target.checked)}
-              />
+        {effectOptions.map((effectOptionCur) => {
+          const {
+            effectId,
+            selected,
+            reason,
+            title,
+            descriptionId,
+          } = effectOptionCur;
 
-              {title}
-            </label>
+          const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
+            handleToggleEffect(effectId, e.target.checked);
+          };
 
-            {reason && (
-              <small id={descriptionId}>
-                {reason}
-              </small>
-            )}
-          </div>
-        ))}
+          return (
+            <div key={effectId} className={styles.Options}>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={selected}
+                  disabled={!!reason && !selected}
+                  aria-describedby={descriptionId}
+                  onChange={handleChange}
+                />
+
+                <span>
+                  {title}
+                </span>
+              </label>
+
+              {reason && (
+                <small id={descriptionId}>
+                  {reason}
+                </small>
+              )}
+            </div>
+          );
+        })}
       </fieldset>
 
       <button
@@ -222,7 +257,11 @@ const SegmentSettings = ({
       </button>
 
       {!confirming && (
-        <button type="button" disabled={disabled} onClick={() => onConfirmingChange(true)}>
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={() => onConfirmingChange(true)}
+        >
           Удалить сегмент
         </button>
       )}
@@ -242,7 +281,10 @@ const SegmentSettings = ({
             Удалить сегмент с содержимым
           </button>
 
-          <button type="button" onClick={() => onConfirmingChange(false)}>
+          <button
+            type="button"
+            onClick={() => onConfirmingChange(false)}
+          >
             Отмена
           </button>
         </div>
@@ -253,6 +295,7 @@ const SegmentSettings = ({
 
 export const SegmentAuthoring = (props: SegmentAuthoringProps) => {
   const { editor, disabled } = props;
+
   const [confirmingId, setConfirmingId] = useState<string>();
 
   const {
@@ -261,6 +304,20 @@ export const SegmentAuthoring = (props: SegmentAuthoringProps) => {
     canWrap,
     actionIds,
   } = useEditorState({ editor, selector: readControls });
+
+  const handleConfirmingChange = (confirming: boolean) => {
+    if (!segment) {
+      return;
+    }
+
+    const id = confirming ? segment.id : undefined;
+
+    setConfirmingId(id);
+  };
+
+  const insertButtonIsDisabled = disabled || !canInsert;
+  const wrapButtonIsDisabled = disabled || !canWrap;
+  const confirming = confirmingId === segment?.id;
 
   return (
     <CommandPopover
@@ -271,7 +328,7 @@ export const SegmentAuthoring = (props: SegmentAuthoringProps) => {
     >
       <button
         type="button"
-        disabled={disabled || !canInsert}
+        disabled={insertButtonIsDisabled}
         data-close-command-popover
         onClick={() => insertSegment(editor)}
       >
@@ -280,7 +337,7 @@ export const SegmentAuthoring = (props: SegmentAuthoringProps) => {
 
       <button
         type="button"
-        disabled={disabled || !canWrap}
+        disabled={wrapButtonIsDisabled}
         data-close-command-popover
         onClick={() => wrapSegment(editor)}
       >
@@ -293,8 +350,8 @@ export const SegmentAuthoring = (props: SegmentAuthoringProps) => {
           {...props}
           attrs={segment}
           actionIds={actionIds}
-          confirming={confirmingId === segment.id}
-          onConfirmingChange={(confirming) => setConfirmingId(confirming ? segment.id : undefined)}
+          confirming={confirming}
+          onConfirmingChange={handleConfirmingChange}
         />
       ) : (
         <small>

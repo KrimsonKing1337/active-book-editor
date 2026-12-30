@@ -17,11 +17,16 @@ export const readSegmentHtmlAttributes = (element: Element): BookSegmentAttribut
     throw new Error('Не удалось прочитать начальный выбор сегмента');
   }
 
+  const id = element.getAttribute('data-segment-id');
+  const label = element.getAttribute('data-segment-label');
+  const isInitial = initial === 'true';
+  const effectIds = ids === null ? [] : JSON.parse(ids);
+
   const attrs = {
-    id: element.getAttribute('data-segment-id'),
-    label: element.getAttribute('data-segment-label'),
-    isInitial: initial === 'true',
-    effectIds: ids === null ? [] : JSON.parse(ids),
+    id,
+    label,
+    isInitial,
+    effectIds,
   };
 
   assertSegmentAttributes(attrs, 'segment.attrs');

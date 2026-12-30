@@ -11,6 +11,7 @@ import {
   assertSegmentEffectTarget,
   validateAuthoredEffects,
 } from '../authoredEffects';
+
 import type { EffectTarget } from '../authoredEffects/effectTargets';
 import { isRecord } from '../effects/utils';
 

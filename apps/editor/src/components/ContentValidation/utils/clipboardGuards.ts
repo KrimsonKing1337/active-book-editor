@@ -115,7 +115,11 @@ export const clipboardGuards = (editor: Editor): EditorProps => {
           readInsertionContext(view.state.doc, view.state.selection);
         }
 
-        const context = readInsertionContext(view.state.doc, { from: target.pos, to: target.pos });
+        const context = readInsertionContext(view.state.doc, {
+          from: target.pos,
+          to: target.pos,
+        });
+
         const html = event.dataTransfer?.getData('text/html') ?? '';
 
         validateClipboardHtml(html, context);

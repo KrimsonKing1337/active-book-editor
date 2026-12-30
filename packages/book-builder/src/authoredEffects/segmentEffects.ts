@@ -4,7 +4,10 @@ import { visualNeedsAsset } from '../visualEffects/compile';
 
 import type { EffectTarget } from './effectTargets';
 
-export const getSegmentEffectIssue = (effect: AuthoredEffect | undefined, pageId: string) => {
+export const getSegmentEffectIssue = (
+  effect: AuthoredEffect | undefined,
+  pageId: string,
+) => {
   if (!effect) {
     return 'missing';
   }
@@ -28,14 +31,19 @@ export const getSegmentEffectIssue = (effect: AuthoredEffect | undefined, pageId
   return null;
 };
 
-export const assertSegmentEffectTarget = (effect: AuthoredEffect | undefined, target: EffectTarget) => {
+export const assertSegmentEffectTarget = (
+  effect: AuthoredEffect | undefined,
+  target: EffectTarget,
+) => {
   const {
     effectId,
     pageId,
     path,
   } = target;
 
-  switch (getSegmentEffectIssue(effect, pageId)) {
+  const segmentEffectIssue = getSegmentEffectIssue(effect, pageId);
+
+  switch (segmentEffectIssue) {
     case 'missing':
       throw new Error(`${path}: unknown effect "${effectId}"`);
     case 'scope':

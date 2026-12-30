@@ -14,7 +14,14 @@ const selectors = {
   carouselSlide: '[data-type="carouselSlide"]',
 };
 
-const mediaAndComponents = 'img, video, active-book-component, [data-type="coreComponent"]';
+const mediaAndComponents = [
+  'img',
+  'video',
+  'active-book-component',
+  '[data-type="coreComponent"]',
+];
+
+const mediaAndComponentsSelector = mediaAndComponents.join(', ');
 
 const sourceTypes = new Set([
   'doc',
@@ -32,6 +39,13 @@ const sourceTypes = new Set([
   'image',
   'video',
 ]);
+
+const segmentContentWrongSelectors = [
+  'carousel',
+  'image',
+  'video',
+  'coreComponent',
+];
 
 type InsertionContext = {
   insideSlide: boolean;
@@ -84,12 +98,12 @@ const assertHtml = (html: string, context: InsertionContext): void => {
       }
     }
 
-    if (segmentCur.querySelector(`section[data-type], ${mediaAndComponents}`)) {
+    if (segmentCur.querySelector(`section[data-type], ${mediaAndComponentsSelector}`)) {
       throw new Error('Внутри сегмента разрешены только текстовые блоки');
     }
   }
 
-  if (context.insideSegment && dom.querySelector(mediaAndComponents)) {
+  if (context.insideSegment && dom.querySelector(mediaAndComponentsSelector)) {
     throw new Error('Внутри сегмента разрешены только текстовые блоки');
   }
 
@@ -106,8 +120,8 @@ const assertHtml = (html: string, context: InsertionContext): void => {
   }
 
   for (const containerCur of containers) {
-    const ancestor = containerCur.parentElement
-      ?.closest(`${selectors.carousel}, ${selectors.carouselSlide}, ${selectors.segment}`);
+    const closestSelectors = `${selectors.carousel}, ${selectors.carouselSlide}, ${selectors.segment}`;
+    const ancestor = containerCur.parentElement?.closest(closestSelectors);
 
     if (context.insideSlide || ancestor) {
       throw new Error('Карусель нельзя вставить внутрь слайда или другого контейнера');
@@ -121,8 +135,10 @@ const assertHtml = (html: string, context: InsertionContext): void => {
       throw new Error('Карусель должна содержать хотя бы один слайд');
     }
 
-    for (const slide of containerCur.children) {
-      if (!slide.matches(`section${selectors.carouselSlide}`) || !slide.children.length) {
+    for (const slideCur of containerCur.children) {
+      const slideSelectors = `section${selectors.carouselSlide}`;
+
+      if (!slideCur.matches(slideSelectors) || !slideCur.children.length) {
         throw new Error('Карусель должна содержать слайды с блочным содержимым');
       }
     }
@@ -146,12 +162,7 @@ const assertLocation = (type: string, context: InsertionContext) => {
     throw new Error('Карусель нельзя вставить внутрь другого слайда');
   }
 
-  if (context.insideSegment && [
-    'carousel',
-    'image',
-    'video',
-    'coreComponent',
-  ].includes(type)) {
+  if (context.insideSegment && segmentContentWrongSelectors.includes(type)) {
     throw new Error('Внутри сегмента разрешены только текстовые блоки');
   }
 };

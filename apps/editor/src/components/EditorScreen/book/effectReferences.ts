@@ -14,7 +14,9 @@ type AudioActionMark = ContentMark & {
 };
 
 const isAudioAction = (mark: ContentMark): mark is AudioActionMark => {
-  return mark.type === 'textAction' && mark.attrs?.type === 'audio' && typeof mark.attrs.effectId === 'string';
+  return mark.type === 'textAction'
+    && mark.attrs?.type === 'audio'
+    && typeof mark.attrs.effectId === 'string';
 };
 
 export const copyDocumentWithoutEffectReferences = (document: JSONContent): JSONContent => {
@@ -26,7 +28,9 @@ export const copyDocumentWithoutEffectReferences = (document: JSONContent): JSON
     }
 
     if (node.marks) {
-      const marks = node.marks.filter((mark) => !isAudioAction(mark));
+      const marks = node.marks.filter((markCur) => {
+        return !isAudioAction(markCur);
+      });
 
       if (marks.length !== node.marks.length) {
         if (marks.length) {
@@ -63,7 +67,9 @@ export const readEffectReferences = (document: JSONContent): EffectReferences =>
       }
     }
 
-    for (const markCur of node.marks ?? []) {
+    const marks = node.marks ?? [];
+
+    for (const markCur of marks) {
       if (isAudioAction(markCur)) {
         audio.add(markCur.attrs.effectId);
       }
@@ -103,8 +109,10 @@ export const createEffectHistory = () => {
     segment.clear();
   };
 
+  const targets = { audio, segment };
+
   return {
-    targets: { audio, segment },
+    targets,
     capture,
     clear,
   };
@@ -141,7 +149,10 @@ export const checkEffectCatalogChange = ({
 
   const unavailableSegmentEffect = (ids: ReadonlySet<string>, pageId: string) => {
     for (const idCur of ids) {
-      if (getSegmentEffectIssue(byId.get(idCur), pageId)) {
+      const effect = byId.get(idCur);
+      const hasIssue = getSegmentEffectIssue(effect, pageId);
+
+      if (hasIssue) {
         return true;
       }
     }
@@ -163,8 +174,10 @@ export const checkEffectCatalogChange = ({
   }
 
   if (activePageId) {
-    const unavailableHistory = unavailableAudio(historyTargets.audio, activePageId)
-      || unavailableSegmentEffect(historyTargets.segment, activePageId);
+    const hasUnavailableAudio = unavailableAudio(historyTargets.audio, activePageId);
+    const hasUnavailableSegmentEffect = unavailableSegmentEffect(historyTargets.segment, activePageId);
+
+    const unavailableHistory = hasUnavailableAudio || hasUnavailableSegmentEffect;
 
     if (unavailableHistory) {
       return 'Эффект используется в истории редактирования. Перейдите на другую страницу или откройте книгу заново';
