@@ -92,6 +92,12 @@ test('authors a segment, restores the project and activates its effect in the bu
   await button('Сегменты').click();
   await menu.getByRole('textbox', { name: 'Название сегмента' }).fill('Лесная тропа');
   await button('Сохранить название').click();
+  const showLabel = menu.getByRole('checkbox', { name: 'Показывать название читателю', exact: true });
+  const region = canvas.getByRole('region', { name: 'Лесная тропа' });
+
+  assert.equal(await showLabel.isChecked(), false);
+  assert.equal(await region.evaluate((element) => getComputedStyle(element, '::before').content), '"Лесная тропа"');
+  await showLabel.check();
   await menu.getByRole('checkbox', { name: 'Начальный сегмент' }).check();
   await menu.getByRole('checkbox', { name: 'Визуальный эффект — Лесной фон' }).check();
   await button('Сегменты').click();
@@ -104,6 +110,7 @@ test('authors a segment, restores the project and activates its effect in the bu
 
   assert.equal(segment?.type, 'segment');
   assert.equal(segment.attrs.label, 'Лесная тропа');
+  assert.equal(segment.attrs.showLabel, true);
   assert.equal(segment.attrs.isInitial, true);
   assert.deepEqual(segment.attrs.effectIds, [effectId]);
   const paragraph = segment.content.find((node) => node.type === 'paragraph');
@@ -121,7 +128,6 @@ test('authors a segment, restores the project and activates its effect in the bu
   assert.equal(savedVideo?.attrs.loop, true);
 
   await button('Открыть проект').click();
-  const region = canvas.getByRole('region', { name: 'Лесная тропа' });
 
   await region.getByText('Текст в сегменте').waitFor();
   await region.getByRole('img', { name: 'Изображение сегмента' }).waitFor();
@@ -134,10 +140,10 @@ test('authors a segment, restores the project and activates its effect in the bu
 
   const origin = await serveMediaBook(context, path.join(repoRoot, 'dist-book'));
   const reader = await openMediaReader(context, { origin });
-  const toggle = reader.locator('#narrative').getByRole('button', { name: 'Выбрать сегмент 1', exact: true });
+  const toggle = reader.locator('#narrative').getByRole('button', { name: 'Лесная тропа', exact: true });
 
   await reader.locator(`[data-visual-surface="${effectId}"]`).waitFor();
-  assert.equal(await reader.getByText('Лесная тропа', { exact: true }).count(), 0);
+  assert.equal(await reader.getByText('Лесная тропа', { exact: true }).isVisible(), true);
   assert.equal(await toggle.getAttribute('aria-pressed'), 'true');
   await reader.locator('#narrative strong').getByText('Текст в сегменте', { exact: true }).waitFor();
   await reader.locator('[data-book-segment] [data-book-carousel]').waitFor();

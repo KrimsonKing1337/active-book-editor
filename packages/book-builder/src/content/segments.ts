@@ -18,6 +18,7 @@ export function assertSegmentAttributes(value: unknown, path: string): asserts v
   for (const keyCur of Object.keys(value)) {
     if (keyCur !== 'id'
       && keyCur !== 'label'
+      && keyCur !== 'showLabel'
       && keyCur !== 'isInitial'
       && keyCur !== 'effectIds') {
       fail(`${path}.${keyCur}`, 'unknown segment attribute');
@@ -27,6 +28,7 @@ export function assertSegmentAttributes(value: unknown, path: string): asserts v
   const {
     id,
     label,
+    showLabel,
     isInitial,
     effectIds,
   } = value;
@@ -37,6 +39,10 @@ export function assertSegmentAttributes(value: unknown, path: string): asserts v
 
   if (typeof label !== 'string' || !label.trim()) {
     fail(`${path}.label`, 'expected a nonempty label');
+  }
+
+  if (Object.hasOwn(value, 'showLabel') && typeof showLabel !== 'boolean') {
+    fail(`${path}.showLabel`, 'expected a boolean');
   }
 
   if (Object.hasOwn(value, 'isInitial') && typeof isInitial !== 'boolean') {

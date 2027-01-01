@@ -39,28 +39,10 @@ const carousel = (node: unknown) => ({
 
 const validate = (content: unknown[]) => assertContentDocument({ type: 'doc', content });
 
-test('builds segments, preserves their text, and emits one shared asset', () => {
+test('preserves segment titles, visibility and text in the build and emits one shared asset', () => {
   const built = compileBook(example);
-  const document = built.document.pages[1].document;
-  assertContentDocument(document);
 
-  const labels = document.content.flatMap((node) => {
-    return node.type === 'segment' ? [node.attrs.label] : [];
-  });
-
-  expect(labels).toEqual([
-    'Выбрать сегмент 1',
-    'Выбрать сегмент 2',
-    'Выбрать сегмент 3',
-  ]);
-  expect(document.content[1]).toEqual({
-    ...example.pages[1].document.content[1],
-    attrs: {
-      ...example.pages[1].document.content[1].attrs,
-      label: 'Выбрать сегмент 1',
-    },
-  });
-  expect(example.pages[1].document.content[1].attrs?.label).toBe('Выбрать поляну');
+  expect(built.document.pages).toEqual(example.pages);
   const [preset] = example.textPresets;
 
   expect(built.document.textStyles).toEqual({ [preset.id]: preset.style });
@@ -78,6 +60,8 @@ test('rejects invalid attributes, empty blocks, duplicate IDs and multiple initi
     .toThrow('content[0].attrs.id:');
   expect(() => validate([{ ...segment, attrs: { ...segment.attrs, label: ' ' } }]))
     .toThrow('content[0].attrs.label:');
+  expect(() => validate([{ ...segment, attrs: { ...segment.attrs, showLabel: 'true' } }]))
+    .toThrow('content[0].attrs.showLabel: expected a boolean');
   expect(() => validate([{ ...segment, attrs: { ...segment.attrs, isInitial: 'true' } }]))
     .toThrow('content[0].attrs.isInitial:');
   expect(() => validate([{ ...segment, attrs: { ...segment.attrs, effectIds: 'forest' } }]))
@@ -148,13 +132,7 @@ test('compiles segment media, slide posters and custom components without changi
     effects: [],
   });
 
-  const compiledSegment = {
-    ...segment,
-    attrs: { ...segment.attrs, label: 'Выбрать сегмент 1' },
-    content: body,
-  };
-
-  expect(built.document.pages[0].document.content).toEqual([compiledSegment]);
+  expect(built.document.pages).toEqual(pages);
   expect(contentAssetPaths(built.document)).toEqual([
     'assets/image.svg',
     'assets/movie.webm',
@@ -234,15 +212,7 @@ test('compiles mixed segment references through the existing visual, audio and h
   expect(hardwareEffects).toHaveLength(3);
   expect([...built.assets.keys()]).toEqual(['assets/tone.wav']);
   expect(built.definitions).toEqual([expect.objectContaining({ definitionId: 'custom.frame/fixture-parts/Native' })]);
-  const expectedContent = mixedEffects.pages[0].document.content.map((node) => {
-    if (node.type !== 'segment') {
-      return node;
-    }
-
-    return { ...node, attrs: { ...node.attrs, label: expect.stringMatching(/^Выбрать сегмент \d+$/u) } };
-  });
-
-  expect(built.document.pages[0].document.content).toEqual(expectedContent);
+  expect(built.document.pages).toEqual(mixedEffects.pages);
 });
 
 test('rejects visual and hardware references outside scope or with autoplay at the reference path', () => {

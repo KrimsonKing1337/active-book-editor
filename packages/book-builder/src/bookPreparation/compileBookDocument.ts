@@ -53,32 +53,9 @@ export const compilePageDocument = (
     assertPageEffectAttributes(document.attrs, `${path}.attrs`);
   }
 
-  const content: typeof document.content = [];
-  let segmentNumber = 0;
-
-  for (const nodeCur of document.content) {
-    if (nodeCur.type === 'storyWindow' && !referencedWindows.has(nodeCur.attrs.id)) {
-      continue;
-    }
-
-    if (nodeCur.type === 'segment') {
-      segmentNumber += 1;
-
-      const attrs = {
-        ...nodeCur.attrs,
-        label: `Выбрать сегмент ${segmentNumber}`,
-      };
-
-      content.push({
-        ...nodeCur,
-        attrs,
-      });
-
-      continue;
-    }
-
-    content.push(nodeCur);
-  }
+  const content = document.content.filter((nodeCur) => {
+    return nodeCur.type !== 'storyWindow' || referencedWindows.has(nodeCur.attrs.id);
+  });
 
   return { type: 'doc', content };
 };

@@ -5,9 +5,14 @@ import { assertSegmentAttributes } from '@active-book/book-builder/content/segme
 export const readSegmentHtmlAttributes = (element: Element): BookSegmentAttributes => {
   const ids = element.getAttribute('data-segment-effects');
   const initial = element.getAttribute('data-segment-initial');
+  const showLabelValue = element.getAttribute('data-segment-show-label');
 
   if (initial !== null && initial !== 'true' && initial !== 'false') {
     throw new Error('Не удалось прочитать начальный выбор сегмента');
+  }
+
+  if (showLabelValue !== null && showLabelValue !== 'true' && showLabelValue !== 'false') {
+    throw new Error('Не удалось прочитать настройку показа названия сегмента');
   }
 
   const id = element.getAttribute('data-segment-id');
@@ -18,6 +23,7 @@ export const readSegmentHtmlAttributes = (element: Element): BookSegmentAttribut
   const attrs = {
     id,
     label,
+    showLabel: showLabelValue === 'true',
     isInitial,
     effectIds,
   };

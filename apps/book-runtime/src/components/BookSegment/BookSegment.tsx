@@ -104,6 +104,7 @@ export const BookSegment = ({ attrs, children }: BookSegmentProps) => {
     <Segment
       id={attrs.id}
       label={attrs.label}
+      hideLabel={!attrs.showLabel}
       onEnter={handleEnter}
       onExit={handleExit}
     >

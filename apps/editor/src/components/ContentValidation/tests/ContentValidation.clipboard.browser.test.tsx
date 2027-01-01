@@ -126,10 +126,14 @@ test('does not accept open-slide clipboard metadata as document HTML in insertCo
   expect(editor.getJSON()).toEqual(before);
 });
 
-test('copies formatted text inside a segment and rejects pasting its full node inside it', () => {
+test('copies segment settings and formatted text and rejects nesting the copied segment', () => {
   const segment = {
     type: 'segment',
-    attrs: { id: 'plain-id', label: 'Часть главы' },
+    attrs: {
+      id: 'plain-id',
+      label: 'Часть главы',
+      showLabel: true,
+    },
     content: [
       { type: 'paragraph', content: [
         {
@@ -178,6 +182,17 @@ test('copies formatted text inside a segment and rejects pasting its full node i
   }));
   expect(editor.getJSON()).toEqual(before);
   expect(errors).toHaveBeenCalledOnce();
+
+  errors.mockClear();
+  editor.commands.clearContent();
+  editor.commands.selectAll();
+  editor.view.dom.dispatchEvent(new ClipboardEvent('paste', {
+    clipboardData,
+    bubbles: true,
+    cancelable: true,
+  }));
+  expect(errors).not.toHaveBeenCalled();
+  expect(editor.getJSON().content?.[0]).toMatchObject(segment);
 });
 
 test('pastes an existing component inside a segment and rejects a segment inside its carousel', () => {
