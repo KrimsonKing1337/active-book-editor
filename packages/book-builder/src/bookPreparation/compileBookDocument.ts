@@ -63,9 +63,15 @@ export const compilePageDocument = (
 
     if (nodeCur.type === 'segment') {
       segmentNumber += 1;
+
+      const attrs = {
+        ...nodeCur.attrs,
+        label: `Выбрать сегмент ${segmentNumber}`,
+      };
+
       content.push({
         ...nodeCur,
-        attrs: { ...nodeCur.attrs, label: `Выбрать сегмент ${segmentNumber}` },
+        attrs,
       });
 
       continue;
