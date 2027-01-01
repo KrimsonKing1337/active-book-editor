@@ -6,7 +6,7 @@
 }
 
 :global(.tiptap) [data-text-action] {
-  text-decoration: underline dotted;
+  text-decoration: underline dotted var(--accent, currentColor);
 }
 
 .WindowControls {

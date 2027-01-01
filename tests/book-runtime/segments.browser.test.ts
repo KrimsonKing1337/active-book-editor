@@ -150,6 +150,21 @@ test('builds declarative segments and keeps selection, nested controls and audio
   assert.equal(await windowTrigger.evaluate((element) => document.activeElement === element), true);
   assert.equal(await clearing.getAttribute('aria-pressed'), 'true');
 
+  await windowTrigger.evaluate((element) => {
+    element.addEventListener('keydown', (event) => {
+      if ((event as KeyboardEvent).key === 'Escape') {
+        event.preventDefault();
+      }
+    }, { once: true });
+  });
+  await reader.keyboard.press('Escape');
+  assert.equal(await windowTrigger.evaluate((element) => document.activeElement === element), true);
+
+  await reader.keyboard.press('Escape');
+  assert.equal(await narrative.evaluate((element) => document.activeElement === element), true);
+  assert.equal(await clearing.getAttribute('aria-pressed'), 'true');
+  assert.deepEqual(await reader.evaluate(() => window.segmentVoices.map(({ stopped }) => stopped)), [false]);
+
   // Both clicks reach Core in the same turn while the first voice is still fading out.
   const beforeStop = await narrative.evaluate((element) => {
     const streamButton = element.querySelector<HTMLButtonElement>('[data-book-segment="stream"] > button');
@@ -179,7 +194,11 @@ test('builds declarative segments and keeps selection, nested controls and audio
   await birdTrigger.click();
   await reader.waitForFunction(() => window.segmentVoices.some(({ loop }) => !loop));
 
-  await move('ArrowRight');
+  await birdTrigger.focus();
+  await reader.keyboard.press('Escape');
+  assert.equal(await narrative.evaluate((element) => document.activeElement === element), true);
+  assert.equal(await stream.getAttribute('aria-pressed'), 'true');
+  await reader.keyboard.press('ArrowRight');
   await narrative.getByText('Тихая тропа.', { exact: true }).waitFor();
   await reader.waitForFunction(() => window.segmentVoices.every(({ stopped }) => stopped));
   const rock = narrative.getByRole('button', { name: 'Выбрать камень', exact: true });

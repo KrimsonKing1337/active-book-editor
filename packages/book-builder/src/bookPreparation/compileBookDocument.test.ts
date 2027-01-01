@@ -207,3 +207,21 @@ test('compiling a book does not depend on its folders or an effect membership', 
   expect(compileBook(organised)).toEqual(compileBook(book));
   expect(compileBook(organised).document).not.toHaveProperty('effectFolders');
 });
+
+test.each([
+  { base: 'light', accent: '#267742' },
+  { base: 'dark', accent: '#ce4036' },
+])('compiles the saved $base appearance', (appearance) => {
+  const { document } = compileBook({ ...book, appearance });
+
+  expect(document.appearance).toEqual(appearance);
+});
+
+test.each([
+  { base: 'system', accent: '#267742' },
+  { base: 'dark', accent: 'var(--anything)' },
+  { base: 'dark', accent: '#xyz' },
+  null,
+])('rejects invalid authored appearance %j', (appearance) => {
+  expect(() => compileBook({ ...book, appearance })).toThrow(/book\.appearance/u);
+});

@@ -11,6 +11,7 @@ import {
 } from '../authoredEffects';
 
 import {
+  type BookAppearance,
   type BookPage,
   assertPageEffectAttributes,
   readBookDocument,
@@ -62,6 +63,7 @@ export const compilePageDocument = (
 
 export type BuiltBookDocument = {
   type: 'book';
+  appearance?: BookAppearance;
   pages: BookPage[];
   visualEffects: VisualEffectRegistration[];
   audioEffects: AudioEffect<number>[];
@@ -241,6 +243,7 @@ export const compileBook = (source: unknown): CompiledBook => {
 
   const document: BuiltBookDocument = {
     type: 'book',
+    ...(book.appearance && { appearance: book.appearance }),
     pages,
     audioEffects,
     visualEffects,

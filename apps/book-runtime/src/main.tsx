@@ -4,6 +4,7 @@ import { Page0 } from '@active-book/core/pages/Page0';
 
 import { StoreProvider } from '@active-book/core/store';
 
+import { getBookTheme } from '@active-book/book-builder/book';
 import { missingVisualDefinitions } from '@active-book/book-builder/visualEffects';
 import { assertTextPresetStyles } from '@active-book/book-builder/content';
 
@@ -58,8 +59,15 @@ const start = async (): Promise<void> => {
     throw new Error(`Не загружены определения эффектов: ${missingMessage}`);
   }
 
+  const appearance = document.appearance;
+  const bookTheme = appearance && {
+    defaultTheme: 'book',
+    customThemes: { book: getBookTheme(appearance) },
+  };
+
   const bookConfig = {
     ...config,
+    ...bookTheme,
     pages: document.pages.length,
   };
 

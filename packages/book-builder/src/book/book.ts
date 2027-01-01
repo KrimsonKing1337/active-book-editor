@@ -18,6 +18,7 @@ import { isRecord } from '../effects/utils';
 import type { TextPresetReference } from '../content/marks';
 import { assertContentDocument, readTextPresets } from '../content';
 
+import { type BookAppearance, readBookAppearance } from './appearance';
 import { readEffectFolders } from './effectFolders';
 
 export type BookPage = {
@@ -27,6 +28,7 @@ export type BookPage = {
 
 export type BookDocument = {
   type: 'book';
+  appearance?: BookAppearance;
   pages: BookPage[];
   effects: AuthoredEffect[];
   effectFolders: EffectFolder[];
@@ -83,6 +85,7 @@ export const readBookDocument = (value: unknown, visitPreset?: TextPresetReferen
 
   const effectReferences: EffectReference[] = [];
 
+  const appearance = readBookAppearance(value.appearance);
   const textPresets = readTextPresets(value.textPresets);
   const presetIds = new Set(textPresets.map(({ id }) => id));
 
@@ -180,6 +183,7 @@ export const readBookDocument = (value: unknown, visitPreset?: TextPresetReferen
 
   return {
     type: 'book',
+    ...(appearance && { appearance }),
     pages,
     effects,
     effectFolders,

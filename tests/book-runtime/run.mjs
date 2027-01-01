@@ -6,6 +6,7 @@ const testFiles = [
   'tests/book-runtime/bookAudio.browser.test.ts',
   'tests/book-runtime/textAudioActions.browser.test.ts',
   'tests/book-runtime/readerPreview.browser.test.ts',
+  'tests/book-runtime/bookAppearance.browser.test.ts',
   'tests/book-runtime/textFormatting.browser.test.ts',
   'tests/book-runtime/blockFormatting.browser.test.ts',
   'tests/book-runtime/textPresets.browser.test.ts',

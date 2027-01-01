@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
 
+import type { BookAppearance } from '@active-book/book-builder/book';
+
 import { CommandPopover } from '../CommandPopover/CommandPopover';
 
 import type { BuildState } from '../../@types';
@@ -13,6 +15,7 @@ import type {
 } from './components';
 
 import {
+  BookAppearanceControls,
   ProjectStatus,
   ProjectControls,
   ViewControls,
@@ -33,6 +36,8 @@ type HeaderBuildProp = {
 export type HeaderProps = {
   projectStatus: ProjectStatusProps;
   projectControls: ProjectControlsProps;
+  appearance?: BookAppearance;
+  onAppearanceChange: (appearance: BookAppearance) => void;
   viewControls: ViewControlsProps;
   insertControls: InsertControlsProps;
   libraryControls: LibraryControlsProps;
@@ -44,6 +49,8 @@ export type HeaderProps = {
 export const Header = ({
   projectStatus,
   projectControls,
+  appearance,
+  onAppearanceChange,
   viewControls,
   insertControls,
   libraryControls,
@@ -107,6 +114,10 @@ export const Header = ({
       <div className={styles.Tools}>
         <div className={styles.Group} role="group" aria-label="Проект">
           <ProjectControls {...projectControls} />
+
+          <CommandPopover label="Оформление произведения" disabled={projectControls.disabled}>
+            <BookAppearanceControls appearance={appearance} onChange={onAppearanceChange} />
+          </CommandPopover>
         </div>
 
         <div className={styles.Group} role="group" aria-label="Инструменты редактирования">

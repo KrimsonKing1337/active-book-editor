@@ -4,6 +4,8 @@ import type { VisualEffectRegistration } from '@active-book/types';
 
 import { AppWrapper } from '@active-book/core/components';
 
+import { getBookTheme } from '@active-book/book-builder/book';
+
 import {
   compileVisualEffects,
   getVisualCategory,
@@ -163,6 +165,7 @@ export const VisualBookPreview = ({
   });
 
   const previewKey = isolatedPreview?.number ?? 'page';
+  const previewTheme = book.appearance && getBookTheme(book.appearance);
 
   return (
     <div className={previewStyles.PreviewContents} onErrorCapture={handleMediaError}>
@@ -177,6 +180,7 @@ export const VisualBookPreview = ({
         initialPageId={pageId}
         storyPages={storyPages}
         config={config}
+        previewTheme={previewTheme}
         tableOfContents={[]}
         hiddenVisualEffects={hiddenIds}
         selectedVisualEffectId={activeEffectId}
