@@ -133,7 +133,7 @@ test('builds declarative segments and keeps selection, nested controls and audio
 
   assert.equal(await link.getAttribute('href'), 'https://example.org/forest');
 
-  await clearing.click();
+  await narrative.getByRole('heading', { name: 'Поляна', exact: true }).click();
   assert.equal(await reader.evaluate(() => window.segmentVoices.length), 1);
 
   const windowTrigger = narrative.getByRole('button', { name: 'Открыть записку', exact: true });
@@ -184,15 +184,48 @@ test('builds declarative segments and keeps selection, nested controls and audio
   await reader.waitForFunction(() => window.segmentVoices.every(({ stopped }) => stopped));
   const rock = narrative.getByRole('button', { name: 'Выбрать камень', exact: true });
   const pathButton = narrative.getByRole('button', { name: 'Выбрать дорожку', exact: true });
+  const rockText = narrative.getByText('Камень лежит у дороги.', { exact: true });
+  const pathSegment = narrative.locator('[data-book-segment="path"]');
 
   assert.equal(await rock.getAttribute('aria-pressed'), 'false');
   assert.equal(await pathButton.getAttribute('aria-pressed'), 'false');
 
-  await pathButton.press('Space');
-  assert.equal(await pathButton.getAttribute('aria-pressed'), 'true');
-  assert.notEqual(await pathButton.evaluate((element) => getComputedStyle(element).outlineStyle), 'none');
+  const layout = await rockText.evaluate((element) => {
+    const segment = element.closest('[data-book-segment]');
+    const button = segment?.querySelector('button');
 
-  await narrative.getByText('Камень лежит у дороги.', { exact: true }).tap();
+    if (!segment || !button) {
+      throw new Error('Expected the segment and its selection button');
+    }
+
+    const frameStyle = getComputedStyle(segment);
+    const contentInset = parseFloat(frameStyle.paddingTop) + parseFloat(frameStyle.borderTopWidth);
+    const textOffset = element.getBoundingClientRect().top - segment.getBoundingClientRect().top;
+
+    return {
+      contentInset,
+      textOffset,
+      borderStyle: frameStyle.borderTopStyle,
+      buttonClip: getComputedStyle(button).clipPath,
+      iconContent: getComputedStyle(button, '::before').content,
+    };
+  });
+
+  assert.equal(layout.textOffset, layout.contentInset, 'the hidden button must not reserve space');
+  assert.equal(layout.borderStyle, 'solid');
+  assert.equal(layout.buttonClip, 'inset(50%)');
+  assert(['none', 'normal'].includes(layout.iconContent), 'the hidden button must not generate an icon');
+
+  await narrative.focus();
+  await reader.keyboard.press('Tab');
+  assert.equal(await rock.evaluate((element) => document.activeElement === element), true);
+  await reader.keyboard.press('Tab');
+  assert.equal(await pathButton.evaluate((element) => document.activeElement === element), true);
+  assert.equal(await pathSegment.evaluate((element) => getComputedStyle(element).outlineStyle), 'solid');
+  await reader.keyboard.press('Space');
+  assert.equal(await pathButton.getAttribute('aria-pressed'), 'true');
+
+  await rockText.tap();
   assert.equal(await pathButton.getAttribute('aria-pressed'), 'false');
   assert.equal(await rock.getAttribute('aria-pressed'), 'true');
   assert.equal(await rock.evaluate((element) => document.activeElement === element), true);
