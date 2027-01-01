@@ -105,6 +105,7 @@ const SegmentSettings = ({
   const {
     id,
     label,
+    showLabel = false,
     isInitial = false,
     effectIds = [],
   } = attrs;
@@ -165,6 +166,10 @@ const SegmentSettings = ({
     updateSegment(editor, { id, changes: { isInitial: e.target.checked } });
   };
 
+  const handleShowLabelChange = (e: ChangeEvent<HTMLInputElement>) => {
+    updateSegment(editor, { id, changes: { showLabel: e.target.checked } });
+  };
+
   return (
     <div className={styles.Options}>
       <form className={styles.Options} onSubmit={handleRename}>
@@ -186,6 +191,19 @@ const SegmentSettings = ({
           Сохранить название
         </button>
       </form>
+
+      <label>
+        <input
+          type="checkbox"
+          checked={showLabel}
+          disabled={disabled}
+          onChange={handleShowLabelChange}
+        />
+
+        <span>
+          Показывать название читателю
+        </span>
+      </label>
 
       <label>
         <input

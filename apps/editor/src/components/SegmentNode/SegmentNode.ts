@@ -15,6 +15,7 @@ export const SegmentNode = Node.create({
     return {
       id: { isRequired: true, rendered: false },
       label: { isRequired: true, rendered: false },
+      showLabel: { default: false, rendered: false },
       isInitial: { default: false, rendered: false },
       effectIds: { default: [], rendered: false },
     };
@@ -40,6 +41,7 @@ export const SegmentNode = Node.create({
     const {
       id,
       label,
+      showLabel,
       isInitial,
       effectIds,
     } = node.attrs;
@@ -51,6 +53,7 @@ export const SegmentNode = Node.create({
         'data-type': 'segment',
         'data-segment-id': id,
         'data-segment-label': label,
+        'data-segment-show-label': String(showLabel),
         'data-segment-initial': String(isInitial),
         'data-segment-effects': JSON.stringify(effectIds),
         'aria-label': label,

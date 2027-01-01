@@ -115,12 +115,15 @@ test('builds declarative segments and keeps selection, nested controls and audio
   assert.deepEqual(await reader.evaluate(() => window.segmentVoices), []);
 
   await move('ArrowRight');
-  const clearing = narrative.getByRole('button', { name: 'Выбрать сегмент 1', exact: true });
-  const stream = narrative.getByRole('button', { name: 'Выбрать сегмент 2', exact: true });
-  const grove = narrative.getByRole('button', { name: 'Выбрать сегмент 3', exact: true });
+  const clearing = narrative.getByRole('button', { name: 'Выбрать поляну', exact: true });
+  const stream = narrative.getByRole('button', { name: 'Выбрать ручей', exact: true });
+  const grove = narrative.getByRole('button', { name: 'Выбрать рощу', exact: true });
 
   await clearing.waitFor();
   await reader.waitForFunction(() => window.segmentVoices.filter(({ loop }) => loop).length === 1);
+  assert.equal(await narrative.getByText('Выбрать поляну', { exact: true }).count(), 0);
+  assert.equal(await narrative.getByText('Выбрать рощу', { exact: true }).count(), 0);
+  assert.equal(await narrative.getByText('Выбрать ручей', { exact: true }).isVisible(), true);
   assert.equal(await clearing.getAttribute('aria-pressed'), 'true');
   assert.equal(await stream.getAttribute('aria-pressed'), 'false');
   assert.equal(await narrative.getByText('Возле ручья слышны птицы.').isVisible(), true);
@@ -179,14 +182,15 @@ test('builds declarative segments and keeps selection, nested controls and audio
   await move('ArrowRight');
   await narrative.getByText('Тихая тропа.', { exact: true }).waitFor();
   await reader.waitForFunction(() => window.segmentVoices.every(({ stopped }) => stopped));
-  const rock = narrative.locator('[data-book-segment="clearing"] > button');
-  const pathButton = narrative.locator('[data-book-segment="path"] > button');
+  const rock = narrative.getByRole('button', { name: 'Выбрать камень', exact: true });
+  const pathButton = narrative.getByRole('button', { name: 'Выбрать дорожку', exact: true });
 
   assert.equal(await rock.getAttribute('aria-pressed'), 'false');
   assert.equal(await pathButton.getAttribute('aria-pressed'), 'false');
 
-  await pathButton.click();
+  await pathButton.press('Space');
   assert.equal(await pathButton.getAttribute('aria-pressed'), 'true');
+  assert.notEqual(await pathButton.evaluate((element) => getComputedStyle(element).outlineStyle), 'none');
 
   await narrative.getByText('Камень лежит у дороги.', { exact: true }).tap();
   assert.equal(await pathButton.getAttribute('aria-pressed'), 'false');
