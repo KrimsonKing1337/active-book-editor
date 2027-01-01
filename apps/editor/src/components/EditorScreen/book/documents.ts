@@ -1,7 +1,11 @@
 import type { Editor, JSONContent } from '@tiptap/core';
 import { EditorState } from '@tiptap/pm/state';
 
-import type { BookDocument, BookPage } from '@active-book/book-builder/book';
+import {
+  type BookDocument,
+  type BookPage,
+  defaultBookAppearance,
+} from '@active-book/book-builder/book';
 import { assertContentDocument } from '@active-book/book-builder/content';
 
 export const createEmptyDocument = (): JSONContent => {
@@ -27,6 +31,7 @@ export const createEmptyBook = (): BookDocument => {
 
   return {
     type: 'book',
+    appearance: { ...defaultBookAppearance },
     textPresets: [],
     effectFolders: [],
     pages: [page],

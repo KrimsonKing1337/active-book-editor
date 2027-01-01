@@ -21,7 +21,7 @@ import { mainActions, mainSelectors } from '@active-book/core/store/main';
 import { useGoToPage } from '@active-book/core/hooks/control';
 
 import { assertAudioActionTarget, assertSegmentEffectTarget } from '@active-book/book-builder/authoredEffects';
-import type { BookDocument } from '@active-book/book-builder/book';
+import type { BookAppearance, BookDocument } from '@active-book/book-builder/book';
 import { readTextPresets } from '@active-book/book-builder/content';
 
 import { setEffectReferenceValidators } from '@components/ContentValidation';
@@ -571,6 +571,11 @@ export const useBookPages = ({
     return revisionRef.current;
   }, []);
 
+  const setAppearance = (appearance: BookAppearance) => {
+    captureCurrentPage();
+    publish({ ...bookRef.current, appearance });
+  };
+
   return {
     book,
     session,
@@ -583,6 +588,7 @@ export const useBookPages = ({
     getRevision,
     replaceBook,
     selectPage,
+    setAppearance,
     structure,
     textPresetCatalog,
   };

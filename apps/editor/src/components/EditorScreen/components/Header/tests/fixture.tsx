@@ -11,6 +11,7 @@ export const createHeaderFixture = () => {
     onNewProject: vi.fn(async () => {}),
     onOpenProject: vi.fn(async () => {}),
     onSaveProject: vi.fn(async () => {}),
+    onAppearanceChange: vi.fn(),
     onToggleStructure: vi.fn(),
     onToggleNarrative: vi.fn(),
     onToggleBackgrounds: vi.fn(),
@@ -37,6 +38,7 @@ export const createHeaderFixture = () => {
       onOpenProject: commands.onOpenProject,
       onSaveProject: commands.onSaveProject,
     },
+    onAppearanceChange: commands.onAppearanceChange,
     viewControls: {
       showStructure: false,
       showNarrative: true,

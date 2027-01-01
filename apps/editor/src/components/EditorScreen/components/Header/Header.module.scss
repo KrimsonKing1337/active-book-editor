@@ -130,3 +130,26 @@
     flex-wrap: wrap;
   }
 }
+
+.AppearanceControls {
+  display: grid;
+  gap: 8px;
+  padding: 8px;
+
+  label {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  select {
+    @include controls.button($min-height: 28px, $padding: 4px 8px);
+  }
+
+  input {
+    cursor: pointer;
+
+    @include controls.focus-ring;
+  }
+}

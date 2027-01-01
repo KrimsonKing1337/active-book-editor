@@ -182,6 +182,7 @@ export const EditorWorkspace = () => {
     revision,
     selectPage,
     session,
+    setAppearance,
     structure,
     textPresetCatalog,
   } = useBookPages({
@@ -512,12 +513,15 @@ export const EditorWorkspace = () => {
                   <Header
                     projectStatus={headerProjectStatus}
                     projectControls={headerProjectControls}
+                    appearance={book.appearance}
                     viewControls={headerViewControls}
                     insertControls={insertControls}
                     libraryControls={headerLibraryControls}
                     build={headerBuild}
                     mediaError={mediaError}
                     textFormatting={textFormatting}
+
+                    onAppearanceChange={setAppearance}
                   />
                 );
               }}
