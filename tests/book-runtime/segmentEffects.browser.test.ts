@@ -109,7 +109,7 @@ test(description, { timeout: 90_000 }, async (context) => {
   assert.equal(await visual(independentVisualId).isVisible(), true);
   assert.deepEqual(await reader.evaluate(() => window.segmentTrace.motors), [18001, 18002]);
 
-  await button('Поляна').click();
+  await button('Поляна').press('Enter');
   assert.equal(await customStarted.count(), 1);
   assert.equal(await reader.evaluate(() => window.segmentTrace.voices.length), 2);
 
@@ -162,12 +162,12 @@ test(description, { timeout: 90_000 }, async (context) => {
 
   await button('Ручей').press('Enter');
   await reader.waitForFunction(() => window.segmentTrace.torch.includes(true));
-  await button('Тишина').click();
+  await button('Тишина').press('Space');
   await reader.waitForFunction(() => window.segmentTrace.torch.includes(false));
   await reader.waitForFunction(() => window.segmentTrace.voices.every(({ stopped }) => stopped));
   assert.equal(await visual(independentVisualId).isVisible(), true);
 
-  await button('Поляна').click();
+  await button('Поляна').press('Enter');
   await customStarted.waitFor();
   assert.equal(await native.getAttribute('data-instance'), nativeInstance);
 
