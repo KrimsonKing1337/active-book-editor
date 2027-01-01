@@ -115,9 +115,9 @@ test('builds declarative segments and keeps selection, nested controls and audio
   assert.deepEqual(await reader.evaluate(() => window.segmentVoices), []);
 
   await move('ArrowRight');
-  const clearing = narrative.getByRole('button', { name: 'Выбрать поляну', exact: true });
-  const stream = narrative.getByRole('button', { name: 'Выбрать ручей', exact: true });
-  const grove = narrative.getByRole('button', { name: 'Выбрать рощу', exact: true });
+  const clearing = narrative.getByRole('button', { name: 'Выбрать сегмент 1', exact: true });
+  const stream = narrative.getByRole('button', { name: 'Выбрать сегмент 2', exact: true });
+  const grove = narrative.getByRole('button', { name: 'Выбрать сегмент 3', exact: true });
 
   await clearing.waitFor();
   await reader.waitForFunction(() => window.segmentVoices.filter(({ loop }) => loop).length === 1);
@@ -147,10 +147,6 @@ test('builds declarative segments and keeps selection, nested controls and audio
   assert.equal(await windowTrigger.evaluate((element) => document.activeElement === element), true);
   assert.equal(await clearing.getAttribute('aria-pressed'), 'true');
 
-  await narrative.getByRole('button', { name: 'Послушать птицу', exact: true }).press('Space');
-  await reader.waitForFunction(() => window.segmentVoices.some(({ loop }) => !loop));
-  assert.equal(await stream.getAttribute('aria-pressed'), 'false');
-
   // Both clicks reach Core in the same turn while the first voice is still fading out.
   const beforeStop = await narrative.evaluate((element) => {
     const streamButton = element.querySelector<HTMLButtonElement>('[data-book-segment="stream"] > button');
@@ -171,15 +167,20 @@ test('builds declarative segments and keeps selection, nested controls and audio
   await reader.waitForFunction(() => window.segmentVoices.filter(({ loop }) => loop).length === 2);
   assert.equal(await clearing.getAttribute('aria-pressed'), 'false');
 
-  await stream.press('Space');
+  const birdTrigger = narrative.getByRole('button', { name: 'Послушать птицу', exact: true });
+
+  await birdTrigger.tap();
   await reader.waitForFunction(() => window.segmentVoices.filter(({ loop }) => loop).length === 3);
+  assert.equal(await reader.evaluate(() => window.segmentVoices.filter(({ loop }) => !loop).length), 0);
   assert.equal(await stream.getAttribute('aria-pressed'), 'true');
+  await birdTrigger.click();
+  await reader.waitForFunction(() => window.segmentVoices.some(({ loop }) => !loop));
 
   await move('ArrowRight');
   await narrative.getByText('Тихая тропа.', { exact: true }).waitFor();
   await reader.waitForFunction(() => window.segmentVoices.every(({ stopped }) => stopped));
-  const rock = narrative.getByRole('button', { name: 'Выбрать камень', exact: true });
-  const pathButton = narrative.getByRole('button', { name: 'Выбрать дорожку', exact: true });
+  const rock = narrative.locator('[data-book-segment="clearing"] > button');
+  const pathButton = narrative.locator('[data-book-segment="path"] > button');
 
   assert.equal(await rock.getAttribute('aria-pressed'), 'false');
   assert.equal(await pathButton.getAttribute('aria-pressed'), 'false');

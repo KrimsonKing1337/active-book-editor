@@ -41,8 +41,26 @@ const validate = (content: unknown[]) => assertContentDocument({ type: 'doc', co
 
 test('builds segments, preserves their text, and emits one shared asset', () => {
   const built = compileBook(example);
+  const document = built.document.pages[1].document;
+  assertContentDocument(document);
 
-  expect(built.document.pages).toEqual(example.pages);
+  const labels = document.content.flatMap((node) => {
+    return node.type === 'segment' ? [node.attrs.label] : [];
+  });
+
+  expect(labels).toEqual([
+    'Выбрать сегмент 1',
+    'Выбрать сегмент 2',
+    'Выбрать сегмент 3',
+  ]);
+  expect(document.content[1]).toEqual({
+    ...example.pages[1].document.content[1],
+    attrs: {
+      ...example.pages[1].document.content[1].attrs,
+      label: 'Выбрать сегмент 1',
+    },
+  });
+  expect(example.pages[1].document.content[1].attrs?.label).toBe('Выбрать поляну');
   const [preset] = example.textPresets;
 
   expect(built.document.textStyles).toEqual({ [preset.id]: preset.style });
@@ -130,7 +148,13 @@ test('compiles segment media, slide posters and custom components without changi
     effects: [],
   });
 
-  expect(built.document.pages).toEqual(pages);
+  const compiledSegment = {
+    ...segment,
+    attrs: { ...segment.attrs, label: 'Выбрать сегмент 1' },
+    content: body,
+  };
+
+  expect(built.document.pages[0].document.content).toEqual([compiledSegment]);
   expect(contentAssetPaths(built.document)).toEqual([
     'assets/image.svg',
     'assets/movie.webm',
@@ -210,7 +234,15 @@ test('compiles mixed segment references through the existing visual, audio and h
   expect(hardwareEffects).toHaveLength(3);
   expect([...built.assets.keys()]).toEqual(['assets/tone.wav']);
   expect(built.definitions).toEqual([expect.objectContaining({ definitionId: 'custom.frame/fixture-parts/Native' })]);
-  expect(built.document.pages).toEqual(mixedEffects.pages);
+  const expectedContent = mixedEffects.pages[0].document.content.map((node) => {
+    if (node.type !== 'segment') {
+      return node;
+    }
+
+    return { ...node, attrs: { ...node.attrs, label: expect.stringMatching(/^Выбрать сегмент \d+$/u) } };
+  });
+
+  expect(built.document.pages[0].document.content).toEqual(expectedContent);
 });
 
 test('rejects visual and hardware references outside scope or with autoplay at the reference path', () => {

@@ -17,6 +17,8 @@ const readInlineStyle = (text: Locator) => text.evaluate((element) => {
     backgroundColor,
     fontFamily,
     fontSize,
+    fontStyle,
+    fontWeight,
   } = getComputedStyle(element);
 
   return {
@@ -24,6 +26,8 @@ const readInlineStyle = (text: Locator) => text.evaluate((element) => {
     backgroundColor,
     fontFamily,
     fontSize,
+    fontStyle,
+    fontWeight,
   };
 });
 
@@ -65,6 +69,12 @@ test('formats, saves, reopens and builds a fragment which follows the Reader tex
   assert.equal(authoredStyle.backgroundColor, 'rgb(34, 68, 102)');
   assert.equal(authoredStyle.fontSize, '28px');
   assert.match(authoredStyle.fontFamily, /monospace/u);
+  assert.equal(authoredStyle.fontStyle, 'italic');
+  assert.equal(authoredStyle.fontWeight, '700');
+  assert.equal(await editable.locator('s').evaluate((element) => getComputedStyle(element).textDecorationLine),
+    'line-through');
+  assert.equal(await editable.locator('u').evaluate((element) => getComputedStyle(element).textDecorationLine),
+    'underline');
 
   const book = await saveMediaAuthor(editor);
   const run = book.pages[0].document.content?.[0].content?.[0];

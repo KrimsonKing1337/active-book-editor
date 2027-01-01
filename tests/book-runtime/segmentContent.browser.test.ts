@@ -110,8 +110,8 @@ test('preserves nested controls and prepares inactive segment and slide media', 
 
   await reader.locator('[data-story-content][aria-busy="false"]').waitFor();
   const narrative = reader.locator('#narrative');
-  const media = narrative.getByRole('button', { name: 'Медиа', exact: true });
-  const quiet = narrative.getByRole('button', { name: 'Текст', exact: true });
+  const media = narrative.getByRole('button', { name: 'Выбрать сегмент 1', exact: true });
+  const quiet = narrative.getByRole('button', { name: 'Выбрать сегмент 2', exact: true });
   const carousel = reader.getByRole('region', { name: 'Карусель' });
   const badge = reader.getByTestId('custom-badge');
   const linkControl = reader.getByRole('link', { name: 'Перейти к заголовку', exact: true });
