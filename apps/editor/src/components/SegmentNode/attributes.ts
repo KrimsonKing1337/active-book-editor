@@ -17,13 +17,15 @@ export const readSegmentHtmlAttributes = (element: Element): BookSegmentAttribut
 
   const id = element.getAttribute('data-segment-id');
   const label = element.getAttribute('data-segment-label');
+
+  const showLabel = showLabelValue === 'true';
   const isInitial = initial === 'true';
   const effectIds = ids === null ? [] : JSON.parse(ids);
 
   const attrs = {
     id,
     label,
-    showLabel: showLabelValue === 'true',
+    showLabel,
     isInitial,
     effectIds,
   };
