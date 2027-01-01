@@ -125,15 +125,19 @@ test('authors a segment, restores the project and activates its effect in the bu
 
   await region.getByText('Текст в сегменте').waitFor();
   await region.getByRole('img', { name: 'Изображение сегмента' }).waitFor();
+  const labelContent = await region.evaluate((element) => getComputedStyle(element, '::before').content);
+
+  assert.equal(labelContent, '"Лесная тропа"');
   assert.deepEqual(await readMediaAuthor(author), saved);
   await button('Собрать книгу').click();
   await author.getByText('Готово: результат в dist-book/', { exact: true }).waitFor();
 
   const origin = await serveMediaBook(context, path.join(repoRoot, 'dist-book'));
   const reader = await openMediaReader(context, { origin });
-  const toggle = reader.locator('#narrative').getByRole('button', { name: 'Лесная тропа', exact: true });
+  const toggle = reader.locator('#narrative').getByRole('button', { name: 'Выбрать сегмент 1', exact: true });
 
   await reader.locator(`[data-visual-surface="${effectId}"]`).waitFor();
+  assert.equal(await reader.getByText('Лесная тропа', { exact: true }).count(), 0);
   assert.equal(await toggle.getAttribute('aria-pressed'), 'true');
   await reader.locator('#narrative strong').getByText('Текст в сегменте', { exact: true }).waitFor();
   await reader.locator('[data-book-segment] [data-book-carousel]').waitFor();

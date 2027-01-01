@@ -104,12 +104,12 @@ test(description, { timeout: 90_000 }, async (context) => {
   assert(nativeInstance);
   await reader.waitForFunction(() => window.segmentTrace.voices.length === 2);
   await reader.waitForFunction(() => window.segmentTrace.motors.includes(18002));
-  assert.equal(await button('Поляна').getAttribute('aria-pressed'), 'true');
+  assert.equal(await button('Выбрать сегмент 1').getAttribute('aria-pressed'), 'true');
   assert.equal(await visual(groveVisualId).isVisible(), false);
   assert.equal(await visual(independentVisualId).isVisible(), true);
   assert.deepEqual(await reader.evaluate(() => window.segmentTrace.motors), [18001, 18002]);
 
-  await button('Поляна').click();
+  await button('Выбрать сегмент 1').click();
   assert.equal(await customStarted.count(), 1);
   assert.equal(await reader.evaluate(() => window.segmentTrace.voices.length), 2);
 
@@ -160,31 +160,31 @@ test(description, { timeout: 90_000 }, async (context) => {
   await reader.waitForFunction(() => window.segmentTrace.releasedTracks === 1);
   assert.deepEqual(await reader.evaluate(() => window.segmentTrace.torch), []);
 
-  await button('Ручей').press('Enter');
+  await button('Выбрать сегмент 2').press('Enter');
   await reader.waitForFunction(() => window.segmentTrace.torch.includes(true));
-  await button('Тишина').click();
+  await button('Выбрать сегмент 4').click();
   await reader.waitForFunction(() => window.segmentTrace.torch.includes(false));
   await reader.waitForFunction(() => window.segmentTrace.voices.every(({ stopped }) => stopped));
   assert.equal(await visual(independentVisualId).isVisible(), true);
 
-  await button('Поляна').click();
+  await button('Выбрать сегмент 1').click();
   await customStarted.waitFor();
   assert.equal(await native.getAttribute('data-instance'), nativeInstance);
 
   await narrative.focus();
   await reader.keyboard.press('ArrowRight');
-  await button('Тихий сегмент').waitFor();
+  await button('Выбрать сегмент 1').waitFor();
   await native.waitFor();
   assert.equal(await native.textContent(), '0');
-  assert.equal(await button('Тихий сегмент').getAttribute('aria-pressed'), 'false');
+  assert.equal(await button('Выбрать сегмент 1').getAttribute('aria-pressed'), 'false');
   assert.equal(await visual(independentVisualId).isVisible(), true);
 
   await reader.keyboard.press('ArrowLeft');
-  await button('Поляна').waitFor();
+  await button('Выбрать сегмент 1').waitFor();
   await customStarted.waitFor();
   await visual(clearingVisualId).waitFor();
   await reader.waitForFunction(() => window.segmentTrace.voices.slice(-2).every(({ stopped }) => !stopped));
-  assert.equal(await button('Поляна').getAttribute('aria-pressed'), 'true');
+  assert.equal(await button('Выбрать сегмент 1').getAttribute('aria-pressed'), 'true');
 });
 
 test('prepares every segment background and switches without an empty frame or a new request', async (context) => {

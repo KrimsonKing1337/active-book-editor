@@ -25,6 +25,7 @@ import { AUDIO_UNLOCK_SRC, config } from './constants';
 import bookDocumentJson from '../book.json?raw';
 
 import '@active-book/common/styles';
+import '@active-book/core/styles/styles.scss';
 import '@active-book/book-builder/content/textMotion.css';
 import './styles.scss';
 

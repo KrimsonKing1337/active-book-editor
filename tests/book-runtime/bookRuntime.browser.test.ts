@@ -110,6 +110,17 @@ test('built Reader keeps page IDs, viewport and effects after a confirmed reorde
   );
   assert.notEqual(await editor.locator('body').evaluate((element) => getComputedStyle(element).userSelect), 'none');
 
+  const editorText = editor.locator('.tiptap');
+  const editorFontSizes = await editorText.locator('h1, h2, p').evaluateAll((elements) => {
+    return elements.slice(0, 3).map((element) => getComputedStyle(element).fontSize);
+  });
+
+  assert.deepEqual(editorFontSizes, [
+    '20px',
+    '32px',
+    '16px',
+  ]);
+
   const readSaved = async (): Promise<BookDocument> => editor.evaluate(`(async () => {
     const storage = await navigator.storage.getDirectory();
     const directory = await storage.getDirectoryHandle('built-editor-book');
@@ -589,6 +600,16 @@ test('built Reader keeps page IDs, viewport and effects after a confirmed reorde
   }
 
   assert.equal(await page.locator('code').filter({ hasText: 'reader-code' }).count(), 1);
+  assert.equal(await formattedParagraph.evaluate((element) => getComputedStyle(element).fontSize), '20px');
+  const bold = formattedParagraph.locator('strong');
+  const italic = formattedParagraph.locator('em');
+  const strike = formattedParagraph.locator('s');
+  const underline = formattedParagraph.locator('u');
+
+  assert.equal(await bold.evaluate((element) => getComputedStyle(element).fontWeight), '700');
+  assert.equal(await italic.evaluate((element) => getComputedStyle(element).fontStyle), 'italic');
+  assert.equal(await strike.evaluate((element) => getComputedStyle(element).textDecorationLine), 'line-through');
+  assert.equal(await underline.evaluate((element) => getComputedStyle(element).textDecorationLine), 'underline');
   assert.equal(await page.getByText('Заголовок первого уровня', { exact: true })
     .evaluate((element) => getComputedStyle(element).fontWeight), '700');
   assert.equal(await page.getByText('Заголовок второго уровня', { exact: true })
